@@ -31,12 +31,25 @@ export const isFirstChurchAdminForAuth = cache(async (auth: ChurchAuth): Promise
   if (!auth.isAdmin || auth.impersonation || !auth.churchId) return false;
   const admin = createAdminClientOrNull();
   if (!admin) return false;
-  const { data, error } = await admin
-    .from("church_invites")
-    .select("email")
-    .eq("church_id", auth.churchId)
-    .not("accepted_at", "is", null)
-    .limit(10);
+  const [church, invites, earliest] = await Promise.all([
+    admin.from("churches").select("created_at").eq("id", auth.churchId).maybeSingle(),
+    admin
+      .from("church_invites")
+      .select("email")
+      .eq("church_id", auth.churchId)
+      .not("accepted_at", "is", null)
+      .limit(10),
+    admin
+      .from("church_users")
+      .select("user_id")
+      .eq("church_id", auth.churchId)
+      .eq("role", "admin")
+      .order("created_at", { ascending: true })
+      .order("id", { ascending: true })
+      .limit(1)
+      .maybeSingle(),
+  ]);
+  const error = church.error ?? invites.error ?? earliest.error;
   if (error) {
     console.error("[church-setup] first admin check:", error.code ?? "unknown");
     return false;
@@ -44,8 +57,11 @@ export const isFirstChurchAdminForAuth = cache(async (auth: ChurchAuth): Promise
   return isFirstChurchAdmin({
     isAdmin: auth.isAdmin,
     impersonating: Boolean(auth.impersonation),
+    userId: auth.userId,
     userEmail: auth.userEmail,
-    acceptedInviteEmails: (data ?? []).map((row) => row.email as string | null),
+    acceptedInviteEmails: (invites.data ?? []).map((row) => row.email as string | null),
+    earliestAdminUserId: (earliest.data?.user_id as string | undefined) ?? null,
+    churchCreatedAt: (church.data?.created_at as string | undefined) ?? null,
   });
 });
 

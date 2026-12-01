@@ -8,6 +8,7 @@ import {
   SELF_SERVE_KEYS,
   brandingProgress,
   churchInfoProgress,
+  churchSetupOpen,
   isFirstChurchAdmin,
   isSelfServeKey,
   planChurchSetup,
@@ -52,7 +53,13 @@ function signals(done: Partial<Record<ChurchSetupKey, boolean | null>> = {}) {
 // ---------------------------------------------------------------------------
 
 test("only the admin who accepted the church's first invitation is its first admin", () => {
-  const base = { isAdmin: true, impersonating: false, acceptedInviteEmails: ["Pastor@Grace.org"] };
+  const base = {
+    isAdmin: true,
+    impersonating: false,
+    acceptedInviteEmails: ["Pastor@Grace.org"],
+    churchCreatedAt: "2026-12-02T15:00:00Z",
+    now: new Date("2026-12-10T12:00:00Z"),
+  };
   assert.equal(isFirstChurchAdmin({ ...base, userEmail: "pastor@grace.org " }), true);
   // A teammate added later from Settings › Your Team holds no accepted invitation.
   assert.equal(isFirstChurchAdmin({ ...base, userEmail: "secretary@grace.org" }), false);
@@ -61,6 +68,41 @@ test("only the admin who accepted the church's first invitation is its first adm
   assert.equal(isFirstChurchAdmin({ ...base, impersonating: true, userEmail: "pastor@grace.org" }), false);
   assert.equal(isFirstChurchAdmin({ ...base, userEmail: null }), false);
   assert.equal(isFirstChurchAdmin({ ...base, acceptedInviteEmails: [], userEmail: "pastor@grace.org" }), false);
+});
+
+test("a pastor who set up their own church is its first admin; a later admin is not", () => {
+  const base = {
+    isAdmin: true,
+    impersonating: false,
+    acceptedInviteEmails: [],
+    userEmail: "pastor@grace.org",
+    earliestAdminUserId: "founder",
+    churchCreatedAt: "2026-12-02T15:00:00Z",
+    now: new Date("2026-12-10T12:00:00Z"),
+  };
+  assert.equal(isFirstChurchAdmin({ ...base, userId: "founder" }), true);
+  assert.equal(isFirstChurchAdmin({ ...base, userId: "teammate" }), false);
+  assert.equal(isFirstChurchAdmin({ ...base, userId: null, earliestAdminUserId: null }), false);
+});
+
+test("Church Setup is only for churches created since it launched, for their first 90 days", () => {
+  const now = new Date("2026-12-10T12:00:00Z");
+  // Churches FaithForm onboarded by hand before the launch never see it.
+  assert.equal(churchSetupOpen("2026-11-20T12:00:00Z", now), false);
+  assert.equal(churchSetupOpen("2026-12-01T00:00:00Z", now), true);
+  assert.equal(churchSetupOpen("2026-12-01T00:00:00Z", new Date("2027-03-02T00:00:00Z")), false);
+  assert.equal(churchSetupOpen(null, now), false);
+  assert.equal(
+    isFirstChurchAdmin({
+      isAdmin: true,
+      impersonating: false,
+      userEmail: "pastor@grace.org",
+      acceptedInviteEmails: ["pastor@grace.org"],
+      churchCreatedAt: "2026-09-01T00:00:00Z",
+      now,
+    }),
+    false,
+  );
 });
 
 // ---------------------------------------------------------------------------

@@ -266,22 +266,47 @@ export function setupProgressLabel(plan: Pick<ChurchSetupPlan, "doneCount" | "to
 }
 
 /**
- * The church's first person: the admin who accepted the invitation FaithForm
- * sent when it created the church. Later teammates are added from Settings ›
- * Your Team and never hold an accepted church invitation, so they never see
- * the guided setup. A platform admin working inside the church is not its
- * first admin either.
+ * Church Setup is for churches that are starting out. It launched on this
+ * day: churches set up before it were onboarded by hand and never see it.
+ */
+export const CHURCH_SETUP_LAUNCH = "2026-12-01T00:00:00.000Z";
+/** How long after a church is created its first admin is offered the guide. */
+export const CHURCH_SETUP_WINDOW_DAYS = 90;
+
+/** Whether a church is new enough for Church Setup. */
+export function churchSetupOpen(churchCreatedAt: string | null | undefined, now = new Date()): boolean {
+  if (!churchCreatedAt) return false;
+  const created = Date.parse(churchCreatedAt);
+  if (!Number.isFinite(created) || created < Date.parse(CHURCH_SETUP_LAUNCH)) return false;
+  return now.getTime() - created <= CHURCH_SETUP_WINDOW_DAYS * 86_400_000;
+}
+
+/**
+ * The church's first person, in either way a church begins:
+ * - FaithForm created it and invited them: they accepted that invitation.
+ * - A pastor created it themselves at /setup: they are its earliest admin.
+ * Later teammates are added from Settings › Your Team, hold no accepted church
+ * invitation and are never the earliest admin, so they never see the guided
+ * setup. A platform admin working inside the church is not its first admin.
+ * Only for a church new enough for Church Setup (`churchSetupOpen`).
  */
 export function isFirstChurchAdmin(input: {
   isAdmin: boolean;
   impersonating: boolean;
+  userId?: string | null;
   userEmail: string | null | undefined;
   acceptedInviteEmails: readonly (string | null | undefined)[];
+  /** The user id of the church's earliest admin membership. */
+  earliestAdminUserId?: string | null;
+  churchCreatedAt?: string | null;
+  now?: Date;
 }): boolean {
   if (!input.isAdmin || input.impersonating) return false;
+  if (!churchSetupOpen(input.churchCreatedAt, input.now)) return false;
   const email = input.userEmail?.trim().toLowerCase();
-  if (!email) return false;
-  return input.acceptedInviteEmails.some((invited) => invited?.trim().toLowerCase() === email);
+  const invited = Boolean(email) && input.acceptedInviteEmails.some((entry) => entry?.trim().toLowerCase() === email);
+  const founder = Boolean(input.userId) && input.userId === input.earliestAdminUserId;
+  return invited || founder;
 }
 
 /** The support ticket a "Do it for me" choice sends to FaithForm. */

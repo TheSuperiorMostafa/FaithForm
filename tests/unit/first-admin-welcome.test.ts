@@ -170,3 +170,42 @@ test("choosing a password accepts the first admin's invitation, then opens Churc
   assert.match(login, /\.eq\("church_id", churchId\)/);
   assert.match(login, /firstAdminChurchId\(user\.appMetadata\)/);
 });
+
+test("only an untouched account made for this church is removed after an email correction", async () => {
+  const { canRetireFirstAdminLogin } = await import("../../lib/onboarding/first-admin-password");
+  const unused = {
+    appMetadata: { first_admin_church_id: "church-1", [MUST_CHANGE_PASSWORD_KEY]: true },
+    lastSignInAt: null,
+    hasChurchMembership: false,
+  };
+  assert.equal(canRetireFirstAdminLogin(unused, "church-1"), true);
+  assert.equal(canRetireFirstAdminLogin(unused, "church-2"), false);
+  assert.equal(canRetireFirstAdminLogin({ ...unused, lastSignInAt: "2026-12-01T10:00:00Z" }, "church-1"), false);
+  assert.equal(canRetireFirstAdminLogin({ ...unused, hasChurchMembership: true }, "church-1"), false);
+  assert.equal(
+    canRetireFirstAdminLogin({ ...unused, appMetadata: { first_admin_church_id: "church-1", [MUST_CHANGE_PASSWORD_KEY]: false } }, "church-1"),
+    false,
+  );
+  assert.equal(canRetireFirstAdminLogin({ ...unused, appMetadata: null }, "church-1"), false);
+});
+
+test("first-admin invitations last 14 days and every first invite sets it", async () => {
+  const { firstAdminInviteExpiresAt, FIRST_ADMIN_INVITE_DAYS } = await import("../../lib/onboarding/first-admin-password");
+  assert.equal(FIRST_ADMIN_INVITE_DAYS, 14);
+  assert.equal(firstAdminInviteExpiresAt(new Date("2026-12-01T00:00:00Z")), "2026-12-15T00:00:00.000Z");
+  const adminActions = readFileSync("app/admin/actions.ts", "utf8");
+  assert.equal((adminActions.match(/expires_at: firstAdminInviteExpiresAt\(\)/g) ?? []).length, 2);
+  assert.match(readFileSync("app/onboarding/actions.ts", "utf8"), /expires_at: firstAdminInviteExpiresAt\(\)/);
+  assert.match(readFileSync("lib/onboarding/first-admin-login.ts", "utf8"), /expires_at: firstAdminInviteExpiresAt\(\)/);
+});
+
+test("joining the church happens only on the change away from the temporary password", () => {
+  const source = readFileSync("app/set-password/actions.ts", "utf8");
+  assert.match(source, /const wasTemporary = user\.app_metadata\?\.\[MUST_CHANGE_PASSWORD_KEY\] === true;/);
+  assert.match(source, /wasTemporary\s*\?\s*await finishFirstAdminSignIn/);
+  // An expired invitation is renewed by email, never accepted on the spot.
+  assert.match(source, /renewExpiredFirstAdminInvite/);
+  const login = readFileSync("lib/onboarding/first-admin-login.ts", "utf8");
+  const renew = login.slice(login.indexOf("export async function renewExpiredFirstAdminInvite"));
+  assert.doesNotMatch(renew, /complete_church_onboarding/);
+});

@@ -217,7 +217,8 @@ export function SetupFlow({
       <SetupDone
         churchName={createdName}
         onContinue={() => {
-          router.replace("/dashboard");
+          // A brand-new church starts on Church Setup, the guided checklist.
+          router.replace("/dashboard/church-setup");
           router.refresh();
         }}
       />

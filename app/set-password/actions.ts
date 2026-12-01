@@ -4,7 +4,7 @@ import {
   MUST_CHANGE_PASSWORD_KEY,
   validateNewPassword,
 } from "@/lib/auth/temp-password";
-import { finishFirstAdminSignIn } from "@/lib/onboarding/first-admin-login";
+import { finishFirstAdminSignIn, renewExpiredFirstAdminInvite } from "@/lib/onboarding/first-admin-login";
 import { createAdminClientOrNull } from "@/lib/supabase/admin";
 import { SUPPORT_PHONE_DISPLAY } from "@/lib/support/contact";
 import { createClient } from "@/lib/supabase/server";
@@ -50,11 +50,23 @@ export async function setOwnPassword(
     return { ok: false, error: "We couldn't save that password. Please try again." };
   }
 
+  // A church's first person, changing the temporary password from their
+  // welcome email: now that the password is their own, accept their church's
+  // invitation and start them on Church Setup. Only on that first change:
+  // after it, joining needs the link from their inbox, so an old welcome email
+  // in the wrong hands cannot be used to finish joining later.
+  const wasTemporary = user.app_metadata?.[MUST_CHANGE_PASSWORD_KEY] === true;
+  const firstAdmin = wasTemporary
+    ? await finishFirstAdminSignIn({ id: user.id, email: user.email, appMetadata: user.app_metadata })
+    : "not_applicable";
+
   // Clearing the flag needs the service role — a user cannot edit their own
   // app-controlled metadata. Without the key the password change still stands;
-  // they would simply be asked again, which is the safe way to fail.
+  // they would simply be asked again, which is the safe way to fail. A
+  // first-admin join that failed for a passing reason keeps the flag too, so
+  // signing in again retries it.
   const admin = createAdminClientOrNull();
-  if (admin) {
+  if (admin && firstAdmin !== "failed") {
     const { error: metadataError } = await admin.auth.admin.updateUserById(
       user.id,
       {
@@ -78,24 +90,24 @@ export async function setOwnPassword(
     }
   }
 
-  // A church's first person, signing in with the temporary password from
-  // their welcome email: now that the password is their own, accept their
-  // church's invitation and start them on Church Setup.
-  const firstAdmin = await finishFirstAdminSignIn({
-    id: user.id,
-    email: user.email,
-    appMetadata: user.app_metadata,
-  });
   if (firstAdmin === "completed" || firstAdmin === "already_done") {
     return { ok: true, redirectTo: "/dashboard/church-setup" };
   }
-  if (firstAdmin === "expired" || firstAdmin === "failed") {
+  if (firstAdmin === "expired") {
+    // No phone call needed: a fresh link goes to the invited address.
+    const renewed = await renewExpiredFirstAdminInvite({ email: user.email, appMetadata: user.app_metadata });
     return {
       ok: true,
       notice:
-        firstAdmin === "expired"
+        renewed.kind === "unavailable"
           ? `Your password is saved, but the invitation for your church has expired. Call or text FaithForm at ${SUPPORT_PHONE_DISPLAY} and we'll send a new one right away.`
-          : `Your password is saved, but we couldn't finish connecting you to your church. Please try signing in again in a minute, or call or text FaithForm at ${SUPPORT_PHONE_DISPLAY}.`,
+          : `Your password is saved. Your church's invitation had expired, so we've emailed a fresh link to ${renewed.email}. Open it and sign in with the password you just chose to finish.`,
+    };
+  }
+  if (firstAdmin === "failed") {
+    return {
+      ok: true,
+      notice: `Your password is saved, but we couldn't finish connecting you to your church. Sign out and sign in again in a minute to try again, or call or text FaithForm at ${SUPPORT_PHONE_DISPLAY}.`,
     };
   }
 

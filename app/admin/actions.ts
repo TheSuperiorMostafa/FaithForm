@@ -5,7 +5,8 @@ import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { requireSuperAdmin } from "@/lib/auth/superadmin";
 import { sendInviteEmail } from "@/lib/email/invite";
-import { provisionFirstAdminLogin } from "@/lib/onboarding/first-admin-login";
+import { provisionFirstAdminLogin, retireUnusedFirstAdminLogin } from "@/lib/onboarding/first-admin-login";
+import { firstAdminInviteExpiresAt } from "@/lib/onboarding/first-admin-password";
 import {
   sendSupportTicketNotification,
   sendSupportTicketReply,
@@ -172,6 +173,7 @@ export async function createChurch(
       email: adminEmail,
       admin_first_name: adminFirstName,
       admin_last_name: adminLastName,
+      expires_at: firstAdminInviteExpiresAt(),
     })
     .select("token")
     .single();
@@ -325,6 +327,7 @@ export async function inviteChurchAdmin(
       email: adminEmail,
       admin_first_name: adminFirstName,
       admin_last_name: adminLastName,
+      expires_at: firstAdminInviteExpiresAt(),
     })
     .select("id, token")
     .single();
@@ -361,6 +364,13 @@ export async function inviteChurchAdmin(
     return { ok: true, email: adminEmail, delivery: "unconfirmed" };
   }
 
+  // Addresses being replaced (a corrected typo), read before their links go.
+  const { data: replaced } = await admin
+    .from("church_invites")
+    .select("email")
+    .eq("church_id", churchId)
+    .is("accepted_at", null)
+    .neq("id", invite.id);
   const { error: oldInviteError } = await admin
     .from("church_invites")
     .delete()
@@ -372,6 +382,15 @@ export async function inviteChurchAdmin(
     revalidatePath("/admin/churches");
     revalidatePath(`/admin/churches/${churchId}`);
     return { ok: true, email: adminEmail, delivery: "old_links_active" };
+  }
+
+  const oldEmails = new Set(
+    (replaced ?? [])
+      .map((row) => String(row.email ?? "").trim().toLowerCase())
+      .filter((email) => email && email !== adminEmail),
+  );
+  for (const email of oldEmails) {
+    await retireUnusedFirstAdminLogin({ email, churchId });
   }
 
   revalidatePath("/admin");

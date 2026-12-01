@@ -1,13 +1,17 @@
 import { isAlreadyRegistered } from "@/app/login/auth-messages";
 import { findAuthUserByEmail } from "@/lib/auth/auth-users";
+import { sendInviteEmail } from "@/lib/email/invite";
 import { isBootstrapSuperAdminEmail } from "@/lib/auth/superadmin-emails";
 import { MUST_CHANGE_PASSWORD_KEY } from "@/lib/auth/temp-password";
 import {
   FIRST_ADMIN_CHURCH_KEY,
+  canRetireFirstAdminLogin,
   decideFirstAdminLogin,
   firstAdminChurchId,
+  firstAdminInviteExpiresAt,
   generateFirstAdminTempPassword,
 } from "@/lib/onboarding/first-admin-password";
+import { inviteNeedsRefresh } from "@/lib/onboarding/validate-invite";
 import { createAdminClient, createAdminClientOrNull } from "@/lib/supabase/admin";
 
 /**
@@ -120,6 +124,41 @@ export async function provisionFirstAdminLogin(params: {
   return { kind: "temporary_password", tempPassword };
 }
 
+/**
+ * Removes the unused account FaithForm made for an address that is no longer
+ * the church's first admin (an email typo the admin has since corrected).
+ * Best-effort: a failure leaves an account nobody can use to join the church.
+ */
+export async function retireUnusedFirstAdminLogin(params: { email: string; churchId: string }): Promise<boolean> {
+  const email = params.email.trim().toLowerCase();
+  if (!email || isBootstrapSuperAdminEmail(email)) return false;
+  const admin = createAdminClientOrNull();
+  if (!admin) return false;
+  try {
+    const existing = await findAuthUserByEmail(email);
+    if (!existing) return false;
+    const membership = await hasChurchMembership(admin, existing.id);
+    if (membership !== false) return false;
+    if (
+      !canRetireFirstAdminLogin(
+        { appMetadata: existing.appMetadata, lastSignInAt: existing.lastSignInAt, hasChurchMembership: false },
+        params.churchId,
+      )
+    ) {
+      return false;
+    }
+    const { error } = await admin.auth.admin.deleteUser(existing.id);
+    if (error) {
+      console.error("[first-admin] unused account removal failed:", error.name);
+      return false;
+    }
+    return true;
+  } catch (error) {
+    console.error("[first-admin] unused account check failed:", error instanceof Error ? error.name : "UnknownError");
+    return false;
+  }
+}
+
 export type FinishFirstAdminResult = "completed" | "not_applicable" | "expired" | "already_done" | "failed";
 
 /**
@@ -166,4 +205,86 @@ export async function finishFirstAdminSignIn(user: {
   if (outcome === "expired") return "expired";
   if (outcome === "already_accepted" || outcome === "already_complete") return "already_done";
   return "failed";
+}
+
+export type RenewFirstAdminInviteResult =
+  | { kind: "sent"; email: string }
+  | { kind: "already_sent"; email: string }
+  | { kind: "unavailable" };
+
+/**
+ * A first admin whose invitation ran out before they signed in: email them a
+ * fresh link instead of asking them to phone FaithForm.
+ *
+ * The new link goes only to the address the church's invitation was for, and
+ * this never accepts the invitation itself. So someone holding an old welcome
+ * email (forwarded, say) gets nowhere: the fresh link lands in the real
+ * owner's inbox. Nothing is renewed when FaithForm has since replaced the
+ * address, when the church is already set up, or for any account FaithForm
+ * did not make for this church. One open link at a time: while a renewed link
+ * is still valid, asking again sends nothing.
+ */
+export async function renewExpiredFirstAdminInvite(user: {
+  email: string | null | undefined;
+  appMetadata: Record<string, unknown> | null | undefined;
+}): Promise<RenewFirstAdminInviteResult> {
+  const churchId = firstAdminChurchId(user.appMetadata);
+  const email = user.email?.trim().toLowerCase();
+  if (!churchId || !email) return { kind: "unavailable" };
+  const admin = createAdminClientOrNull();
+  if (!admin) return { kind: "unavailable" };
+
+  const { data: church } = await admin
+    .from("churches")
+    .select("id, name, onboarding_completed_at")
+    .eq("id", churchId)
+    .maybeSingle();
+  if (!church || church.onboarding_completed_at) return { kind: "unavailable" };
+
+  const { data: invites, error } = await admin
+    .from("church_invites")
+    .select("id, email, expires_at, admin_first_name, admin_last_name")
+    .eq("church_id", churchId)
+    .is("accepted_at", null)
+    .order("created_at", { ascending: false })
+    .limit(20);
+  if (error) return { kind: "unavailable" };
+  const mine = (invites ?? []).filter((row) => String(row.email ?? "").trim().toLowerCase() === email);
+  if (mine.length === 0) return { kind: "unavailable" };
+  if (mine.some((row) => !inviteNeedsRefresh(String(row.expires_at)))) return { kind: "already_sent", email };
+
+  const latest = mine[0];
+  const { data: fresh, error: insertError } = await admin
+    .from("church_invites")
+    .insert({
+      church_id: churchId,
+      email,
+      admin_first_name: latest.admin_first_name,
+      admin_last_name: latest.admin_last_name,
+      expires_at: firstAdminInviteExpiresAt(),
+    })
+    .select("id, token")
+    .single();
+  if (insertError || !fresh) return { kind: "unavailable" };
+
+  await admin
+    .from("church_invites")
+    .delete()
+    .in("id", mine.map((row) => row.id as string));
+
+  try {
+    await sendInviteEmail({
+      email,
+      churchName: church.name as string,
+      token: fresh.token as string,
+      adminFirstName: (latest.admin_first_name as string | null) ?? undefined,
+      adminLastName: (latest.admin_last_name as string | null) ?? undefined,
+      // Their password is their own by now; the link is the way in.
+      login: { kind: "existing_account" },
+    });
+  } catch (sendError) {
+    console.error("[first-admin] renewed invitation delivery failed:", sendError instanceof Error ? sendError.name : "UnknownError");
+    return { kind: "unavailable" };
+  }
+  return { kind: "sent", email };
 }

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireSuperAdmin } from "@/lib/auth/superadmin";
 import { sendInviteEmail } from "@/lib/email/invite";
 import { provisionFirstAdminLogin } from "@/lib/onboarding/first-admin-login";
+import { firstAdminInviteExpiresAt } from "@/lib/onboarding/first-admin-password";
 import type {
   FacebookIntegrationMetadata,
   GoogleIntegrationMetadata,
@@ -352,6 +353,7 @@ export async function resendInvite(
         email,
         admin_first_name: adminFirstName,
         admin_last_name: existingInvite.adminLastName,
+        expires_at: firstAdminInviteExpiresAt(),
       })
       .select("id, token")
       .single();

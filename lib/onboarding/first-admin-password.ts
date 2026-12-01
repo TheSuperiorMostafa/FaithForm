@@ -24,6 +24,17 @@ const LOWER = "abcdefghijkmnpqrstuvwxyz";
 const DIGITS = "23456789";
 const ALPHABET = UPPER + LOWER + DIGITS;
 
+/**
+ * How long a first admin's invitation (and so their temporary password's way
+ * into the church) lasts. Long enough to reach a setup meeting a week or two
+ * out; short enough that an old welcome email stops opening the church.
+ */
+export const FIRST_ADMIN_INVITE_DAYS = 14;
+
+export function firstAdminInviteExpiresAt(now = new Date()): string {
+  return new Date(now.getTime() + FIRST_ADMIN_INVITE_DAYS * 86_400_000).toISOString();
+}
+
 export const FIRST_ADMIN_PASSWORD_GROUPS = 4;
 export const FIRST_ADMIN_PASSWORD_GROUP_LENGTH = 4;
 
@@ -88,4 +99,28 @@ export function decideFirstAdminLogin(
 export function firstAdminChurchId(appMetadata: Record<string, unknown> | null | undefined): string | null {
   const value = appMetadata?.[FIRST_ADMIN_CHURCH_KEY];
   return typeof value === "string" && value.length > 0 ? value : null;
+}
+
+/**
+ * After an admin corrects a first admin's email, the account FaithForm made
+ * for the old address has no way in: its invitation is gone. It is removed
+ * only when nobody ever used it: made by FaithForm for this very church,
+ * still on its temporary password, never signed into, and in no church.
+ * Anything a person may have touched is left alone.
+ */
+export function canRetireFirstAdminLogin(
+  existing: {
+    appMetadata: Record<string, unknown> | null;
+    lastSignInAt: string | null;
+    hasChurchMembership: boolean;
+  },
+  churchId: string,
+): boolean {
+  const meta = existing.appMetadata ?? {};
+  return (
+    meta[FIRST_ADMIN_CHURCH_KEY] === churchId &&
+    meta[MUST_CHANGE_PASSWORD_KEY] === true &&
+    !existing.lastSignInAt &&
+    !existing.hasChurchMembership
+  );
 }

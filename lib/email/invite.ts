@@ -49,11 +49,11 @@ export function buildInviteEmail(params: {
   const accountNote: EmailBlock = hasPassword
     ? {
         kind: "muted",
-        text: "For your security, FaithForm asks you to choose your own password the first time you sign in. The temporary one stops working after that.",
+        text: "For your security, FaithForm asks you to choose your own password the first time you sign in. The temporary one stops working after that. Please sign in within 14 days; after that we'll email you a fresh link.",
       }
     : {
         kind: "muted",
-        text: "This button is your personal setup link, so please don't forward this email. It works for 7 days; if it expires, reply and we'll send a new one.",
+        text: "This button is your personal setup link, so please don't forward this email. It works for 14 days; if it expires, reply and we'll send a new one.",
       };
 
   const greeting = params.name.trim() ? `${params.name.trim()},` : "Hello,";
