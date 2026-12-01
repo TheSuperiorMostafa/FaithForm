@@ -4,12 +4,18 @@ import {
   MUST_CHANGE_PASSWORD_KEY,
   validateNewPassword,
 } from "@/lib/auth/temp-password";
+import { finishFirstAdminSignIn } from "@/lib/onboarding/first-admin-login";
 import { createAdminClientOrNull } from "@/lib/supabase/admin";
+import { SUPPORT_PHONE_DISPLAY } from "@/lib/support/contact";
 import { createClient } from "@/lib/supabase/server";
 
 export type SetPasswordState = {
   ok: boolean;
   error?: string;
+  /** Where to go next; the dashboard when absent. */
+  redirectTo?: string;
+  /** Saved, but something needs saying before moving on (shown instead of redirecting). */
+  notice?: string;
 };
 
 export async function setOwnPassword(
@@ -70,6 +76,27 @@ export async function setOwnPassword(
       // them straight back here.
       await supabase.auth.refreshSession();
     }
+  }
+
+  // A church's first person, signing in with the temporary password from
+  // their welcome email: now that the password is their own, accept their
+  // church's invitation and start them on Church Setup.
+  const firstAdmin = await finishFirstAdminSignIn({
+    id: user.id,
+    email: user.email,
+    appMetadata: user.app_metadata,
+  });
+  if (firstAdmin === "completed" || firstAdmin === "already_done") {
+    return { ok: true, redirectTo: "/dashboard/church-setup" };
+  }
+  if (firstAdmin === "expired" || firstAdmin === "failed") {
+    return {
+      ok: true,
+      notice:
+        firstAdmin === "expired"
+          ? `Your password is saved, but the invitation for your church has expired. Call or text FaithForm at ${SUPPORT_PHONE_DISPLAY} and we'll send a new one right away.`
+          : `Your password is saved, but we couldn't finish connecting you to your church. Please try signing in again in a minute, or call or text FaithForm at ${SUPPORT_PHONE_DISPLAY}.`,
+    };
   }
 
   return { ok: true };

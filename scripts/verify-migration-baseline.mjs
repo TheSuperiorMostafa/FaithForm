@@ -130,6 +130,12 @@ else {
       "0169_people_address_gender_read_grant.sql",
       "624e0b680c9332ef5ee4f80c23376d671387eac4cb1fab9dab5e7dba40df1744",
     ],
+    // 0184's birthday needs the same named-column read access as 0169. One
+    // column, read-only, to signed-in callers. 0184's notes are not granted.
+    [
+      "0186_people_birthdate_read_grant.sql",
+      "a9c4823fb093a0d24ce29c10a68a0347f20d9a5dd59f697ddc872e0b8965f337",
+    ],
     [
       "0110_feature_scoped_sensitive_reads.sql",
       "68f5877a17de0eab91025e57cf719c2cec645909213cf65f302d4328d8049863",

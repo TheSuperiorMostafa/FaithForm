@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { helpHref } from "@/lib/support/help-topics";
 import type { VoiceAssistantFieldErrors } from "@/lib/utils/voice-assistant-validation";
 import type { VoiceProfileSummary } from "@/types/voice-assistant";
 
@@ -45,7 +46,7 @@ function ProfileField({
       </p>
       <p className="text-xs text-muted-foreground">
         Maintained for you by FaithForm —{" "}
-        <Link href="/dashboard/support" className="font-medium text-accent underline">
+        <Link href={helpHref("phone-assistant")} className="font-medium text-accent underline">
           contact support
         </Link>{" "}
         to change it.

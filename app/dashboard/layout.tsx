@@ -4,6 +4,7 @@ import { Toaster } from "sonner";
 import { DashboardShell } from "@/components/dashboard/dashboard-shell";
 import { ImpersonationBanner } from "@/components/dashboard/impersonation-banner";
 import { WhatsNewGate } from "@/components/dashboard/whats-new-gate";
+import { ChurchSetupLauncherGate } from "@/components/onboarding/church-setup-launcher-gate";
 import { getChurchAuth } from "@/lib/auth/church";
 import { getFeatureAccess } from "@/lib/features/access";
 
@@ -47,6 +48,10 @@ export default async function DashboardLayout({
       {/* The newest release this person hasn't seen, for the features they can open. */}
       <Suspense fallback={null}>
         <WhatsNewGate />
+      </Suspense>
+      {/* The first admin's Church Setup launcher and "Show me" coach marks; both float, so no fallback. */}
+      <Suspense fallback={null}>
+        <ChurchSetupLauncherGate />
       </Suspense>
       <Toaster richColors position="top-center" />
     </>

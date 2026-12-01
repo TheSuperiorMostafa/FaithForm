@@ -81,15 +81,17 @@ export type MemberCareState = {
   reload: () => void;
   pending: boolean;
   startTransition: TransitionStartFunction;
-  draft: { medicalNotes: string; defaultLocationId: string };
-  setDraft: (draft: { medicalNotes: string; defaultLocationId: string }) => void;
+  draft: CareDraft;
+  setDraft: (draft: CareDraft) => void;
 };
+
+type CareDraft = { medicalNotes: string; defaultLocationId: string; notes: string };
 
 export function useMemberCareDetails(memberId: string | null): MemberCareState {
   const [details, setDetails] = useState<MemberCareDetails | null>(null);
   const [loading, setLoading] = useState(Boolean(memberId));
   const [failed, setFailed] = useState(false);
-  const [draft, setDraft] = useState({ medicalNotes: "", defaultLocationId: "" });
+  const [draft, setDraft] = useState<CareDraft>({ medicalNotes: "", defaultLocationId: "", notes: "" });
   const [pending, startTransition] = useTransition();
 
   const reload = useCallback(() => {
@@ -108,6 +110,7 @@ export function useMemberCareDetails(memberId: string | null): MemberCareState {
       setDraft({
         medicalNotes: result.data.medicalNotes ?? "",
         defaultLocationId: result.data.defaultLocationId ?? "",
+        notes: result.data.notes ?? "",
       });
     });
   }, [memberId]);
@@ -181,6 +184,7 @@ export function MemberCareSection({
             memberId,
             medicalNotes: draft.medicalNotes,
             defaultLocationId: draft.defaultLocationId,
+            ...(details.notesAvailable ? { notes: draft.notes } : {}),
           });
           if (!result.ok) {
             toast.error(result.error);
@@ -190,6 +194,26 @@ export function MemberCareSection({
         });
       }}
     >
+      {details.notesAvailable ? (
+        <div className="space-y-2">
+          <Label htmlFor="member-notes" className="text-base">Notes</Label>
+          <textarea
+            id="member-notes"
+            rows={5}
+            maxLength={4000}
+            value={draft.notes}
+            readOnly={!isAdmin}
+            onChange={(event) => setDraft({ ...draft, notes: event.target.value })}
+            placeholder="Anything your team should know: ministries, prayer needs, how they found the church."
+            aria-describedby="member-notes-hint"
+            className="w-full rounded-[10px] border-[1.5px] border-border bg-background px-4 py-3 text-base shadow-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 read-only:bg-muted/40"
+          />
+          <p id="member-notes-hint" className="text-sm text-muted-foreground">
+            Seen by your church staff in People. Columns from an imported spreadsheet are kept here.
+          </p>
+        </div>
+      ) : null}
+
       <div className="space-y-2">
         <Label htmlFor="medical-notes" className="flex items-center gap-2 text-base">
           <AlertTriangle className="size-4" aria-hidden />

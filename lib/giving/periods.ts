@@ -6,6 +6,8 @@
  * (`YYYY-MM-DD`), which is also what the gifts page puts in its URL.
  */
 
+import { shiftYmd, toYMD, zonedDateTimeToUtcMs } from "@/lib/utils/dates";
+
 export function startOfWeek(now: Date = new Date()): Date {
   const d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   d.setDate(d.getDate() - d.getDay());
@@ -60,4 +62,75 @@ export function detectRangePreset(
     if (range.dateFrom === dateFrom && range.dateTo === dateTo) return value;
   }
   return "custom";
+}
+
+// ---------------------------------------------------------------------------
+// Church-time boundaries (server side)
+// ---------------------------------------------------------------------------
+//
+// The totals are worked out on the server, which runs in UTC. Midnight UTC is
+// 7 PM the evening before in New York, so a month counted from the server's
+// own midnight turned over hours early: on the last evening of a month "This
+// month" dropped to $0, and gifts given that evening were counted in the next
+// month. Every boundary below is midnight in the church's own time zone.
+
+const FALLBACK_TIME_ZONE = "America/New_York";
+
+function safeTimeZone(timeZone: string | null | undefined): string {
+  const zone = timeZone?.trim() || FALLBACK_TIME_ZONE;
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: zone });
+    return zone;
+  } catch {
+    return FALLBACK_TIME_ZONE;
+  }
+}
+
+/** Midnight at the start of a `YYYY-MM-DD` day in the church's time zone, as an ISO instant. */
+export function churchMidnightIso(ymd: string, timeZone: string | null | undefined): string {
+  return new Date(zonedDateTimeToUtcMs(ymd, "00:00", safeTimeZone(timeZone))).toISOString();
+}
+
+export type GivingPeriodStarts = { day: string; week: string; month: string; year: string };
+
+/**
+ * When today, this week (from Sunday), this month and this year began for the
+ * church, as ISO instants to compare gift times against.
+ */
+export function givingPeriodStarts(
+  now: Date,
+  timeZone: string | null | undefined,
+): GivingPeriodStarts {
+  const zone = safeTimeZone(timeZone);
+  const today = toYMD(now, zone);
+  const [year, month] = today.split("-");
+  const weekday = new Date(`${today}T12:00:00Z`).getUTCDay();
+  return {
+    day: churchMidnightIso(today, zone),
+    week: churchMidnightIso(shiftYmd(today, -weekday), zone),
+    month: churchMidnightIso(`${year}-${month}-01`, zone),
+    year: churchMidnightIso(`${year}-01-01`, zone),
+  };
+}
+
+const DATE_INPUT = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * The gifts page's picked dates as the instants to search between (both
+ * inclusive): midnight starting the first day to the last millisecond of the
+ * last day, in the church's time zone. Anything that isn't a `YYYY-MM-DD`
+ * date is left out.
+ */
+export function giftDateRangeIso(
+  dateFrom: string | null | undefined,
+  dateTo: string | null | undefined,
+  timeZone: string | null | undefined,
+): { dateFrom?: string; dateTo?: string } {
+  return {
+    dateFrom: dateFrom && DATE_INPUT.test(dateFrom) ? churchMidnightIso(dateFrom, timeZone) : undefined,
+    dateTo:
+      dateTo && DATE_INPUT.test(dateTo)
+        ? new Date(Date.parse(churchMidnightIso(shiftYmd(dateTo, 1), timeZone)) - 1).toISOString()
+        : undefined,
+  };
 }

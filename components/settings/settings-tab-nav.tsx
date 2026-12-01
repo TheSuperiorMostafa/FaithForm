@@ -47,6 +47,7 @@ export function SettingsTabNav({
             key={tab.id}
             href={settingsTabHref(tab.id)}
             scroll={false}
+            data-coach={`settings-tab-${tab.id}`}
             aria-current={isActive ? "page" : undefined}
             onClick={() => {
               if (tab.id !== active) setPending(tab.id);

@@ -1,6 +1,4 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowRight, BookOpen, Mail, MessageSquareText, Phone } from "lucide-react";
 
 import {
   HELP_PAGE_DESCRIPTION,
@@ -8,25 +6,34 @@ import {
   SUPPORT_RESPONSE_TIME,
   sanitizeFromPath,
 } from "@/app/dashboard/support/ticket-helpers";
-import { helpAnswersFor } from "@/app/dashboard/support/help-content";
+import { helpArticlesFor, helpSectionsFor } from "@/app/dashboard/support/help-content";
+import { HelpCenter } from "@/components/support/help-center";
+import { HelpContactCards } from "@/components/support/help-contact-cards";
 import { SupportTicketForm } from "@/components/support/support-ticket-form";
 import { SupportTicketsList } from "@/components/support/support-tickets-list";
-import { ActionCard, ActionGrid } from "@/components/ui/action-card";
-import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ErrorState } from "@/components/ui/error-state";
 import { PageHeader, SectionHeader } from "@/components/ui/page-header";
 import { getChurchAuth } from "@/lib/auth/church";
 import { getFeatureAccess } from "@/lib/features/access";
-import { SUPPORT_EMAIL } from "@/lib/legal/policy-versions";
 import { getChurchSupportTickets } from "@/lib/queries/support";
+import { isHelpTopic } from "@/lib/support/help-topics";
 
 export const dynamic = "force-dynamic";
 
 type PageProps = {
-  searchParams: Promise<{ from?: string | string[] }>;
+  searchParams: Promise<{ from?: string | string[]; topic?: string | string[] }>;
 };
 
+function first(value: string | string[] | undefined): string | undefined {
+  return Array.isArray(value) ? value[0] : value;
+}
+
+/**
+ * Help: search and categories first (each category linkable with
+ * `helpHref(topic)`), then the ways to reach us, the message form, and the
+ * church's earlier messages.
+ */
 export default async function SupportPage({ searchParams }: PageProps) {
   const [query, auth, access] = await Promise.all([
     searchParams,
@@ -35,9 +42,10 @@ export default async function SupportPage({ searchParams }: PageProps) {
   ]);
   if (!auth) redirect("/login");
 
-  const rawFrom = Array.isArray(query.from) ? query.from[0] : query.from;
-  const fromPath = sanitizeFromPath(rawFrom);
-  const answers = helpAnswersFor(access?.allowed ?? []);
+  const fromPath = sanitizeFromPath(first(query.from));
+  const rawTopic = first(query.topic);
+  const initialTopic = isHelpTopic(rawTopic) ? rawTopic : null;
+  const sections = helpSectionsFor(helpArticlesFor(access?.allowed ?? []));
 
   let tickets: Awaited<ReturnType<typeof getChurchSupportTickets>> | null = null;
   try {
@@ -50,36 +58,10 @@ export default async function SupportPage({ searchParams }: PageProps) {
     <div className="flex w-full flex-col gap-8">
       <PageHeader title={HELP_PAGE_TITLE} description={HELP_PAGE_DESCRIPTION} />
 
-      <ActionGrid>
-        <ActionCard
-          href="tel:+15026508301"
-          icon={Phone}
-          title="Call us"
-          description="(502) 650-8301"
-          tone="primary"
-        />
-        <ActionCard
-          href="sms:+15026508301"
-          icon={MessageSquareText}
-          title="Text us"
-          description="(502) 650-8301"
-          tone="primary"
-        />
-        <ActionCard
-          href={`mailto:${SUPPORT_EMAIL}`}
-          icon={Mail}
-          title="Email us"
-          description={SUPPORT_EMAIL}
-        />
-        {answers.length > 0 && (
-          <ActionCard
-            href="#answers"
-            icon={BookOpen}
-            title="Common questions"
-            description="Quick answers to the things churches ask most."
-          />
-        )}
-      </ActionGrid>
+      {/* Keyed so following another section's link while on Help reopens it. */}
+      <HelpCenter key={initialTopic ?? "all"} sections={sections} initialTopic={initialTopic} />
+
+      <HelpContactCards />
 
       <section id="message" aria-labelledby="message-heading" className="flex scroll-mt-24 flex-col gap-4">
         <SectionHeader
@@ -110,26 +92,6 @@ export default async function SupportPage({ searchParams }: PageProps) {
           />
         )}
       </section>
-
-      {answers.length > 0 && (
-        <section id="answers" aria-labelledby="answers-heading" className="flex scroll-mt-24 flex-col gap-4">
-          <SectionHeader id="answers-heading" title="Common questions" />
-          <div className="grid gap-4 md:grid-cols-2">
-            {answers.map((item) => (
-              <Card key={item.id}>
-                <CardContent className="flex h-full flex-col gap-3 p-6">
-                  <h3 className="font-heading text-lg font-bold text-foreground">{item.question}</h3>
-                  <p className="flex-1 text-[15px] leading-relaxed text-muted-foreground">{item.answer}</p>
-                  <Link href={item.href} className={buttonVariants({ variant: "outline", className: "self-start" })}>
-                    {item.linkLabel}
-                    <ArrowRight aria-hidden />
-                  </Link>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        </section>
-      )}
     </div>
   );
 }

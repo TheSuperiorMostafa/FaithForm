@@ -25,11 +25,13 @@ export default async function CheckinSetupPage() {
     <div className="flex w-full flex-col gap-8">
       <PageHeader title={ATTENDANCE_COPY.setup.title} description={ATTENDANCE_COPY.setup.description} />
       {result.ok ? (
-        <CheckinSetup
-          view={result.data}
-          isAdmin={auth.isAdmin}
-          appEnabled={Boolean(access?.flags.member_app)}
-        />
+        <div data-coach="attendance-setup">
+          <CheckinSetup
+            view={result.data}
+            isAdmin={auth.isAdmin}
+            appEnabled={Boolean(access?.flags.member_app)}
+          />
+        </div>
       ) : (
         <RetryErrorState
           title="Setup didn't load"

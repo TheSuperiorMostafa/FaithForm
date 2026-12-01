@@ -52,6 +52,7 @@ import {
   recordingTone,
 } from "@/lib/stream/recording-status";
 import { cn } from "@/lib/utils";
+import { helpHref } from "@/lib/support/help-topics";
 import { formatRecordingDate, isRecordingServiceDate, recordingDateValue } from "@/lib/stream/recording-date";
 import { DatePicker } from "@/components/ui/date-picker";
 
@@ -421,7 +422,7 @@ export function RecordingReview({
                   {recording.sourceKind === "file" ? "Recheck video" : "Try again"}
                 </Button>
               ) : null}
-              <Link href="/dashboard/support" className={buttonVariants({ variant: "outline" })}>
+              <Link href={helpHref("live-streaming")} className={buttonVariants({ variant: "outline" })}>
                 Get help
               </Link>
             </div>

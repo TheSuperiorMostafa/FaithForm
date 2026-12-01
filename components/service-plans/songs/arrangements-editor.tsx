@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useDeferredValue, useMemo, useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { ListMusic, Plus, Save, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -19,8 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
-import { ChordChart } from "@/components/service-plans/songs/chord-chart";
-import { chartHasContent, toChordsOverWords, toInlineChart } from "@/lib/service-plans/songs/chart";
+import { toChordsOverWords, toInlineChart } from "@/lib/service-plans/songs/chart";
 import { sectionLabel } from "@/lib/service-plans/songs/parsers";
 import type { SongArrangement } from "@/lib/service-plans/songs/types";
 import { formatDuration, parseDuration } from "@/lib/service-plans/timing";
@@ -125,8 +124,6 @@ function ArrangementForm({ arrangement }: { arrangement: SongArrangement }) {
   // back in the library's inline format.
   const [chart, setChart] = useState(() => toChordsOverWords(arrangement.chartText ?? ""));
   const [lyrics, setLyrics] = useState(arrangement.lyrics ?? "");
-  // The preview follows typing without holding up the text box on long charts.
-  const previewChart = useDeferredValue(chart);
   const [error, setError] = useState<string | null>(null);
   const [saving, startSave] = useTransition();
   const [deleting, startDelete] = useTransition();
@@ -253,42 +250,23 @@ function ArrangementForm({ arrangement }: { arrangement: SongArrangement }) {
           )}
         </div>
 
-        <div className="grid gap-5 lg:grid-cols-2">
-          <div className="flex min-w-0 flex-col gap-2">
-            <Label htmlFor={`${id}-chart`}>Chord chart</Label>
-            <Textarea
-              id={`${id}-chart`}
-              value={chart}
-              onChange={(e) => setChart(e.target.value)}
-              rows={14}
-              spellCheck={false}
-              className="flex-auto font-mono text-sm leading-relaxed"
-              placeholder={"Verse 1\nG                C      G\nMorning light is on the hill"}
-              aria-describedby={`${id}-chart-help`}
-            />
-            <p id={`${id}-chart-help`} className="text-sm text-muted-foreground">
-              Put each line&rsquo;s chords on their own line, right above the word where each one changes. A chord in
-              square brackets before its syllable, like [G]Morning, works too.
-            </p>
-          </div>
-          <div className="flex min-w-0 flex-col gap-2">
-            <p id={`${id}-chart-preview-label`} className="text-sm font-semibold leading-none text-foreground">
-              Chart{key ? ` · Key of ${key}` : ""}
-            </p>
-            <div
-              role="region"
-              aria-labelledby={`${id}-chart-preview-label`}
-              className="min-h-[346px] flex-auto overflow-x-auto rounded-[10px] border-[1.5px] border-border bg-background px-4 py-3"
-            >
-              {chartHasContent(previewChart) ? (
-                <ChordChart chart={previewChart} />
-              ) : (
-                <p className="text-[15px] text-muted-foreground">
-                  The chart shows here as you type, with chords above the words.
-                </p>
-              )}
-            </div>
-          </div>
+        {/* The box itself shows chords above the words, so it has no separate preview. */}
+        <div className="flex min-w-0 flex-col gap-2">
+          <Label htmlFor={`${id}-chart`}>Chord chart</Label>
+          <Textarea
+            id={`${id}-chart`}
+            value={chart}
+            onChange={(e) => setChart(e.target.value)}
+            rows={14}
+            spellCheck={false}
+            className="flex-auto font-mono text-sm leading-relaxed"
+            placeholder={"Verse 1\nG                C      G\nMorning light is on the hill"}
+            aria-describedby={`${id}-chart-help`}
+          />
+          <p id={`${id}-chart-help`} className="text-sm text-muted-foreground">
+            Put each line&rsquo;s chords on their own line, right above the word where each one changes. A chord in
+            square brackets before its syllable, like [G]Morning, works too.
+          </p>
         </div>
 
         <AdvancedSection title="Lyrics" description="Words only, without chords, for slides and printouts." defaultOpen={Boolean(arrangement.lyrics)}>

@@ -21,6 +21,8 @@ export type ChurchMember = {
   /** Home address, one line. Arrived with migration 0168. */
   address?: string | null;
   gender?: MemberGender | null;
+  /** `YYYY-MM-DD`. Arrived with migration 0184. */
+  birthdate?: string | null;
   /** Days at church by any method: the weekly sheet, the app, a code, the kiosk or a room. */
   attendance_count: number;
   /** The most recent of those days, as a local `YYYY-MM-DD`. */
@@ -64,16 +66,16 @@ export async function getMembersForChurch(
 
   // `source` arrived with migration 0083. A database without it must still
   // list everyone, so the directory never goes blank during a deploy.
-  let columns = `${MEMBER_COLUMNS}, source, membership_status, address, gender`;
+  let columns = `${MEMBER_COLUMNS}, source, membership_status, address, gender, birthdate`;
   let { data, error } = await load(columns);
   // Rolling deploys may be missing either optional directory column.
-  for (const column of ["address", "gender", "membership_status", "source"]) {
+  for (const column of ["birthdate", "address", "gender", "membership_status", "source"]) {
     if (error && error.message.includes(column)) {
       columns = columns.replace(`, ${column}`, "");
       ({ data, error } = await load(columns));
     }
   }
-  if (error && /membership_status|source|address|gender/.test(error.message)) {
+  if (error && /membership_status|source|address|gender|birthdate/.test(error.message)) {
     ({ data, error } = await load(MEMBER_COLUMNS));
   }
 
@@ -100,6 +102,7 @@ export async function getMembersForChurch(
     membership_status?: string | null;
     address?: string | null;
     gender?: string | null;
+    birthdate?: string | null;
     attendance_entries: { count: number }[] | null;
   };
 
@@ -117,6 +120,7 @@ export async function getMembersForChurch(
       membership_status: isMembershipStatus(member.membership_status) ? member.membership_status : "unknown",
       address: member.address ?? null,
       gender: isMemberGender(member.gender) ? member.gender : null,
+      birthdate: member.birthdate ?? null,
       attendance_count: days ? (presence?.days ?? 0) : sheetCount,
       last_attended: presence?.last ?? null,
       source: member.source === "app" ? "app" : "dashboard",

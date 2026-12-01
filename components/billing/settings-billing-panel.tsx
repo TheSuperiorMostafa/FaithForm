@@ -23,7 +23,7 @@ import {
  */
 export const BILLING_PLAN_TITLE = "Your plan";
 export const BILLING_PLAN_DESCRIPTION =
-  "FaithForm sends one invoice at the start of each month. Payment is due when you receive it.";
+  "Payment comes out automatically each month, on the same day your first invoice was set up.";
 export const BILLING_INVOICES_TITLE = "Invoices";
 export const BILLING_INVOICES_DESCRIPTION = "Open any invoice, or download the PDF for your records.";
 

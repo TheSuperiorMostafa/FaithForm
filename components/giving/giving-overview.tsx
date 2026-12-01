@@ -32,16 +32,19 @@ export async function GivingOverview({
   churchId,
   isAdmin,
   givePageUrl,
+  timeZone,
 }: {
   churchId: string;
   isAdmin: boolean;
   givePageUrl: string;
+  /** The church's time zone: weeks, months and years start at its midnight. */
+  timeZone?: string | null;
 }) {
   let data;
   try {
     const [summary, funds] = await Promise.all([
-      getGivingSummary(churchId),
-      getGivingByFundPeriods(churchId),
+      getGivingSummary(churchId, timeZone),
+      getGivingByFundPeriods(churchId, timeZone),
     ]);
     data = { summary, funds };
   } catch (error) {

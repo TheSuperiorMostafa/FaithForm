@@ -52,6 +52,7 @@ import { MEMBER_APP } from "@/lib/stream/recording-status";
 import type { StreamShareLinks } from "@/lib/stream/share-links";
 import { isStudioSupported } from "@/lib/stream/studio-support";
 import { cn } from "@/lib/utils";
+import { helpHref } from "@/lib/support/help-topics";
 
 export type ControlCenterStatus = {
   autoGoLive: boolean;
@@ -87,7 +88,7 @@ export const DEFAULT_SERVICE_TITLE = "Sunday Service";
 
 /** The Setup tab walks through connecting video, and checks it arrives. */
 const SETUP_HREF = "/dashboard/live-streaming/setup";
-const HELP_HREF = "/dashboard/support";
+const HELP_HREF = helpHref("live-streaming");
 
 /**
  * The Sunday workflow as one big state card:

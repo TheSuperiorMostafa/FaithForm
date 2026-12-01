@@ -6,6 +6,7 @@ import {
 } from "@/lib/auth/require-church-admin";
 import { searchAllGifts } from "@/lib/queries/giving";
 import { parseGiftMethod } from "@/lib/giving/labels";
+import { giftDateRangeIso } from "@/lib/giving/periods";
 import type { DonationStatus, GiftType, GiftsSearchFilters } from "@/types/giving";
 import { featureAccessDenied } from "@/lib/features/guard";
 import { csvCell } from "@/lib/utils/csv";
@@ -56,6 +57,8 @@ export async function GET(request: Request) {
   if (denied) return denied;
 
   const { searchParams } = new URL(request.url);
+  // Same church-time days as the gifts page the link came from.
+  const dates = giftDateRangeIso(searchParams.get("dateFrom"), searchParams.get("dateTo"), auth.churchTimezone);
 
   const filters: GiftsSearchFilters = {
     search: searchParams.get("search") ?? undefined,
@@ -63,12 +66,8 @@ export async function GET(request: Request) {
     giftType: (searchParams.get("giftType") as GiftType) || undefined,
     method: parseGiftMethod(searchParams.get("method")),
     status: (searchParams.get("status") as DonationStatus) || undefined,
-    dateFrom: searchParams.get("dateFrom")
-      ? new Date(searchParams.get("dateFrom")!).toISOString()
-      : undefined,
-    dateTo: searchParams.get("dateTo")
-      ? new Date(`${searchParams.get("dateTo")}T23:59:59`).toISOString()
-      : undefined,
+    dateFrom: dates.dateFrom,
+    dateTo: dates.dateTo,
   };
 
   let donations;

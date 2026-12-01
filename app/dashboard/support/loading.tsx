@@ -1,4 +1,4 @@
-import { BookOpen, Mail, MessageSquareText, Phone } from "lucide-react";
+import { Search } from "lucide-react";
 
 import {
   HELP_PAGE_DESCRIPTION,
@@ -6,59 +6,57 @@ import {
   SUPPORT_RESPONSE_TIME,
   SUPPORT_TICKET_BODY_MAX,
 } from "@/app/dashboard/support/ticket-helpers";
+import {
+  HELP_CATEGORIES_HEADING,
+  HELP_SEARCH_HEADING,
+  HELP_SEARCH_PLACEHOLDER,
+} from "@/components/support/help-copy";
+import { HelpContactCards } from "@/components/support/help-contact-cards";
 import { Card, CardContent } from "@/components/ui/card";
-import { ActionCard, ActionGrid } from "@/components/ui/action-card";
 import { PageHeader, SectionHeader } from "@/components/ui/page-header";
 import { Skeleton, SkeletonContainer } from "@/components/ui/skeleton";
-import { SUPPORT_EMAIL } from "@/lib/legal/policy-versions";
 
 /**
- * Mirrors the Help page: header, the contact cards and every heading render
- * as real text; only the answers that depend on your church's tools and your
- * own messages shimmer.
+ * Mirrors the Help page: the header, search banner, every heading and the
+ * contact cards render as real text; only the categories (which depend on
+ * your church's tools) and your own messages shimmer.
  */
 export default function SupportLoading() {
-  const cards = [
-    {
-      icon: Phone,
-      href: "tel:+15026508301",
-      title: "Call us",
-      description: "(502) 650-8301",
-      primary: true,
-    },
-    {
-      icon: MessageSquareText,
-      href: "sms:+15026508301",
-      title: "Text us",
-      description: "(502) 650-8301",
-      primary: true,
-    },
-    { icon: Mail, href: `mailto:${SUPPORT_EMAIL}`, title: "Email us", description: SUPPORT_EMAIL, primary: false },
-    {
-      icon: BookOpen,
-      href: "#answers",
-      title: "Common questions",
-      description: "Quick answers to the things churches ask most.",
-      primary: false,
-    },
-  ];
-
   return (
     <SkeletonContainer className="flex w-full flex-col gap-8" label="help">
       <PageHeader title={HELP_PAGE_TITLE} description={HELP_PAGE_DESCRIPTION} />
 
-      <ActionGrid>
-        {cards.map(({ icon, href, title, description, primary }) => (
-          <ActionCard
-            key={title}
-            href={href}
-            icon={icon}
-            title={title}
-            description={description}
-            tone={primary ? "primary" : "default"}
-          />
-        ))}
-      </ActionGrid>
+      <div className="flex flex-col gap-8">
+        <section className="flex flex-col items-center gap-5 rounded-3xl bg-primary px-5 py-8 text-center text-primary-foreground shadow-sm sm:px-10 sm:py-10 dark:border dark:border-accent/40 dark:bg-accent/15 dark:text-foreground">
+          <h2 className="font-heading text-[26px] font-bold leading-tight sm:text-[32px]">{HELP_SEARCH_HEADING}</h2>
+          <div aria-hidden className="relative w-full lg:w-2/3">
+            <Search className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" />
+            <div className="flex min-h-12 w-full items-center rounded-[10px] border-[1.5px] border-border bg-background py-3 pl-12 pr-4 text-left text-base text-muted-foreground shadow-sm">
+              {HELP_SEARCH_PLACEHOLDER}
+            </div>
+          </div>
+        </section>
+
+        <section className="flex flex-col gap-4">
+          <SectionHeader title={HELP_CATEGORIES_HEADING} />
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {Array.from({ length: 9 }).map((_, index) => (
+              <li
+                key={index}
+                className="flex min-h-[88px] min-w-0 items-center gap-4 rounded-2xl border border-border bg-card p-4 shadow-sm"
+              >
+                <Skeleton className="size-12 shrink-0 rounded-2xl" />
+                <span className="min-w-0 flex-1 space-y-2">
+                  <Skeleton className="h-5 w-40 max-w-full" />
+                  <Skeleton className="h-4 w-20" />
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
+
+      <HelpContactCards />
 
       <section className="flex flex-col gap-4">
         <SectionHeader
@@ -107,22 +105,6 @@ export default function SupportLoading() {
             </li>
           ))}
         </ul>
-      </section>
-
-      <section id="answers" className="flex scroll-mt-24 flex-col gap-4">
-        <SectionHeader title="Common questions" />
-        <div className="grid gap-4 md:grid-cols-2">
-          {Array.from({ length: 4 }).map((_, index) => (
-            <Card key={index}>
-              <CardContent className="flex h-full flex-col gap-3 p-6">
-                <Skeleton className="h-6 w-56 max-w-full" />
-                <Skeleton className="h-4 w-full" />
-                <Skeleton className="h-4 w-4/5" />
-                <Skeleton className="h-11 w-40 rounded-[10px]" />
-              </CardContent>
-            </Card>
-          ))}
-        </div>
       </section>
     </SkeletonContainer>
   );

@@ -34,7 +34,7 @@ export type ConnectedAccountsCardProps = {
 function ConnectLink({ account, label }: { account: OAuthAccount; label: string }) {
   const href = integrationConnectHref(account, accountReturnTo(account));
   return (
-    <a href={href} className={buttonVariants()}>
+    <a href={href} className={buttonVariants()} data-coach={`connect-${account}`}>
       {label}
     </a>
   );

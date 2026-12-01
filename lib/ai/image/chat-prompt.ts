@@ -1,4 +1,4 @@
-import { NO_PEOPLE_RULE, PEOPLE_WORDS } from "@/lib/ai/image/prompt";
+import { buildFullFlyerPrompt, NO_PEOPLE_RULE, PEOPLE_WORDS } from "@/lib/ai/image/prompt";
 
 /**
  * Pure pieces of the "Create image for me" studio: request validation and the
@@ -90,10 +90,10 @@ export type ImageChatParseResult =
   | { ok: false; error: string };
 
 /**
- * The standing brief for every turn. Same house rules as the generated event
- * graphics (prompt.ts): designed church communications, never people. The
- * listening rules come first because a picture that ignores what was asked is
- * the failure people notice most.
+ * The standing brief for every turn of the chat after the first event picture
+ * (that one uses IMAGE_CHAT_EVENT_SYSTEM_INSTRUCTION): designed church
+ * communications, never people. The listening rules come first because a
+ * picture that ignores what was asked is the failure people notice most.
  */
 export const IMAGE_CHAT_SYSTEM_INSTRUCTION = [
   "You are a senior designer on a church's creative team. You make the event graphics the church posts: Facebook posts, app posters and flyers. Your work looks like a modern brand campaign, not a template.",
@@ -108,6 +108,26 @@ export const IMAGE_CHAT_SYSTEM_INSTRUCTION = [
   "EDITING: when given the current design with an instruction, edit that design. The words and the logo are part of the design: when asked to move, resize, restyle or rewrite them, redraw the layout so the change really happens (moved text is gone from its old place). Keep everything that was not mentioned the same.",
   "Always respond with one finished image, plus one short sentence saying what you made or changed.",
 ].join("\n");
+
+/**
+ * The standing brief for the first picture made from the event ("Create image
+ * for me"). That picture is briefed with the photographic flyer prompt the
+ * one-step picture used before the studio (lib/ai/image/prompt.ts,
+ * buildFullFlyerPrompt), so it gets none of the designer, 3D-render or
+ * no-people rules above: those briefed it into flat, lower-quality pictures.
+ * Later turns in the chat use IMAGE_CHAT_SYSTEM_INSTRUCTION.
+ */
+export const IMAGE_CHAT_EVENT_SYSTEM_INSTRUCTION = [
+  "You make finished, ready-to-post church event flyers: one cinematic photograph with professionally designed type over it.",
+  "Follow the brief exactly. Every word you set is copied character for character from the brief, and no other words appear.",
+  "LOGO: never invent a logo. When the church's logo is attached, use that exact mark once, small and unaltered.",
+  "Always respond with one finished image, plus one short sentence saying what you made.",
+].join("\n");
+
+/** The standing brief for this turn: the flyer brief for the first event picture, the studio's otherwise. */
+export function imageChatSystemInstruction(request: Pick<ImageChatRequest, "mode">): string {
+  return request.mode === "event" ? IMAGE_CHAT_EVENT_SYSTEM_INSTRUCTION : IMAGE_CHAT_SYSTEM_INSTRUCTION;
+}
 
 function asTrimmedString(value: unknown, max: number): string {
   if (typeof value !== "string") return "";
@@ -255,23 +275,43 @@ function eventTextLines(event: ImageChatEventContext, brand: ImageChatBrand | nu
 const NO_DETAILS_ON_FIRST_DESIGN =
   "Do NOT print the date, time, place or address anywhere on this design. Leave room for them; they are added later in the chat if wanted.";
 
-/** A finished event graphic, designed from what the church wrote. */
+/** Used only if a church's colours could not be read; the same navy as its default. */
+const FALLBACK_PRIMARY_COLOR = "#002D5F";
+
+/**
+ * What to photograph for the event: its title and, when the church wrote one,
+ * its description (never printed; the flyer prompt allows only its listed words).
+ */
+function eventScene(title: string, description: string | undefined): string {
+  const base = `a scene that clearly shows what "${title}" is`;
+  return description ? `${base}, drawn from this description of the event: ${description}` : base;
+}
+
+/**
+ * The first picture made from the event. Restored to the photographic flyer
+ * brief "Create image for me" used before the studio replaced it (see
+ * IMAGE_CHAT_EVENT_SYSTEM_INSTRUCTION). Kept from the studio: the date, time
+ * and place stay off this first design (they are added in the chat) and the
+ * church's attached logo is used exactly once.
+ */
 function buildEventBrief(request: ImageChatRequest, brand: ImageChatBrand | null): string {
   const event = request.event ?? {};
-  const description = event.details?.trim();
-  const subject = [event.title, description].filter(Boolean).join(" ");
+  const title = event.title?.trim() ?? "";
   return [
-    "Design a complete, ready-to-post CHURCH EVENT GRAPHIC: 16:9 landscape, shown at 1200×630. Modern, striking and cohesive, the kind of graphic people stop scrolling for.",
-    "HERO SCENE: a cinematic scene that clearly says what this event is, chosen from the title" +
-      (description ? " and the description below." : "."),
-    description
-      ? `EVENT DESCRIPTION (use it to choose the scene, mood and props; do not print it): ${description}`
-      : null,
-    "TEXT: set ALL of these lines, and no other words, each copied character for character, designed into the scene as described in your brief (no flat panel, no text box):",
-    ...eventTextLines(event, brand),
+    buildFullFlyerPrompt({
+      title,
+      headline: title,
+      backgroundTag: "default",
+      imageSubject: eventScene(title, event.details?.trim() || undefined),
+      churchName: brand?.churchName ?? "",
+      primaryColor: brand?.primaryColor || FALLBACK_PRIMARY_COLOR,
+      accentColor: brand?.accentColor,
+      mode: "flyer",
+    }),
     NO_DETAILS_ON_FIRST_DESIGN,
-    ...brandLines(brand, { forEdit: false }),
-    mentionsPeople(subject) ? "Reminder: no people may appear. Show the place and things instead." : null,
+    brand?.logo
+      ? "LOGO: the attached CHURCH LOGO is the church's real logo. Place it exactly once, small, near the top with the church name. Do not redraw, recolour, distort or add text to it."
+      : null,
   ]
     .filter(Boolean)
     .join("\n");

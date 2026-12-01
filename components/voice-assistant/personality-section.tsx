@@ -6,6 +6,7 @@ import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import { helpHref } from "@/lib/support/help-topics";
 import {
   SPEAKING_PACES,
   VOICE_LANGUAGES,
@@ -190,7 +191,7 @@ export function PersonalitySection({
           <Label>Phone greeting</Label>
           <p className="rounded-[10px] border border-border bg-muted/30 px-3 py-2 text-sm text-muted-foreground">
             First thing callers hear — maintained for you by FaithForm.{" "}
-            <Link href="/dashboard/support" className="font-medium text-accent underline">
+            <Link href={helpHref("phone-assistant")} className="font-medium text-accent underline">
               Contact support
             </Link>{" "}
             to reword it. A recording notice is spoken first automatically.

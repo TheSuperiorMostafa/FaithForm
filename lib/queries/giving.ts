@@ -4,7 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { giftMethodFromRow } from "@/lib/giving/labels";
 import { totalNetAfterFees, type GiftNet } from "@/lib/giving/net-amount";
-import { startOfWeek } from "@/lib/giving/periods";
+import { givingPeriodStarts } from "@/lib/giving/periods";
 import { sheetDate } from "@/lib/giving/spreadsheet";
 import { statementYearReadWindow } from "@/lib/giving/statement-year";
 import { getGivePageUrl } from "@/lib/stripe/config";
@@ -148,18 +148,17 @@ function mapSubscription(row: Record<string, unknown>): GivingSubscriptionRow {
   };
 }
 
-function startOfDayIso(d: Date): string {
-  const x = new Date(d);
-  x.setHours(0, 0, 0, 0);
-  return x.toISOString();
-}
-
-function startOfMonthIso(d: Date): string {
-  return new Date(d.getFullYear(), d.getMonth(), 1).toISOString();
-}
-
 function startOfYearIso(d: Date): string {
   return new Date(d.getFullYear(), 0, 1).toISOString();
+}
+
+/**
+ * Whether a gift's `created_at` is at or after an ISO instant. Compared as
+ * times, not strings: Postgres writes `+00:00` with microseconds and
+ * `toISOString` writes `Z` with milliseconds.
+ */
+function isAtOrAfter(createdAt: string, sinceIso: string): boolean {
+  return Date.parse(createdAt) >= Date.parse(sinceIso);
 }
 
 function giverKey(row: {
@@ -177,7 +176,7 @@ function countUniqueGivers(
 ): number {
   const keys = new Set<string>();
   for (const r of rows) {
-    if (r.created_at < sinceIso) continue;
+    if (!isAtOrAfter(r.created_at, sinceIso)) continue;
     const key = giverKey(r);
     if (key) keys.add(key);
   }
@@ -293,10 +292,6 @@ async function readAllRows<T>(
   return rows;
 }
 
-function startOfWeekIso(d: Date): string {
-  return startOfWeek(d).toISOString();
-}
-
 export type GivingPeriodTotals = {
   weekCents: number;
   weekNet: GiftNet;
@@ -308,17 +303,22 @@ export type GivingPeriodTotals = {
   yearGifts: number;
 };
 
+/**
+ * Today, this week, this month and this year, each counted from midnight in
+ * the church's own time zone (lib/giving/periods.ts), not the server's.
+ */
 export async function getGivingKpis(
   churchId: string,
+  timeZone: string | null | undefined,
 ): Promise<GivingKpis & GivingPeriodTotals> {
   const supabase = createClient();
-  const now = new Date();
-  const todayStart = startOfDayIso(now);
-  const weekStart = startOfWeekIso(now);
-  const monthStart = startOfMonthIso(now);
-  const yearStart = startOfYearIso(now);
+  const starts = givingPeriodStarts(new Date(), timeZone);
+  const todayStart = starts.day;
+  const weekStart = starts.week;
+  const monthStart = starts.month;
+  const yearStart = starts.year;
   // In the first days of January the week can start last year.
-  const since = weekStart < yearStart ? weekStart : yearStart;
+  const since = Date.parse(weekStart) < Date.parse(yearStart) ? weekStart : yearStart;
 
   const rows = await readAllRows<{
     amount_cents: number;
@@ -339,7 +339,7 @@ export async function getGivingKpis(
       .range(from, to),
   );
 
-  const inRange = (iso: string) => rows.filter((r) => r.created_at >= iso);
+  const inRange = (iso: string) => rows.filter((r) => isAtOrAfter(r.created_at, iso));
   const sum = (list: typeof rows) => list.reduce((acc, r) => acc + (r.amount_cents ?? 0), 0);
   const netTotal = (list: typeof rows) => totalNetAfterFees(list.map((row) => ({
     amountCents: row.amount_cents,
@@ -368,10 +368,11 @@ export async function getGivingKpis(
 
 export async function getGivingSummary(
   churchId: string,
+  timeZone: string | null | undefined,
 ): Promise<GivingSummary & GivingPeriodTotals> {
   const supabase = createClient();
   const [kpis, recentResult, failedResult] = await Promise.all([
-    getGivingKpis(churchId),
+    getGivingKpis(churchId, timeZone),
     supabase
       .from("giving_donations")
       .select(DONATION_SELECT)
@@ -405,7 +406,7 @@ function aggregateGivingByFund(
   const map = new Map<string, FundGivingBreakdown>();
 
   for (const row of rows) {
-    if ((row.created_at as string) < since) continue;
+    if (!isAtOrAfter(row.created_at as string, since)) continue;
     const fundRaw = row.giving_funds as
       | { id: string; name: string }
       | { id: string; name: string }[]
@@ -426,15 +427,19 @@ function aggregateGivingByFund(
   return Array.from(map.values()).sort((a, b) => b.totalCents - a.totalCents);
 }
 
-/** Month and YTD share the same bounded donation set, so read it once. */
-export async function getGivingByFundPeriods(churchId: string): Promise<{
+/**
+ * Month and YTD share the same bounded donation set, so read it once. Both
+ * start at midnight in the church's time zone, like the totals above.
+ */
+export async function getGivingByFundPeriods(
+  churchId: string,
+  timeZone: string | null | undefined,
+): Promise<{
   month: FundGivingBreakdown[];
   ytd: FundGivingBreakdown[];
 }> {
   const supabase = createClient();
-  const now = new Date();
-  const monthStart = startOfMonthIso(now);
-  const yearStart = startOfYearIso(now);
+  const { month: monthStart, year: yearStart } = givingPeriodStarts(new Date(), timeZone);
   const rows = await readAllRows<Record<string, unknown>>((from, to) =>
     supabase
       .from("giving_donations")
@@ -455,10 +460,10 @@ export async function getGivingByFund(
   churchId: string,
   period: "month" | "ytd",
   supabase = createClient(),
+  timeZone?: string | null,
 ): Promise<FundGivingBreakdown[]> {
-  const now = new Date();
-  const since =
-    period === "month" ? startOfMonthIso(now) : startOfYearIso(now);
+  const starts = givingPeriodStarts(new Date(), timeZone);
+  const since = period === "month" ? starts.month : starts.year;
 
   const data = await readAllRows<{
     amount_cents: number;

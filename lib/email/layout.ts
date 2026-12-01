@@ -68,7 +68,12 @@ export type EmailBrand = {
 };
 
 export type EmailBlock =
-  | { kind: "paragraph"; text: string }
+  | {
+      kind: "paragraph";
+      text: string;
+      /** Optional emphasis for a whole paragraph: a mission line, a signature. */
+      emphasis?: "italic" | "bold";
+    }
   | { kind: "subheading"; text: string }
   | { kind: "button"; label: string; url: string }
   /** A label/value row: receipts, ticket metadata, contact submissions. */
@@ -152,8 +157,11 @@ function renderButton(label: string, url: string, accent: string): string {
 
 function renderBlock(block: EmailBlock, brand: EmailBrand): string {
   switch (block.kind) {
-    case "paragraph":
-      return `<p style="margin:0 0 18px;font-family:${FONT_STACK};font-size:16px;line-height:1.6;color:${BRAND.body};">${escapeHtml(block.text)}</p>`;
+    case "paragraph": {
+      const emphasis =
+        block.emphasis === "italic" ? "font-style:italic;" : block.emphasis === "bold" ? `font-weight:700;color:${BRAND.ink};` : "";
+      return `<p style="margin:0 0 18px;font-family:${FONT_STACK};font-size:16px;line-height:1.6;color:${BRAND.body};${emphasis}">${escapeHtml(block.text)}</p>`;
+    }
 
     case "subheading":
       return `<h2 style="margin:28px 0 12px;font-family:${FONT_STACK};font-size:17px;font-weight:700;line-height:1.4;color:${brand.primary};">${escapeHtml(block.text)}</h2>`;

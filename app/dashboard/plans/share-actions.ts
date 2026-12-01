@@ -8,12 +8,15 @@ import { featureActionError } from "@/lib/features/guard";
 import { getPlan } from "@/lib/service-plans/queries";
 import { assertId, cleanText } from "@/lib/service-plans/server";
 import {
+  attachmentsFor,
   byteaHex,
   emailShareLink,
   hashToken,
   planHasMaterials,
+  shareEmailFiles,
   shareShowsMaterials,
   shareUrl,
+  signEmailAttachments,
   textShareLink,
   tokenForShare,
   type Delivery,
@@ -122,6 +125,13 @@ export async function createShareAction(planId: string, input: ShareRecipientInp
       channels.includes("sms") ? getChurchSmsSender(auth.churchId, admin) : Promise.resolve(null),
     ]);
 
+    // Each email carries the files that person's own link shows.
+    const filesFor = (r: Recipient) =>
+      shareEmailFiles(plan, { preset: r.preset, categories: r.preset === "order" ? [] : r.categories, person_id: r.personId });
+    const signedFiles = emailsOn
+      ? await signEmailAttachments(admin, auth.churchId, [...recipients.values()].flatMap(filesFor))
+      : new Map();
+
     const rows: Record<string, unknown>[] = [];
     const work: (() => Promise<{ shareId: string; name: string; delivery: Record<string, Delivery> }>)[] = [];
     for (const r of recipients.values()) {
@@ -163,6 +173,7 @@ export async function createShareAction(planId: string, input: ShareRecipientInp
                   updated: false,
                   message,
                   includesMaterials: shareShowsMaterials(r.preset) && planHasMaterials(plan),
+                  attachments: attachmentsFor(filesFor(r), signedFiles),
                 })
               : "no_email";
         }
@@ -233,7 +244,7 @@ export async function resendShareAction(planId: string): Promise<{ ok: true; sen
     if (!plan) throw new UserFacingError("We couldn't find that plan.");
     const { data: shares, error } = await admin
       .from("plan_shares")
-      .select("id, person_id, preset, channels, version_sent, expires_at")
+      .select("id, person_id, preset, categories, channels, version_sent, expires_at")
       .eq("church_id", auth.churchId)
       .eq("plan_id", id)
       .is("revoked_at", null)
@@ -251,6 +262,17 @@ export async function resendShareAction(planId: string): Promise<{ ok: true; sen
       channelsUsed.has("email") ? isChurchFeatureEmailEnabled(auth.churchId, "service_plans") : Promise.resolve(false),
       channelsUsed.has("sms") ? getChurchSmsSender(auth.churchId, admin) : Promise.resolve(null),
     ]);
+
+    const filesFor = (share: { preset: unknown; categories: unknown; person_id: unknown }) =>
+      shareEmailFiles(plan, {
+        preset: share.preset as SharePreset,
+        categories: Array.isArray(share.categories) ? (share.categories as NoteCategory[]) : [],
+        person_id: (share.person_id as string | null) ?? null,
+      });
+    const signedFiles =
+      emailsOn && channelsUsed.has("email")
+        ? await signEmailAttachments(admin, auth.churchId, (shares ?? []).filter((s) => s.person_id).flatMap(filesFor))
+        : new Map();
 
     let sent = 0;
     for (const share of shares ?? []) {
@@ -276,6 +298,7 @@ export async function resendShareAction(planId: string): Promise<{ ok: true; sen
             updated: true,
             message: null,
             includesMaterials: shareShowsMaterials(share.preset as SharePreset) && planHasMaterials(plan),
+            attachments: attachmentsFor(filesFor(share), signedFiles),
           }),
         );
       }

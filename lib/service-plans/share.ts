@@ -17,7 +17,7 @@ import {
   type PlanItem,
   type SharePreset,
 } from "@/lib/service-plans/types";
-import { presetDefaults, type PlanView, type PlanViewOptions } from "@/lib/service-plans/view";
+import { buildPlanView, presetDefaults, type PlanView, type PlanViewOptions } from "@/lib/service-plans/view";
 import { absoluteAppPath } from "@/lib/site-url";
 import { sendSms } from "@/lib/sms/send-sms";
 import type { ChurchSmsSender } from "@/lib/sms/church-sender";
@@ -256,6 +256,95 @@ export async function loadSharedSongs(
 }
 
 // ---------------------------------------------------------------------------
+// Files in the email
+// ---------------------------------------------------------------------------
+//
+// The share email carries the stored files the recipient's own link shows
+// (the same set the share file route lets that link open), attached to the
+// message. Links saved as files stay on the plan page. Each attachment is a
+// short-lived signed URL that the email service downloads while sending.
+
+const SONG_FILES_BUCKET = "song-files";
+const FILE_TABLES = { item: "plan_item_attachments", song: "song_attachments" } as const;
+/** Long enough for the email service to fetch the file while it sends. */
+const ATTACHMENT_URL_SECONDS = 30 * 60;
+/** Keeps one email to a sensible size; the rest stay on the plan page. */
+export const MAX_EMAIL_ATTACHMENTS = 10;
+
+export type EmailAttachment = { filename: string; path: string };
+
+/** Stored files a share with this preset shows: on its rows, or on its songs. None for Order only. */
+export function shareEmailFiles(
+  plan: Plan,
+  share: Pick<ShareRow, "preset" | "categories" | "person_id">,
+): PlanFile[] {
+  if (!shareShowsMaterials(share.preset)) return [];
+  const view = buildPlanView(plan, shareViewOptions(share));
+  const seen = new Set<string>();
+  const out: PlanFile[] = [];
+  for (const file of [...view.rows.flatMap((row) => row.files), ...extraSongFiles(plan, view)]) {
+    const key = `${file.source}:${file.id}`;
+    if (!file.isFile || seen.has(key)) continue;
+    seen.add(key);
+    out.push(file);
+  }
+  return out;
+}
+
+/**
+ * Signed download URLs for these files, keyed `source:id`, read with the
+ * service role and only from this church's folder. A file that can't be
+ * signed is left out rather than failing the email.
+ */
+export async function signEmailAttachments(
+  admin: SupabaseClient,
+  churchId: string,
+  files: PlanFile[],
+): Promise<Map<string, EmailAttachment>> {
+  const out = new Map<string, EmailAttachment>();
+  for (const source of ["item", "song"] as const) {
+    const ids = [...new Set(files.filter((f) => f.source === source).map((f) => f.id))];
+    if (!ids.length) continue;
+    const { data, error } = await admin
+      .from(FILE_TABLES[source])
+      .select("id, storage_path, file_name")
+      .eq("church_id", churchId)
+      .in("id", ids);
+    if (error) {
+      console.error("service-plans email files:", error.message);
+      continue;
+    }
+    const rows = (data ?? []).filter(
+      (r) => typeof r.storage_path === "string" && (r.storage_path as string).startsWith(`${churchId}/`),
+    );
+    if (!rows.length) continue;
+    const signed = await admin.storage
+      .from(SONG_FILES_BUCKET)
+      .createSignedUrls(rows.map((r) => r.storage_path as string), ATTACHMENT_URL_SECONDS);
+    if (signed.error) {
+      console.error("service-plans email files:", signed.error.message);
+      continue;
+    }
+    const urlByPath = new Map((signed.data ?? []).map((d) => [d.path, d.signedUrl]));
+    for (const row of rows) {
+      const url = urlByPath.get(row.storage_path as string);
+      if (!url) continue;
+      const name = (row.file_name as string | null)?.trim() || (row.storage_path as string).split("/").pop() || "File";
+      out.set(`${source}:${row.id as string}`, { filename: name, path: url });
+    }
+  }
+  return out;
+}
+
+/** The attachments for one recipient, in the order their link lists the files. */
+export function attachmentsFor(files: PlanFile[], signed: Map<string, EmailAttachment>): EmailAttachment[] {
+  return files
+    .map((f) => signed.get(`${f.source}:${f.id}`))
+    .filter((a): a is EmailAttachment => Boolean(a))
+    .slice(0, MAX_EMAIL_ATTACHMENTS);
+}
+
+// ---------------------------------------------------------------------------
 // Delivery
 // ---------------------------------------------------------------------------
 
@@ -272,6 +361,8 @@ export async function emailShareLink(input: {
   message: string | null;
   /** The link shows song charts, lyrics and files, and the plan has some. */
   includesMaterials?: boolean;
+  /** The stored files the recipient's link shows, attached to the email. */
+  attachments?: EmailAttachment[];
 }): Promise<Delivery> {
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) {
@@ -282,48 +373,82 @@ export async function emailShareLink(input: {
   const subject = input.updated
     ? `Updated: ${input.plan.serviceTypeName} plan for ${when}`
     : `${input.plan.serviceTypeName} plan for ${when}`;
-  const content = renderEmail({
-    title: subject,
-    preheader: input.updated ? "The plan changed since you last saw it." : `Your plan for ${when}.`,
-    heading: subject,
-    blocks: [
-      { kind: "paragraph", text: `Hi ${input.personName.split(" ")[0] || "there"},` },
-      {
-        kind: "paragraph",
-        text: input.updated
-          ? `${input.churchName} updated the plan for ${when}. Your link always shows the latest version.`
-          : `${input.churchName} shared the plan for ${when} with you.`,
-      },
-      ...(input.message ? [{ kind: "quote" as const, text: input.message }] : []),
-      ...(input.includesMaterials
-        ? [{ kind: "paragraph" as const, text: "The chord charts, lyrics and files for this service are on the same page." }]
-        : []),
-      { kind: "paragraph", text: "Open the plan and tap “I’ll be there” or “Can’t make it” so your church knows." },
-      { kind: "button", label: "Open the plan and answer", url: input.url },
-      {
-        kind: "muted",
-        text: `This link is only for you and works until ${new Date(input.expiresAt).toLocaleDateString("en-US", { month: "long", day: "numeric" })}. If the button does not work, paste this into your browser: ${input.url}`,
-      },
-    ],
-    permissionNote: `You are getting this because ${input.churchName} added you to a service team.`,
-  });
-  try {
-    const { error } = await new Resend(apiKey).emails.send({
+  const render = (attached: EmailAttachment[]) =>
+    renderEmail({
+      title: subject,
+      preheader: input.updated ? "The plan changed since you last saw it." : `Your plan for ${when}.`,
+      heading: subject,
+      blocks: [
+        { kind: "paragraph", text: `Hi ${input.personName.split(" ")[0] || "there"},` },
+        {
+          kind: "paragraph",
+          text: input.updated
+            ? `${input.churchName} updated the plan for ${when}. Your link always shows the latest version.`
+            : `${input.churchName} shared the plan for ${when} with you.`,
+        },
+        ...(input.message ? [{ kind: "quote" as const, text: input.message }] : []),
+        ...(attached.length
+          ? [
+              {
+                kind: "paragraph" as const,
+                text:
+                  attached.length === 1
+                    ? "The file for this service is attached:"
+                    : `The ${attached.length} files for this service are attached:`,
+              },
+              { kind: "list" as const, items: attached.map((a) => a.filename) },
+            ]
+          : []),
+        ...(input.includesMaterials
+          ? [
+              {
+                kind: "paragraph" as const,
+                text: attached.length
+                  ? "The chord charts, lyrics and any other files are also on the plan page."
+                  : "The chord charts, lyrics and files for this service are on the same page.",
+              },
+            ]
+          : []),
+        { kind: "paragraph", text: "Open the plan and tap “I’ll be there” or “Can’t make it” so your church knows." },
+        { kind: "button", label: "Open the plan and answer", url: input.url },
+        {
+          kind: "muted",
+          text: `This link is only for you and works until ${new Date(input.expiresAt).toLocaleDateString("en-US", { month: "long", day: "numeric" })}. If the button does not work, paste this into your browser: ${input.url}`,
+        },
+      ],
+      permissionNote: `You are getting this because ${input.churchName} added you to a service team.`,
+    });
+  const resend = new Resend(apiKey);
+  const send = async (attached: EmailAttachment[]): Promise<Delivery> => {
+    const content = render(attached);
+    const { error } = await resend.emails.send({
       from: `${input.churchName} via FaithForm <${resolveFromAddress()}>`,
       to: input.to,
       subject,
       html: content.html,
       text: content.text,
+      ...(attached.length ? { attachments: attached } : {}),
     });
     if (error) {
       console.error("[FaithForm] Resend error (service plan share):", error.message);
       return "failed";
     }
     return "sent";
-  } catch (e) {
-    console.error("[FaithForm] service plan share email:", e instanceof Error ? e.message : e);
-    return "failed";
-  }
+  };
+  const attempt = async (attached: EmailAttachment[]): Promise<Delivery> => {
+    try {
+      return await send(attached);
+    } catch (e) {
+      console.error("[FaithForm] service plan share email:", e instanceof Error ? e.message : e);
+      return "failed";
+    }
+  };
+  const attached = input.attachments ?? [];
+  const delivery = await attempt(attached);
+  // Files too large or unreachable must not stop the plan reaching them:
+  // send it again without attachments; the files are on the plan page.
+  if (delivery === "failed" && attached.length) return attempt([]);
+  return delivery;
 }
 
 export async function textShareLink(input: {

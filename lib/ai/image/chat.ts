@@ -8,7 +8,7 @@ import {
   IMAGE_CHAT_MODEL_ASPECT_RATIO,
   IMAGE_CHAT_OUTPUT_HEIGHT,
   IMAGE_CHAT_OUTPUT_WIDTH,
-  IMAGE_CHAT_SYSTEM_INSTRUCTION,
+  imageChatSystemInstruction,
   type ImageChatBrand,
   type ImageChatRequest,
 } from "@/lib/ai/image/chat-prompt";
@@ -93,7 +93,7 @@ export async function runImageChatTurn(
   try {
     generated = await generateGeminiChatImage({
       contents: buildImageChatContents(request, brand),
-      systemInstruction: IMAGE_CHAT_SYSTEM_INSTRUCTION,
+      systemInstruction: imageChatSystemInstruction(request),
       aspectRatio: IMAGE_CHAT_MODEL_ASPECT_RATIO,
     });
   } catch (err) {

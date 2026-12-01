@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireSuperAdmin } from "@/lib/auth/superadmin";
 import { sendInviteEmail } from "@/lib/email/invite";
+import { provisionFirstAdminLogin } from "@/lib/onboarding/first-admin-login";
 import type {
   FacebookIntegrationMetadata,
   GoogleIntegrationMetadata,
@@ -362,12 +363,23 @@ export async function resendInvite(
     token = newInvite.token;
   }
 
+  // A resend re-keys only FaithForm's own still-unclaimed account; a person's
+  // existing login is never changed (see decideFirstAdminLogin).
+  const login = await provisionFirstAdminLogin({
+    email,
+    firstName: adminFirstName,
+    lastName: existingInvite.adminLastName,
+    churchId,
+  });
+
   try {
     await sendInviteEmail({
       email,
       churchName: church.name,
       token,
       adminFirstName,
+      adminLastName: existingInvite.adminLastName,
+      login,
     });
   } catch (err) {
     console.error("[onboarding] invitation resend delivery was not confirmed:", err instanceof Error ? err.name : "UnknownError");

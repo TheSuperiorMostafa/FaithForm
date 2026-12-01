@@ -5,6 +5,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { helpHref } from "@/lib/support/help-topics";
 import type { VoiceAssistantFieldErrors } from "@/lib/utils/voice-assistant-validation";
 import type { VoiceProfileSummary } from "@/types/voice-assistant";
 
@@ -48,7 +49,7 @@ export function AvailabilitySection({
           </p>
           <p className="text-xs text-muted-foreground">
             Need a change?{" "}
-            <Link href="/dashboard/support" className="font-medium text-accent underline">
+            <Link href={helpHref("phone-assistant")} className="font-medium text-accent underline">
               Contact support
             </Link>
             .

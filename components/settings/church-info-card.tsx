@@ -21,6 +21,7 @@ import { Select } from "@/components/ui/select";
 import { downscaleForUpload } from "@/lib/sites/downscale-image";
 import { formatUsPhoneDisplay } from "@/lib/sms/phone";
 import { cn } from "@/lib/utils";
+import { helpHref } from "@/lib/support/help-topics";
 import { TimePicker } from "@/components/ui/date-picker";
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -175,6 +176,7 @@ function ChurchImageField({
           />
           <label
             htmlFor={inputId}
+            data-coach={`church-${kind}-upload`}
             className={cn(buttonVariants({ variant: "outline" }), "cursor-pointer", busy && "pointer-events-none opacity-50")}
           >
             <Upload aria-hidden />
@@ -224,7 +226,7 @@ export function ChurchImagesCard({
   appEnabled: boolean;
 }) {
   return (
-    <Card>
+    <Card data-coach="church-logo">
       <CardHeader>
         <CardTitle>Logo and cover photo</CardTitle>
         <CardDescription className="text-[15px]">
@@ -362,7 +364,7 @@ export function ChurchDetailsForm({
       }}
       className="flex flex-col gap-6"
     >
-      <Card>
+      <Card data-coach="church-details">
         <CardHeader>
           <CardTitle>Church details</CardTitle>
           <CardDescription className="text-[15px]">
@@ -403,7 +405,7 @@ export function ChurchDetailsForm({
         </CardContent>
       </Card>
 
-      <Card>
+      <Card data-coach="church-service-times">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Clock className="size-5 text-accent" strokeWidth={1.75} aria-hidden />
@@ -474,6 +476,7 @@ export function ChurchDetailsForm({
             type="button"
             variant="outline"
             className="self-start"
+            data-coach="church-add-service"
             onClick={() =>
               set("serviceTimes", [
                 ...form.serviceTimes,
@@ -490,7 +493,7 @@ export function ChurchDetailsForm({
         </CardContent>
       </Card>
 
-      <Card>
+      <Card data-coach="church-address">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <MapPin className="size-5 text-accent" strokeWidth={1.75} aria-hidden />
@@ -546,7 +549,7 @@ export function ChurchDetailsForm({
             <p className="mt-1 text-sm text-muted-foreground">
               Service times and reminders use this. If it&apos;s wrong,{" "}
               <Link
-                href="/dashboard/support?from=/dashboard/settings"
+                href={helpHref("account-settings", { from: "/dashboard/settings" })}
                 className="font-semibold text-primary underline underline-offset-4 dark:text-accent"
               >
                 send us a message
@@ -592,7 +595,7 @@ export function ChurchDetailsForm({
             >
               Undo my changes
             </Button>
-            <Button type="submit" size="lg" disabled={pending}>
+            <Button type="submit" size="lg" disabled={pending} data-coach="church-save">
               {pending ? "Saving…" : "Save church details"}
             </Button>
           </div>

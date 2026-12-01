@@ -16,6 +16,7 @@ import {
   sumGifts,
 } from "@/lib/queries/giving";
 import { parseGiftMethod } from "@/lib/giving/labels";
+import { giftDateRangeIso } from "@/lib/giving/periods";
 import { formatCents } from "@/lib/utils/currency";
 import { cn } from "@/lib/utils";
 import type { DonationStatus, GiftType, GiftsSearchFilters } from "@/types/giving";
@@ -28,7 +29,6 @@ type PageProps = {
 };
 
 const FILTER_KEYS = ["search", "method", "fundId", "giftType", "status", "dateFrom", "dateTo"] as const;
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 export default async function GiftsPage({ searchParams }: PageProps) {
   if (await pageFeatureBlocked("giving")) return null;
@@ -49,8 +49,8 @@ export default async function GiftsPage({ searchParams }: PageProps) {
 
   const page = Math.max(1, Number.parseInt(String(str(query.page) ?? "1"), 10) || 1);
   const pageSize = 25;
-  const dateFrom = str(query.dateFrom);
-  const dateTo = str(query.dateTo);
+  // The picked days run midnight to midnight in the church's time zone.
+  const dates = giftDateRangeIso(str(query.dateFrom), str(query.dateTo), profile.timeZone);
 
   const filters: GiftsSearchFilters = {
     search: str(query.search),
@@ -58,8 +58,8 @@ export default async function GiftsPage({ searchParams }: PageProps) {
     giftType: str(query.giftType) as GiftType | undefined,
     method: parseGiftMethod(str(query.method)),
     status: str(query.status) as DonationStatus | undefined,
-    dateFrom: dateFrom && DATE_RE.test(dateFrom) ? new Date(`${dateFrom}T00:00:00`).toISOString() : undefined,
-    dateTo: dateTo && DATE_RE.test(dateTo) ? new Date(`${dateTo}T23:59:59`).toISOString() : undefined,
+    dateFrom: dates.dateFrom,
+    dateTo: dates.dateTo,
   };
 
   const exportParams = new URLSearchParams();

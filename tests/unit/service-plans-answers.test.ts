@@ -5,7 +5,7 @@ import test from "node:test";
 
 import { answerSmsBody, cleanAlertEmails, cleanAlertPhones } from "@/lib/service-plans/alerts";
 import { attendanceFor } from "@/lib/service-plans/queries";
-import { shareViewOptions } from "@/lib/service-plans/share";
+import { attachmentsFor, MAX_EMAIL_ATTACHMENTS, shareEmailFiles, shareViewOptions } from "@/lib/service-plans/share";
 import { sharedPreset, type Plan, type PlanFile, type PlanItem } from "@/lib/service-plans/types";
 import { buildPlanView } from "@/lib/service-plans/view";
 
@@ -84,6 +84,30 @@ test("files show on their own rows, not in Order only, and only on rows a Person
     person.rows.flatMap((r) => r.files.map((f) => f.id)),
     ["f1", "f2"],
   );
+});
+
+test("the share email carries the stored files that person's link shows, and none for Order only", () => {
+  const withLink: Plan = { ...plan(), files: [...plan().files!, { ...file("l1", "a1", "item"), url: "https://example.com", isFile: false }] };
+  assert.deepEqual(
+    shareEmailFiles(withLink, { preset: "full", categories: [], person_id: null }).map((f) => f.id),
+    ["f1", "f2", "f3"],
+  );
+  assert.deepEqual(shareEmailFiles(withLink, { preset: "order", categories: [], person_id: null }), []);
+  assert.deepEqual(
+    shareEmailFiles(withLink, { preset: "person", categories: [], person_id: JANE }).map((f) => f.id),
+    ["f1", "f2"],
+  );
+
+  const files = shareEmailFiles(withLink, { preset: "full", categories: [], person_id: null });
+  const signed = new Map([
+    ["item:f3", { filename: "f3.pdf", path: "https://signed/f3" }],
+    ["song:f1", { filename: "f1.pdf", path: "https://signed/f1" }],
+  ]);
+  // Listed in the link's order; a file that couldn't be signed is left out.
+  assert.deepEqual(attachmentsFor(files, signed).map((a) => a.filename), ["f1.pdf", "f3.pdf"]);
+  const many = Array.from({ length: MAX_EMAIL_ATTACHMENTS + 3 }, (_, i) => file(`m${i}`, "a1", "item"));
+  const manySigned = new Map(many.map((f) => [`item:${f.id}`, { filename: f.name, path: `https://signed/${f.id}` }]));
+  assert.equal(attachmentsFor(many, manySigned).length, MAX_EMAIL_ATTACHMENTS);
 });
 
 test("a person's own answer wins; otherwise their team rows decide; recipients default to not confirmed yet", () => {

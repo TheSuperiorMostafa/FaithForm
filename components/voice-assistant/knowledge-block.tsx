@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { helpHref } from "@/lib/support/help-topics";
 import type { VoiceAssistantContext } from "@/types/voice-assistant";
 
 type KnowledgeBlockProps = {
@@ -63,7 +64,7 @@ export function KnowledgeBlock({ context }: KnowledgeBlockProps) {
         <p className="border-t border-border pt-4 text-xs text-muted-foreground">
           Service times, staff, and AI knowledge are maintained for you by
           FaithForm —{" "}
-          <Link href="/dashboard/support" className="font-medium text-accent underline">
+          <Link href={helpHref("phone-assistant")} className="font-medium text-accent underline">
             ask support
           </Link>{" "}
           to change them. Live events still pull from{" "}

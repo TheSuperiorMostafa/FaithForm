@@ -6,7 +6,9 @@ import {
   buildImageChatContents,
   buildImageChatInstruction,
   IMAGE_CHAT_EVENT_INSTRUCTION,
+  IMAGE_CHAT_EVENT_SYSTEM_INSTRUCTION,
   IMAGE_CHAT_SYSTEM_INSTRUCTION,
+  imageChatSystemInstruction,
   MAX_IMAGE_CHAT_HISTORY_TURNS,
   MAX_IMAGE_CHAT_INSTRUCTION_CHARS,
   MAX_IMAGE_CHAT_PREVIOUS_IMAGE_BYTES,
@@ -157,7 +159,7 @@ test("event mode needs a title and always starts a fresh design", () => {
   assert.equal(request.event?.details, "Bring a dish to share.");
 });
 
-test("event brief prints the title and church name, leaves date and place for the chat, and uses the description for the scene", () => {
+test("event brief is the photographic flyer brief: title and church name, no date or place, description picks the scene", () => {
   const brief = buildImageChatInstruction(
     parsed({
       mode: "event",
@@ -165,17 +167,40 @@ test("event brief prints the title and church name, leaves date and place for th
     }),
     BRAND,
   );
-  assert.match(brief, /16:9/);
-  assert.match(brief, /"Fall Potluck"/);
-  assert.match(brief, /"Grace Fellowship"/);
+  // The pre-studio flyer prompt (lib/ai/image/prompt.ts buildFullFlyerPrompt).
+  assert.match(brief, /^Design a complete, professional, ready-to-post CHURCH EVENT FLYER as a single 16:9 landscape graphic/);
+  assert.match(brief, /Cinematic background photograph: a scene that clearly shows what "Fall Potluck" is, drawn from this description of the event: Chili cook-off/);
+  assert.match(brief, /Photorealistic background, polished graphic-design overlay/);
+  assert.match(brief, /Large bold hero TITLE: "Fall Potluck"/);
+  assert.match(brief, /Church name: "Grace Fellowship"/);
+  assert.match(brief, /ONLY words allowed/);
+  assert.match(brief, /central 80%/);
+  assert.match(brief, /#002D5F/);
+  assert.match(brief, /#C5A059/);
+  // Kept from the studio: date and place are added later in the chat; one logo.
   assert.doesNotMatch(brief, /Sun, Nov 23/);
   assert.doesNotMatch(brief, /Fellowship Hall/);
   assert.match(brief, /Do NOT print the date, time, place/);
-  assert.match(brief, /no flat panel/);
+  assert.match(brief, /attached CHURCH LOGO/);
   assert.match(brief, /exactly once/);
-  assert.match(brief, /do not print it\): Chili cook-off/);
-  assert.match(brief, /#002D5F/);
-  assert.match(brief, /attached logo/);
+  // None of the designer brief that lowered the picture quality.
+  assert.doesNotMatch(brief, /no flat panel|3D render/i);
+  assert.ok(!brief.includes(NO_PEOPLE_RULE));
+});
+
+test("the first event picture uses the flyer system brief; every other turn the studio's", () => {
+  const event = parsed({ mode: "event", event: { title: "Fall Potluck" } });
+  assert.equal(imageChatSystemInstruction(event), IMAGE_CHAT_EVENT_SYSTEM_INSTRUCTION);
+  assert.ok(!IMAGE_CHAT_EVENT_SYSTEM_INSTRUCTION.includes(NO_PEOPLE_RULE));
+  assert.doesNotMatch(IMAGE_CHAT_EVENT_SYSTEM_INSTRUCTION, /designer|3D render/i);
+  assert.match(IMAGE_CHAT_EVENT_SYSTEM_INSTRUCTION, /never invent a logo/i);
+  assert.equal(imageChatSystemInstruction(parsed({ instruction: "make it darker", previousImage: IMAGE })), IMAGE_CHAT_SYSTEM_INSTRUCTION);
+  assert.equal(imageChatSystemInstruction(parsed({ instruction: "a candle" })), IMAGE_CHAT_SYSTEM_INSTRUCTION);
+});
+
+test("without a logo the event brief says nothing about one", () => {
+  const brief = buildImageChatInstruction(parsed({ mode: "event", event: { title: "Fall Potluck" } }), { ...BRAND, logo: null });
+  assert.doesNotMatch(brief, /CHURCH LOGO/);
 });
 
 test("the church logo is attached and labelled before the design being edited", () => {

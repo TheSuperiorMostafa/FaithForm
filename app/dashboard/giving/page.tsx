@@ -94,6 +94,7 @@ export default async function GivingPage({ searchParams }: PageProps) {
           churchId={auth.churchId}
           isAdmin={auth.isAdmin}
           givePageUrl={profile.givePageUrl}
+          timeZone={profile.timeZone}
         />
       </Suspense>
     </div>

@@ -77,7 +77,8 @@ export function StepDone({
             Finishing setup…
           </Button>
         ) : (
-          <Link href="/dashboard" className={cn(buttonVariants({ size: "lg" }), "h-12 w-full")}>
+          // Straight on to Church Setup: the guided checklist for the first admin.
+          <Link href="/dashboard/church-setup" className={cn(buttonVariants({ size: "lg" }), "h-12 w-full")}>
             Go to FaithForm
           </Link>
         )}

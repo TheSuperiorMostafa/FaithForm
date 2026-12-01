@@ -1,6 +1,7 @@
 import {
   BarChart3,
   Building2,
+  Compass,
   Globe,
   HelpCircle,
   LayoutDashboard,
@@ -15,5 +16,6 @@ export const adminNavItems = [
   { href: "/admin/domains", label: "Domains", icon: Globe },
   { href: "/admin/themes", label: "Themes", icon: Palette },
   { href: "/admin/support", label: "Support", icon: HelpCircle },
+  { href: "/admin/onboarding-coach", label: "Onboarding coach", icon: Compass },
   { href: "/admin/analytics", label: "Analytics", icon: BarChart3 },
 ];

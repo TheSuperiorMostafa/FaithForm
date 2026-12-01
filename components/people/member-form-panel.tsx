@@ -36,6 +36,7 @@ import {
   type MemberGender,
   type MembershipStatus,
 } from "@/lib/people/membership-status";
+import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { SearchPicker } from "@/components/ui/search-picker";
@@ -257,6 +258,7 @@ export function MemberFormPanel({
   const [email, setEmail] = useState(member?.email ?? "");
   const [address, setAddress] = useState(member?.address ?? "");
   const [gender, setGender] = useState<MemberGender | "">(member?.gender ?? "");
+  const [birthdate, setBirthdate] = useState(member?.birthdate ?? "");
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<PanelTab>("details");
 
@@ -278,6 +280,9 @@ export function MemberFormPanel({
         membershipStatus,
         address,
         gender,
+        // Only when it changed: a database without the birthday column still
+        // saves everything else.
+        ...(birthdate !== (member?.birthdate ?? "") ? { birthdate } : {}),
       };
 
       const result = isEdit && member
@@ -453,6 +458,18 @@ export function MemberFormPanel({
           <Select id="member-status" value={membershipStatus} onChange={event => setMembershipStatus(event.target.value as MembershipStatus)} disabled={readOnly}>
             {MEMBERSHIP_STATUSES.map(status => <option key={status.value} value={status.value}>{status.label}</option>)}
           </Select>
+        </div>
+        <div className="flex flex-col gap-2">
+          <label htmlFor="member-birthdate" className="text-base font-semibold">Birthday</label>
+          <Input
+            id="member-birthdate"
+            type="date"
+            value={birthdate}
+            max={new Date().toISOString().slice(0, 10)}
+            min="1900-01-01"
+            onChange={event => setBirthdate(event.target.value)}
+            disabled={readOnly}
+          />
         </div>
       </div>
 

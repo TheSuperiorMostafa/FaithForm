@@ -41,8 +41,8 @@ export function SetPasswordForm({
   const [state, formAction] = useActionState(
     async (prev: SetPasswordState, formData: FormData) => {
       const result = await setOwnPassword(prev, formData);
-      if (result.ok) {
-        router.replace("/dashboard");
+      if (result.ok && !result.notice) {
+        router.replace(result.redirectTo ?? "/dashboard");
         router.refresh();
       }
       return result;
@@ -120,7 +120,13 @@ export function SetPasswordForm({
           </p>
         )}
 
-        <SubmitButton />
+        {state.ok && state.notice ? (
+          <p className="rounded-xl border border-border bg-muted px-4 py-3 text-base text-foreground" role="status">
+            {state.notice}
+          </p>
+        ) : (
+          <SubmitButton />
+        )}
       </form>
     </div>
   );

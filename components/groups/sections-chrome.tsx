@@ -49,9 +49,11 @@ export function GroupsSectionChrome({
       <PageHeader
         title={copy.title}
         description={copy.description}
-        action={section === "list" ? <><CreateGroupButton types={types} campuses={campuses} label="Add group" /><GroupAnnouncement groups={groups} /></> : undefined}
+        action={section === "list" ? <><span data-coach="groups-add" className="inline-flex"><CreateGroupButton types={types} campuses={campuses} label="Add group" /></span><span data-coach="groups-message" className="inline-flex"><GroupAnnouncement groups={groups} /></span></> : undefined}
       />
-      <GroupsNav requests={counts.requests} reports={counts.reports} />
+      <div data-coach="groups-sections">
+        <GroupsNav requests={counts.requests} reports={counts.reports} />
+      </div>
       {children}
     </div>
   );

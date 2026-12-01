@@ -111,31 +111,19 @@ export default function SongLoading() {
               </span>
               <p className="text-sm text-muted-foreground">Separate sections with commas.</p>
             </div>
-            <div className="grid gap-5 lg:grid-cols-2">
-              <div className="flex min-w-0 flex-col gap-2">
-                <span className="block text-sm font-semibold leading-none text-foreground">Chord chart</span>
-                <span className="block h-[346px] w-full rounded-[10px] border-[1.5px] border-border bg-background px-4 py-3 shadow-sm">
-                  <span className="block space-y-3">
-                    {["w-16", "w-72", "w-64", "w-56", "w-24", "w-16", "w-72", "w-60"].map((w, i) => (
-                      <Skeleton key={i} className={cn("h-3.5 max-w-full", w)} />
-                    ))}
-                  </span>
+            <div className="flex min-w-0 flex-col gap-2">
+              <span className="block text-sm font-semibold leading-none text-foreground">Chord chart</span>
+              <span className="block h-[346px] w-full rounded-[10px] border-[1.5px] border-border bg-background px-4 py-3 shadow-sm">
+                <span className="block space-y-3">
+                  {["w-16", "w-72", "w-64", "w-56", "w-24", "w-16", "w-72", "w-60"].map((w, i) => (
+                    <Skeleton key={i} className={cn("h-3.5 max-w-full", w)} />
+                  ))}
                 </span>
-                <p className="text-sm text-muted-foreground">
-                  Type a chord in square brackets just before the syllable where it changes, like [G]Amazing, or put a
-                  line of chords above the words. The chart shows each chord above its word.
-                </p>
-              </div>
-              <div className="flex min-w-0 flex-col gap-2">
-                <span className="block text-sm font-semibold leading-none text-foreground">Chart</span>
-                <span className="block min-h-[346px] w-full flex-auto rounded-[10px] border-[1.5px] border-border bg-background px-4 py-3">
-                  <span className="block space-y-2">
-                    {["w-16", "w-10", "w-64", "w-10", "w-56", "w-16", "w-10", "w-60"].map((w, i) => (
-                      <Skeleton key={i} className={cn("h-3.5 max-w-full", w)} />
-                    ))}
-                  </span>
-                </span>
-              </div>
+              </span>
+              <p className="text-sm text-muted-foreground">
+                Put each line&rsquo;s chords on their own line, right above the word where each one changes. A chord in
+                square brackets before its syllable, like [G]Morning, works too.
+              </p>
             </div>
             <div className="rounded-2xl border border-border bg-card/50">
               <div className="flex min-h-12 items-center justify-between gap-3 px-5 py-3">

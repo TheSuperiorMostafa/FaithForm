@@ -51,6 +51,28 @@ export const WHATS_NEW_RECENT_DAYS = 60;
 
 export const RELEASES: readonly WhatsNewRelease[] = [
   {
+    id: "update-16",
+    title: "Update 16",
+    date: "2026-12-01",
+    items: [
+      {
+        id: "update-16/import-people-spreadsheet",
+        title: "Bring in your member spreadsheet",
+        body:
+          "Upload the Excel or CSV list you already keep. Names, emails, phones, addresses, birthdays, families and notes come across, and no one is added twice.",
+        feature: "people",
+        links: [{ href: "/dashboard/people?import=1", label: "Import your spreadsheet" }],
+      },
+      {
+        id: "update-16/help-center",
+        title: "Find answers faster in Help",
+        body:
+          "Search any question or open a topic like Live streaming or Online giving. Help links on each page now open the right answers, with text, call, email and message just below.",
+        links: [{ href: "/dashboard/support", label: "Open Help" }],
+      },
+    ],
+  },
+  {
     id: "update-15",
     title: "Update 15",
     date: "2026-11-25",

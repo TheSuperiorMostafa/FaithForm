@@ -37,25 +37,37 @@ function mapMemberRow(row: {
   membership_status?: MembershipStatus;
   address?: string | null;
   gender?: string | null;
+  birthdate?: string | null;
 }): ChurchMember {
   return {
     ...row,
     address: row.address ?? null,
     gender: isMemberGender(row.gender) ? row.gender : null,
+    birthdate: row.birthdate ?? null,
     attendance_count: 0,
   };
 }
 
 const MEMBER_RETURN_COLUMNS =
   "id, first_name, last_name, phone, email, photo_url, is_active, membership_status";
-const MEMBER_RETURN_COLUMNS_WITH_PROFILE = `${MEMBER_RETURN_COLUMNS}, address, gender`;
+const MEMBER_RETURN_COLUMNS_WITH_PROFILE = `${MEMBER_RETURN_COLUMNS}, address, gender, birthdate`;
 
-/** Address and gender arrived with migration 0168; an older database still saves the rest. */
+/**
+ * Address and gender arrived with migration 0168, birthday with 0184; an older
+ * database still saves the rest.
+ */
 function isMissingProfileColumn(error: { message?: string } | null): boolean {
-  return Boolean(error?.message && /\b(address|gender)\b/.test(error.message));
+  return Boolean(error?.message && /\b(address|gender|birthdate)\b/.test(error.message));
 }
 
-type ProfileInput = { address?: string | null; gender?: MemberGender | "" | null };
+type ProfileInput = {
+  address?: string | null;
+  gender?: MemberGender | "" | null;
+  /** `YYYY-MM-DD`, or empty to clear. */
+  birthdate?: string | null;
+};
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 function profileFields(input: ProfileInput): Record<string, string | null> {
   const fields: Record<string, string | null> = {};
@@ -66,11 +78,19 @@ function profileFields(input: ProfileInput): Record<string, string | null> {
   if (input.gender !== undefined) {
     fields.gender = input.gender ? input.gender : null;
   }
+  if (input.birthdate !== undefined) {
+    fields.birthdate = input.birthdate ? input.birthdate : null;
+  }
   return fields;
 }
 
 function invalidProfile(input: ProfileInput): string | null {
   if (input.gender && !isMemberGender(input.gender)) return "Choose Male or Female.";
+  if (input.birthdate) {
+    const today = new Date().toISOString().slice(0, 10);
+    if (!ISO_DATE.test(input.birthdate) || Number.isNaN(Date.parse(input.birthdate))) return "Enter a valid birthday.";
+    if (input.birthdate > today || input.birthdate < "1900-01-01") return "Enter a birthday between 1900 and today.";
+  }
   return null;
 }
 

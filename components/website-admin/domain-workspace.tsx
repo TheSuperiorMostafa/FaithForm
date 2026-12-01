@@ -47,6 +47,7 @@ import type {
 } from "@/lib/sites/domain-queries";
 import type { DnsRecord } from "@/lib/sites/domains";
 import { cn } from "@/lib/utils";
+import { helpHref } from "@/lib/support/help-topics";
 
 /**
  * Website → Your web address (reached from the Overview card).
@@ -382,7 +383,7 @@ function DomainCard({
               </span>
             </a>
             <Link
-              href="/dashboard/support"
+              href={helpHref("church-website")}
               className="flex flex-col items-start gap-2 rounded-xl border border-border bg-background p-4 text-left transition-colors hover:border-accent hover:bg-accent/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <span className="flex size-10 items-center justify-center rounded-xl bg-accent/10 text-accent">

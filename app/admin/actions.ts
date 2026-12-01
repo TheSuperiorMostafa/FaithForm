@@ -5,6 +5,7 @@ import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { requireSuperAdmin } from "@/lib/auth/superadmin";
 import { sendInviteEmail } from "@/lib/email/invite";
+import { provisionFirstAdminLogin } from "@/lib/onboarding/first-admin-login";
 import {
   sendSupportTicketNotification,
   sendSupportTicketReply,
@@ -184,12 +185,23 @@ export async function createChurch(
     return { ok: true, churchId: church.id, email: adminEmail, inviteDelivery: "invite_failed" };
   }
 
+  // The first person's login goes in their welcome email: a temporary
+  // password on an account made for them, or their own existing login.
+  const login = await provisionFirstAdminLogin({
+    email: adminEmail,
+    firstName: adminFirstName,
+    lastName: adminLastName,
+    churchId: church.id,
+  });
+
   try {
     await sendInviteEmail({
       email: adminEmail,
       churchName: church.name,
       token: invite.token,
       adminFirstName,
+      adminLastName,
+      login,
     });
   } catch (err) {
     // Delivery may have succeeded even when the provider response failed.
@@ -324,12 +336,21 @@ export async function inviteChurchAdmin(
     };
   }
 
+  const login = await provisionFirstAdminLogin({
+    email: adminEmail,
+    firstName: adminFirstName,
+    lastName: adminLastName,
+    churchId,
+  });
+
   try {
     await sendInviteEmail({
       email: adminEmail,
       churchName: church.name as string,
       token: invite.token,
       adminFirstName,
+      adminLastName,
+      login,
     });
   } catch (err) {
     // A provider can deliver the message but fail to confirm it. Keep both

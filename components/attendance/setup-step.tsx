@@ -39,6 +39,7 @@ export function SetupStep({
   return (
     <section
       id={id}
+      data-coach={id}
       className={cn(
         "scroll-mt-24 rounded-2xl border bg-card shadow-card transition-colors dark:shadow-none",
         open ? "border-brand-gold/50" : "border-border",

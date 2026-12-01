@@ -29,6 +29,10 @@ export type MemberHouseholdLink = {
 
 export type MemberCareDetails = {
   medicalNotes: string | null;
+  /** General notes about the person, e.g. kept from an imported spreadsheet. */
+  notes: string | null;
+  /** False before migration 0184. */
+  notesAvailable: boolean;
   defaultLocationId: string | null;
   locations: ChurchLocation[];
   files: MemberFile[];
@@ -71,12 +75,26 @@ export async function getMemberCareDetails(
   // `medical_notes` has no direct authenticated SELECT grant. The People gate
   // above authorizes this narrow server read, while file visibility still
   // comes from the user's own RLS-scoped client below.
-  const { data: member, error } = await (createAdminClientOrNull() ?? supabase)
-    .from("members")
-    .select("id, medical_notes, default_location_id")
-    .eq("id", memberId)
-    .eq("church_id", auth.churchId)
-    .maybeSingle();
+  // General `notes` (0184) are server-only for the same reason.
+  const reader = createAdminClientOrNull() ?? supabase;
+  const load = (columns: string) =>
+    reader
+      .from("members")
+      .select(columns)
+      .eq("id", memberId)
+      .eq("church_id", auth.churchId)
+      .maybeSingle();
+  let notesAvailable = true;
+  let { data: rawMember, error } = await load("id, medical_notes, default_location_id, notes");
+  if (error && /\bnotes\b/.test(error.message) && !/medical_notes/.test(error.message)) {
+    notesAvailable = false;
+    ({ data: rawMember, error } = await load("id, medical_notes, default_location_id"));
+  }
+  const member = rawMember as unknown as {
+    medical_notes: string | null;
+    default_location_id: string | null;
+    notes?: string | null;
+  } | null;
 
   // Before 0071 these columns do not exist. The panel then renders as "not set
   // up yet" instead of showing an error on a page that otherwise works.
@@ -85,6 +103,8 @@ export async function getMemberCareDetails(
       ok: true,
       data: {
         medicalNotes: null,
+        notes: null,
+        notesAvailable: false,
         defaultLocationId: null,
         locations: [],
         files: [],
@@ -123,6 +143,8 @@ export async function getMemberCareDetails(
     ok: true,
     data: {
       medicalNotes: (member.medical_notes as string | null) ?? null,
+      notes: member.notes ?? null,
+      notesAvailable,
       defaultLocationId: (member.default_location_id as string | null) ?? null,
       locations,
       files,
@@ -146,6 +168,8 @@ export async function saveMemberCareDetails(input: {
   memberId: string;
   medicalNotes: string;
   defaultLocationId: string;
+  /** Omitted on a database without the notes column. */
+  notes?: string;
 }): Promise<{ ok: true } | { ok: false; error: string }> {
   const auth = await getChurchAuth();
   if (!auth) return { ok: false, error: "You must be signed in." };
@@ -164,11 +188,13 @@ export async function saveMemberCareDetails(input: {
 
   // `.select` so a person who is not in this church (or no longer exists)
   // is reported instead of answered with "saved".
+  const notes = typeof input.notes === "string" ? input.notes.trim().slice(0, 4000) || null : undefined;
   const { data: saved, error } = await admin
     .from("members")
     .update({
       medical_notes: input.medicalNotes.trim() || null,
       default_location_id: input.defaultLocationId || null,
+      ...(notes !== undefined ? { notes } : {}),
     })
     .eq("id", input.memberId)
     .eq("church_id", auth.churchId)

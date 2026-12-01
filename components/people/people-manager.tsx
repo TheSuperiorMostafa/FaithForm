@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Check, CheckSquare, Plus, Search, UserPlus, Users } from "lucide-react";
+import { Check, CheckSquare, FileSpreadsheet, Plus, Search, UserPlus, Users } from "lucide-react";
 
 import { ProfileAvatar } from "@/components/dashboard/profile-avatar";
+import { ImportPeopleDialog } from "@/components/people/import-people-dialog";
 import { MemberFormPanel } from "@/components/people/member-form-panel";
 import { PeopleBulkBar } from "@/components/people/people-bulk-bar";
 import {
@@ -84,6 +85,7 @@ export function PeopleManager({
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const [importOpen, setImportOpen] = useState(false);
 
   const isOnApp = useCallback(
     (memberId: string) => showAppStatus && Boolean(appConnections[memberId]),
@@ -117,6 +119,17 @@ export function PeopleManager({
     const query = next.toString();
     router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
   }, [addRequested, canEdit, openCreatePanel, pathname, router, searchParams]);
+
+  // The setup coach's "Import your church directory" links here with ?import=1.
+  const importRequested = searchParams.get("import") === "1";
+  useEffect(() => {
+    if (!importRequested) return;
+    if (isAdmin) setImportOpen(true);
+    const next = new URLSearchParams(searchParams.toString());
+    next.delete("import");
+    const query = next.toString();
+    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+  }, [importRequested, isAdmin, pathname, router, searchParams]);
 
   function openMemberPanel(member: ChurchMember) {
     returnFocus.current = document.activeElement as HTMLElement | null;
@@ -254,18 +267,31 @@ export function PeopleManager({
         description={PEOPLE_DESCRIPTION}
         action={
           canEdit ? (
-            <Button
-              type="button"
-              size="lg"
-              className="hidden sm:inline-flex"
-              onClick={openCreatePanel}
-            >
-              <Plus aria-hidden />
-              Add person
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              {isAdmin ? (
+                <Button type="button" size="lg" variant="outline" data-coach="people-import" onClick={() => setImportOpen(true)}>
+                  <FileSpreadsheet aria-hidden />
+                  Import spreadsheet
+                </Button>
+              ) : null}
+              <Button
+                type="button"
+                size="lg"
+                className="hidden sm:inline-flex"
+                data-coach="people-add"
+                onClick={openCreatePanel}
+              >
+                <Plus aria-hidden />
+                Add person
+              </Button>
+            </div>
           ) : null
         }
       />
+
+      {isAdmin ? (
+        <ImportPeopleDialog open={importOpen} onOpenChange={setImportOpen} existingMembers={members} />
+      ) : null}
 
       <PeopleTabs />
 
@@ -392,10 +418,18 @@ export function PeopleManager({
             description="Add the people in your church so you can take attendance, check children in and stay in touch."
             action={
               canEdit ? (
-                <Button type="button" size="lg" onClick={openCreatePanel}>
-                  <UserPlus aria-hidden />
-                  Add your first person
-                </Button>
+                <div className="flex flex-wrap justify-center gap-2">
+                  {isAdmin ? (
+                    <Button type="button" size="lg" data-coach="people-import" onClick={() => setImportOpen(true)}>
+                      <FileSpreadsheet aria-hidden />
+                      Import your member spreadsheet
+                    </Button>
+                  ) : null}
+                  <Button type="button" size="lg" variant={isAdmin ? "outline" : "default"} onClick={openCreatePanel}>
+                    <UserPlus aria-hidden />
+                    Add your first person
+                  </Button>
+                </div>
               ) : undefined
             }
           />
@@ -495,6 +529,7 @@ export function PeopleManager({
             type="button"
             size="lg"
             className="mx-auto h-14 w-full max-w-2xl text-base"
+            data-coach="people-add"
             onClick={openCreatePanel}
           >
             <Plus aria-hidden />

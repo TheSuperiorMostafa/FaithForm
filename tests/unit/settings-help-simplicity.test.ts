@@ -10,7 +10,13 @@ import {
   withFromPath,
   SUPPORT_RESPONSE_TIME,
 } from "@/app/dashboard/support/ticket-helpers";
-import { HELP_ANSWERS, helpAnswersFor } from "@/app/dashboard/support/help-content";
+import {
+  HELP_ARTICLES,
+  helpArticlesFor,
+  helpSectionsFor,
+  searchHelpArticles,
+} from "@/app/dashboard/support/help-content";
+import { HELP_TOPICS, helpHref, isHelpTopic } from "@/lib/support/help-topics";
 import { mergeChurchBasics, pickChurchBasics } from "@/components/settings/church-basics";
 import {
   describeAccountError,
@@ -382,32 +388,82 @@ test("the Help page promises the same response time as the public support page",
   assert.match(read("app/support/page.tsx"), new RegExp(SUPPORT_RESPONSE_TIME.replace("within ", "")));
   const page = read("app/dashboard/support/page.tsx");
   assert.doesNotMatch(page, /one business day/);
-  assert.match(page, /href="tel:\+15026508301"/);
-  assert.match(page, /description="\(502\) 650-8301"/);
-  assert.match(page, /title="Call us"[\s\S]*?tone="primary"/);
-  assert.match(page, /title="Text us"[\s\S]*?tone="primary"/);
-  assert.match(read("app/dashboard/support/loading.tsx"), /title: "Call us"[\s\S]*?primary: true/);
-  assert.match(read("app/dashboard/support/loading.tsx"), /title: "Text us"[\s\S]*?primary: true/);
+  const contact = read("components/support/help-contact-cards.tsx");
+  assert.match(contact, /href=\{`sms:\$\{SUPPORT_PHONE\}`\}/);
+  assert.match(contact, /href=\{`tel:\$\{SUPPORT_PHONE\}`\}/);
+  assert.match(contact, /mailto:\$\{SUPPORT_EMAIL\}/);
+  assert.match(contact, /href="#message"/);
+  assert.match(contact, /title="Text us"[\s\S]*?tone="primary"/);
+  assert.match(contact, /title="Call us"[\s\S]*?tone="primary"/);
+  assert.match(read("lib/support/contact.ts"), /SUPPORT_PHONE = "\+15026508301"/);
+  assert.match(read("lib/support/contact.ts"), /SUPPORT_PHONE_DISPLAY = "\(502\) 650-8301"/);
+  // The skeleton shows the same real contact cards.
+  assert.match(read("app/dashboard/support/loading.tsx"), /<HelpContactCards \/>/);
   assert.match(SUPPORT_RESPONSE_TIME, /same day/);
   assert.doesNotMatch(read("app/support/page.tsx"), /business day/);
 });
 
-test("common questions sit at the bottom of the Help page and its skeleton", () => {
+test("Help opens with search and categories, then text, call, email and message", () => {
   const page = read("app/dashboard/support/page.tsx");
-  assert.ok(page.indexOf('id="answers"') > page.indexOf('id="tickets-heading"'), "answers come after Your messages");
+  const order = ["<HelpCenter", "<HelpContactCards", 'id="message"', 'id="tickets-heading"'];
+  for (let i = 1; i < order.length; i += 1) {
+    assert.ok(page.indexOf(order[i - 1]) < page.indexOf(order[i]), `${order[i - 1]} before ${order[i]}`);
+  }
   const loading = read("app/dashboard/support/loading.tsx");
-  assert.ok(
-    loading.indexOf('<SectionHeader title="Common questions"') > loading.indexOf('title="Your messages"'),
-    "skeleton mirrors the order",
-  );
+  const loadingOrder = ["{HELP_SEARCH_HEADING}", "{HELP_CATEGORIES_HEADING}", "<HelpContactCards", 'title="Your messages"'];
+  for (let i = 1; i < loadingOrder.length; i += 1) {
+    assert.ok(
+      loading.indexOf(loadingOrder[i - 1]) < loading.indexOf(loadingOrder[i]),
+      `skeleton: ${loadingOrder[i - 1]} before ${loadingOrder[i]}`,
+    );
+  }
 });
 
-test("common answers cover the top tasks and hide pages you can't open", () => {
-  assert.deepEqual(
-    HELP_ANSWERS.map((answer) => answer.feature),
-    ["people", "live_stream", "checkin", "announcements", "giving"],
+test("every help answer belongs to a section and hides pages you can't open", () => {
+  for (const article of HELP_ARTICLES) assert.ok(isHelpTopic(article.topic), article.id);
+  assert.equal(new Set(HELP_ARTICLES.map((article) => article.id)).size, HELP_ARTICLES.length);
+  for (const feature of ["people", "live_stream", "checkin", "announcements", "giving"]) {
+    assert.ok(HELP_ARTICLES.some((article) => article.feature === feature), feature);
+  }
+  const visible = helpArticlesFor(["people"]);
+  assert.ok(visible.some((article) => article.id === "add-person"));
+  assert.ok(visible.every((article) => !article.feature || article.feature === "people"));
+  const sections = helpSectionsFor(visible).map((section) => section.id);
+  assert.ok(sections.includes("people") && sections.includes("getting-started"));
+  assert.ok(!sections.includes("live-streaming"), "sections with nothing to show are hidden");
+});
+
+test("help search matches questions and answers across sections", () => {
+  const sections = helpSectionsFor(helpArticlesFor(["people", "live_stream", "giving"]));
+  assert.deepEqual(searchHelpArticles(sections, "  "), []);
+  assert.ok(searchHelpArticles(sections, "go LIVE").some(({ article }) => article.id === "go-live"));
+  assert.ok(searchHelpArticles(sections, "bank account").some(({ article }) => article.id === "giving"));
+  assert.deepEqual(searchHelpArticles(sections, "zzzz nothing"), []);
+});
+
+test("feature help links open their own Help section", () => {
+  assert.equal(helpHref("live-streaming"), "/dashboard/support?topic=live-streaming#live-streaming");
+  assert.equal(
+    helpHref("account-settings", { from: "/dashboard/settings" }),
+    "/dashboard/support?topic=account-settings&from=%2Fdashboard%2Fsettings#account-settings",
   );
-  assert.deepEqual(helpAnswersFor(["people"]).map((answer) => answer.id), ["add-person"]);
+  assert.equal(new Set(HELP_TOPICS.map((topic) => topic.id)).size, HELP_TOPICS.length);
+  const links: Record<string, string> = {
+    "components/live-streaming/broadcast/control-center.tsx": 'helpHref("live-streaming")',
+    "components/live-streaming/broadcast/post-live-panel.tsx": 'helpHref("live-streaming")',
+    "components/live-streaming/recordings/recording-review.tsx": 'helpHref("live-streaming")',
+    "components/website-admin/domain-workspace.tsx": 'helpHref("church-website")',
+    "components/settings/church-info-card.tsx": 'helpHref("account-settings"',
+    "components/voice-assistant/identity-section.tsx": 'helpHref("phone-assistant")',
+    "components/voice-assistant/availability-section.tsx": 'helpHref("phone-assistant")',
+    "components/voice-assistant/personality-section.tsx": 'helpHref("phone-assistant")',
+    "components/voice-assistant/knowledge-block.tsx": 'helpHref("phone-assistant")',
+  };
+  for (const [file, call] of Object.entries(links)) {
+    const source = read(file);
+    assert.ok(source.includes(call), `${file} links to its Help section`);
+    assert.doesNotMatch(source, /"\/dashboard\/support"/, `${file} no longer links to the top of Help`);
+  }
 });
 
 test("the ticket form sends one message box and a Send message button", () => {
