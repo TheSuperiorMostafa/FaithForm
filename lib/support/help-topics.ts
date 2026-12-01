@@ -48,3 +48,51 @@ export function helpHref(topic: HelpTopic, options: { from?: string } = {}): str
   if (options.from) params.set("from", options.from);
   return `${HELP_PAGE_PATH}?${params.toString()}#${topic}`;
 }
+
+/**
+ * Which Help section belongs to a dashboard page, so the Help button in the
+ * top bar opens the answers for the page the person is on: Help on Live
+ * streaming goes to Live streaming. Longest prefix wins; Home and anything
+ * unlisted fall back to the top of Help.
+ */
+const PATH_TOPICS: [prefix: string, topic: HelpTopic][] = [
+  ["/dashboard/church-setup", "getting-started"],
+  ["/dashboard/people", "people"],
+  ["/dashboard/announcements", "events"],
+  ["/dashboard/groups/messages", "communications"],
+  ["/dashboard/website/inbox", "communications"],
+  ["/dashboard/attendance", "attendance"],
+  ["/dashboard/checkin", "attendance"],
+  ["/dashboard/groups", "volunteers-groups"],
+  ["/dashboard/website", "church-website"],
+  ["/dashboard/app", "church-app"],
+  ["/dashboard/live-streaming", "live-streaming"],
+  ["/dashboard/clips", "live-streaming"],
+  ["/dashboard/giving", "online-giving"],
+  ["/dashboard/plans", "services-sermons"],
+  ["/dashboard/sermon-builder", "services-sermons"],
+  ["/dashboard/lesson-builder", "services-sermons"],
+  ["/dashboard/transcripts", "services-sermons"],
+  ["/dashboard/library", "services-sermons"],
+  ["/dashboard/media", "services-sermons"],
+  ["/dashboard/voice-assistant", "phone-assistant"],
+  ["/dashboard/call-log", "phone-assistant"],
+  ["/dashboard/settings", "account-settings"],
+];
+
+export function helpTopicForPath(pathname: string): HelpTopic | null {
+  let best: [string, HelpTopic] | null = null;
+  for (const entry of PATH_TOPICS) {
+    const [prefix] = entry;
+    if ((pathname === prefix || pathname.startsWith(`${prefix}/`)) && (!best || prefix.length > best[0].length)) {
+      best = entry;
+    }
+  }
+  return best ? best[1] : null;
+}
+
+/** The top bar's Help link for the page someone is on. */
+export function helpHrefForPath(pathname: string): string {
+  const topic = helpTopicForPath(pathname);
+  return topic ? helpHref(topic, { from: pathname }) : HELP_PAGE_PATH;
+}

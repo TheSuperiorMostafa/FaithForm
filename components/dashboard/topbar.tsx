@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { CircleHelp, ShieldCheck } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import { isBootstrapSuperAdminEmail } from "@/lib/auth/superadmin-emails";
+import { helpHrefForPath } from "@/lib/support/help-topics";
 import { cn } from "@/lib/utils";
 import { currentNavLabel } from "./nav-items";
 
@@ -16,7 +17,8 @@ type TopbarProps = {
 
 /**
  * Says where you are (the section name, matching the sidebar) and keeps Help
- * in the same place on every page and every screen size (WCAG 3.2.6).
+ * in the same place on every page and every screen size (WCAG 3.2.6). Help
+ * opens the answers for the page you are on, not the top of Help.
  */
 export function Topbar({ churchName, userEmail }: TopbarProps) {
   const pathname = usePathname();
@@ -49,7 +51,7 @@ export function Topbar({ churchName, userEmail }: TopbarProps) {
           </Link>
         )}
         <Link
-          href="/dashboard/support"
+          href={onHelp ? "/dashboard/support" : helpHrefForPath(pathname)}
           aria-current={onHelp ? "page" : undefined}
           className={cn(
             "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border px-4 text-[15px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
