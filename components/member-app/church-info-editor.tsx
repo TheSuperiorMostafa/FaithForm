@@ -606,7 +606,7 @@ export function ChurchInfoEditor({
         )}
       </form>
 
-      <aside className="xl:sticky xl:top-6 xl:self-start">
+      <aside className="xl:sticky xl:top-6 xl:self-start" data-coach="app-phone-preview">
         <div className="mb-3 flex items-center justify-between xl:justify-center">
           <p className="text-sm font-semibold text-muted-foreground">
             Live preview

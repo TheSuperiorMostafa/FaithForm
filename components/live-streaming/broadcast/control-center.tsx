@@ -304,6 +304,7 @@ export function BroadcastControlCenter({
 
       <section
         aria-label="Your service"
+        data-coach="live-service-card"
         className={cn(
           "rounded-3xl border bg-card p-6 shadow-card sm:p-8 dark:shadow-none",
           phase === "live" ? "border-red-200 dark:border-red-500/30" : "border-border",
@@ -374,7 +375,7 @@ export function BroadcastControlCenter({
 
 
       {isAdmin && studioSupported && phase !== "post_live" ? (
-        <section className="rounded-2xl border border-border bg-card shadow-card dark:shadow-none">
+        <section className="rounded-2xl border border-border bg-card shadow-card dark:shadow-none" data-coach="live-stream-from-computer">
           <button
             type="button"
             onClick={() => setStudioOpen((open) => !open)}
@@ -567,7 +568,7 @@ function ReadyView({
           <h2 className="font-heading text-3xl font-bold leading-tight">No service scheduled</h2>
         )}
 
-        <dl className="divide-y divide-border border-y border-border">
+        <dl className="divide-y divide-border border-y border-border" data-coach="live-checklist">
           <FactRow
             label="Video"
             value={videoReady ? "Connected" : "Not connected yet"}
@@ -619,6 +620,7 @@ function ReadyView({
               onClick={onGoLive}
               disabled={pending}
               className="min-h-16 w-full gap-3 text-xl"
+              data-coach="live-go-live"
             >
               {pending ? (
                 <Loader2 className="size-6 motion-safe:animate-spin" aria-hidden />

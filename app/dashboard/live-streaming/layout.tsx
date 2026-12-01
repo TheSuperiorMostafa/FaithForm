@@ -18,7 +18,7 @@ export default function LiveStreamingLayout({ children }: { children: ReactNode 
       <div className="flex w-full flex-col gap-8">
         <PageHeader title={LIVE_PAGE_TITLE} description={LIVE_PAGE_DESCRIPTION} />
 
-        <SectionLinkTabs tabs={LIVE_TABS} label="Live sections" />
+        <SectionLinkTabs tabs={LIVE_TABS} label="Live sections" data-coach="live-tabs" />
 
         {children}
       </div>

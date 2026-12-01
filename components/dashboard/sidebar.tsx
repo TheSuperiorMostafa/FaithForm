@@ -15,6 +15,7 @@ import {
   filterNavByFeatures,
   footerUtilityNavItems,
   isNavItemActive,
+  navCoachSlug,
   type NavItem,
 } from "./nav-items";
 import { useSidebarHoverIntent } from "./use-sidebar-hover-intent";
@@ -58,6 +59,7 @@ function SidebarLink({
   return (
     <Link
       href={item.href}
+      data-coach={`nav-${navCoachSlug(item)}`}
       aria-label={collapsed ? item.label : undefined}
       aria-current={active ? "page" : undefined}
       aria-busy={pending || undefined}
@@ -214,6 +216,7 @@ export function Sidebar({
       {/* Nav items */}
       <nav
         aria-label="Sections"
+        data-coach="nav-menu"
         className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-3 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         <div className="space-y-1">{home.map(link)}</div>

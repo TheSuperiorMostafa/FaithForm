@@ -69,6 +69,7 @@ export default async function SermonBuilderPage({ searchParams }: PageProps) {
             size="lg"
             nativeButton={false}
             render={<Link href="/dashboard/sermon-builder/series/new" />}
+            data-coach="sermons-new-series"
           >
             <Layers aria-hidden className="size-5" />
             New series
@@ -79,6 +80,7 @@ export default async function SermonBuilderPage({ searchParams }: PageProps) {
             size="lg"
             nativeButton={false}
             render={<Link href="/dashboard/sermon-builder/new" />}
+            data-coach="sermons-new"
           >
             <Plus aria-hidden className="size-5" />
             New sermon
@@ -87,7 +89,7 @@ export default async function SermonBuilderPage({ searchParams }: PageProps) {
       />
 
       <Tabs defaultValue="sermons">
-        <TabsList aria-label="Sermons or series">
+        <TabsList aria-label="Sermons or series" data-coach="sermons-tabs">
           <TabsTrigger value="sermons">Sermons ({sermonTotal})</TabsTrigger>
           <TabsTrigger value="series">Series ({series.length})</TabsTrigger>
         </TabsList>

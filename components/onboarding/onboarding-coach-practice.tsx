@@ -23,7 +23,7 @@ import {
   type ChurchSetupRow,
   type SelfServeKey,
 } from "@/lib/onboarding/church-setup-checklist";
-import { COACH_TOURS, coachTour, type CoachTourId } from "@/lib/onboarding/coach-tours";
+import { COACH_TOURS, coachTour, type CoachTour, type CoachTourId } from "@/lib/onboarding/coach-tours";
 
 const SAMPLE_CHURCH = "Grace Community Church";
 
@@ -153,7 +153,7 @@ export function OnboardingCoachPractice() {
                     </p>
                     <p className="text-sm text-muted-foreground">{entry.summary}</p>
                   </div>
-                  <Button type="button" variant="outline" size="sm" onClick={() => startTour(entry.id, entry.item)}>
+                  <Button type="button" variant="outline" size="sm" onClick={() => startTour(entry.id, (entry as CoachTour).item ?? null)}>
                     <Play className="size-4" aria-hidden />
                     Play<span className="sr-only"> the {entry.title} tour</span>
                   </Button>

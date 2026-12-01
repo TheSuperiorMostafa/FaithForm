@@ -58,17 +58,21 @@ export default async function CallLogPage() {
         icon={Phone}
         secondary={
           auth.isAdmin && calls.length > 0 ? (
-            <DownloadSpreadsheetButton href="/api/dashboard/voice-assistant/calls/export" what="calls" />
+            <span data-coach="calls-download" className="inline-flex">
+              <DownloadSpreadsheetButton href="/api/dashboard/voice-assistant/calls/export" what="calls" />
+            </span>
           ) : null
         }
       />
 
       {items.length === 0 ? (
-        <EmptyState
-          icon={Phone}
-          title="No calls yet"
-          description="When your phone assistant answers a call, it shows up here with a short summary of what the caller wanted."
-        />
+        <div data-coach="calls-list">
+          <EmptyState
+            icon={Phone}
+            title="No calls yet"
+            description="When your phone assistant answers a call, it shows up here with a short summary of what the caller wanted."
+          />
+        </div>
       ) : (
         <CallsList calls={items} />
       )}

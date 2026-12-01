@@ -8,3 +8,7 @@ export const HELP_CATEGORIES_HEADING = "Explore by category";
 
 export const HELP_CONTACT_HEADING = "Talk to a real person";
 export const HELP_CONTACT_DESCRIPTION = "Text, call, email or message us. Whatever is easiest for you.";
+
+export const HELP_TOURS_HEADING = "Take a tour";
+export const HELP_TOURS_DESCRIPTION =
+  "Short walk-throughs that point at each button on the page and say what it does. Take one any time.";

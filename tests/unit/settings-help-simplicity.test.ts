@@ -405,12 +405,18 @@ test("the Help page promises the same response time as the public support page",
 
 test("Help opens with search and categories, then text, call, email and message", () => {
   const page = read("app/dashboard/support/page.tsx");
-  const order = ["<HelpCenter", "<HelpContactCards", 'id="message"', 'id="tickets-heading"'];
+  const order = ["<HelpCenter", "<HelpTours", "<HelpContactCards", 'id="message"', 'id="tickets-heading"'];
   for (let i = 1; i < order.length; i += 1) {
     assert.ok(page.indexOf(order[i - 1]) < page.indexOf(order[i]), `${order[i - 1]} before ${order[i]}`);
   }
   const loading = read("app/dashboard/support/loading.tsx");
-  const loadingOrder = ["{HELP_SEARCH_HEADING}", "{HELP_CATEGORIES_HEADING}", "<HelpContactCards", 'title="Your messages"'];
+  const loadingOrder = [
+    "{HELP_SEARCH_HEADING}",
+    "{HELP_CATEGORIES_HEADING}",
+    "{HELP_TOURS_HEADING}",
+    "<HelpContactCards",
+    'title="Your messages"',
+  ];
   for (let i = 1; i < loadingOrder.length; i += 1) {
     assert.ok(
       loading.indexOf(loadingOrder[i - 1]) < loading.indexOf(loadingOrder[i]),

@@ -16,6 +16,7 @@ export function CallsList({ calls }: { calls: CallListItem[] }) {
   return (
     <ul
       aria-label="Calls"
+      data-coach="calls-list"
       className="divide-y divide-border rounded-3xl border border-border bg-card p-2 shadow-sm"
     >
       {calls.map((call) => (
@@ -30,6 +31,7 @@ function CallRow({ call }: { call: CallListItem }) {
     <li>
       <Link
         href={`/dashboard/call-log/${call.id}`}
+        data-coach="calls-open-call"
         className="flex min-h-11 min-w-0 items-start gap-3 rounded-2xl px-3 py-2.5 transition-colors hover:bg-accent/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <span

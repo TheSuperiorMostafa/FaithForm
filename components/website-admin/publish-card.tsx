@@ -76,7 +76,7 @@ export function PublishCard({
   }
 
   return (
-    <section className="flex flex-col gap-5 rounded-2xl border border-border bg-card p-6 shadow-card">
+    <section className="flex flex-col gap-5 rounded-2xl border border-border bg-card p-6 shadow-card" data-coach="website-publish">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0 space-y-1.5">
           <div className="flex flex-wrap items-center gap-3">
@@ -117,7 +117,7 @@ export function PublishCard({
               Visit your website
           </a>
         ) : null}
-        <a href={previewUrl} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: "outline" })}>
+        <a href={previewUrl} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: "outline" })} data-coach="website-open-preview">
             <Eye className="size-4" aria-hidden />
             Open preview
         </a>

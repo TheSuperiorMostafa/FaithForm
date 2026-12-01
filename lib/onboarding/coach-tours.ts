@@ -26,7 +26,10 @@
  *   trip to another page resumes the same step.
  */
 
+import type { FeatureKey } from "@/lib/features/catalog";
 import type { SelfServeKey } from "@/lib/onboarding/church-setup-checklist";
+import { LEARN_TOURS } from "@/lib/onboarding/learn-tours";
+import type { HelpTopic } from "@/lib/support/help-topics";
 
 export const COACH_PARAM = "coach";
 export const COACH_ANCHOR_ATTRIBUTE = "data-coach";
@@ -57,8 +60,23 @@ export type CoachStep = {
 
 export type CoachTour = {
   id: string;
-  /** The Church Setup row whose "Show me" starts it. */
-  item: SelfServeKey;
+  /**
+   * `setup`: a Church Setup row's "Show me", for a new church's first admin.
+   * `learn`: "Take a tour" in Help and Settings, and the welcome walkthrough
+   * for new teammates. Anyone can replay these at any time.
+   */
+  kind: "setup" | "learn";
+  /** Setup tours: the Church Setup row whose "Show me" starts it. */
+  item?: SelfServeKey;
+  /**
+   * Learn tours: offered only to people who can open at least one of these
+   * features (as the sidebar decides). Leave out for a tour everyone can take.
+   */
+  features?: readonly FeatureKey[];
+  /** Learn tours: the Help section that offers it. */
+  helpTopic?: HelpTopic;
+  /** Learn tours of admin-only pages (Settings): offered to church admins only. */
+  adminOnly?: boolean;
   title: string;
   /** One line for the practice page: what the tour covers. */
   summary: string;
@@ -70,9 +88,10 @@ const SETTINGS_ACCOUNTS = "/dashboard/settings?tab=accounts";
 
 const ASK_US = "Choose “Do it for me” on your setup checklist and we'll take care of it.";
 
-export const COACH_TOURS = [
+const SETUP_TOURS = [
   {
     id: "church-info",
+    kind: "setup",
     item: "church_info",
     title: "Church information",
     summary: "The Church info tab: details, service times, address and saving.",
@@ -130,6 +149,7 @@ export const COACH_TOURS = [
   },
   {
     id: "branding",
+    kind: "setup",
     item: "branding",
     title: "Church branding",
     summary: "Adding your logo and a cover photo.",
@@ -163,6 +183,7 @@ export const COACH_TOURS = [
   },
   {
     id: "people",
+    kind: "setup",
     item: "people",
     title: "People and members",
     summary: "Importing your directory from a spreadsheet, and adding one person.",
@@ -189,6 +210,7 @@ export const COACH_TOURS = [
   },
   {
     id: "groups",
+    kind: "setup",
     item: "groups",
     title: "Small groups",
     summary: "Adding a group, messaging groups, and the Groups sections.",
@@ -222,6 +244,7 @@ export const COACH_TOURS = [
   },
   {
     id: "calendar",
+    kind: "setup",
     item: "calendar",
     title: "Calendar and events",
     summary: "Connecting the church's Google Calendar.",
@@ -247,6 +270,7 @@ export const COACH_TOURS = [
   },
   {
     id: "communications",
+    kind: "setup",
     item: "communications",
     title: "Church communications",
     summary: "Facebook, YouTube, and where email and texting are set up.",
@@ -281,6 +305,7 @@ export const COACH_TOURS = [
   },
   {
     id: "attendance",
+    kind: "setup",
     item: "attendance_volunteers",
     title: "Attendance and volunteers",
     summary: "The three attendance setup steps: services, check-in times, ways to check in.",
@@ -313,6 +338,9 @@ export const COACH_TOURS = [
   },
 ] as const satisfies readonly CoachTour[];
 
+/** Every tour: Church Setup's, then the "Take a tour" ones anyone can replay. */
+export const COACH_TOURS = [...SETUP_TOURS, ...LEARN_TOURS] as const;
+
 export type CoachTourId = (typeof COACH_TOURS)[number]["id"];
 
 export const COACH_TOUR_IDS = COACH_TOURS.map((tour) => tour.id) as CoachTourId[];
@@ -328,7 +356,7 @@ export function coachTour(id: CoachTourId): CoachTour {
 }
 
 export function coachTourForItem(item: SelfServeKey): CoachTour | null {
-  return COACH_TOURS.find((tour) => tour.item === item) ?? null;
+  return (COACH_TOURS as readonly CoachTour[]).find((tour) => tour.kind === "setup" && tour.item === item) ?? null;
 }
 
 /** Where "Show me" goes: the first step's page with `?coach=<id>`. */
@@ -577,4 +605,21 @@ export function placeCoachMark(
   const floor = options.floorHeight ?? 110;
   if (Math.max(spaceAbove, spaceBelow) >= floor) return spaceAbove > spaceBelow ? above() : below();
   return docked();
+}
+
+/**
+ * The "Take a tour" tours this person can take: those for areas they can open
+ * (any one of the tour's features), and admin-only pages only for admins.
+ */
+export function learnToursFor(
+  allowed: ReadonlySet<string> | readonly string[],
+  options: { isAdmin: boolean },
+): CoachTour[] {
+  const can = new Set(allowed);
+  return (COACH_TOURS as readonly CoachTour[]).filter(
+    (tour) =>
+      tour.kind === "learn" &&
+      (!tour.adminOnly || options.isAdmin) &&
+      (!tour.features || tour.features.length === 0 || tour.features.some((feature) => can.has(feature))),
+  );
 }

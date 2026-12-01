@@ -67,7 +67,7 @@ export default async function AttendanceLayout({
   return (
     <div className="flex w-full flex-col gap-6">
       <LiveAttendanceRefresh />
-      {tabs.length > 1 && <SectionLinkTabs tabs={tabs} label="Attendance sections" />}
+      {tabs.length > 1 && <SectionLinkTabs tabs={tabs} label="Attendance sections" data-coach="attendance-tabs" />}
       {children}
     </div>
   );

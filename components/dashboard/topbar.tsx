@@ -52,6 +52,7 @@ export function Topbar({ churchName, userEmail }: TopbarProps) {
         )}
         <Link
           href={onHelp ? "/dashboard/support" : helpHrefForPath(pathname)}
+          data-coach="topbar-help"
           aria-current={onHelp ? "page" : undefined}
           className={cn(
             "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border px-4 text-[15px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",

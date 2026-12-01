@@ -54,14 +54,14 @@ export default async function LessonBuilderPage({ searchParams }: PageProps) {
         description={LESSONS_DESCRIPTION}
         icon={GraduationCap}
         action={
-          <Button size="lg" nativeButton={false} render={<Link href={`${BASE_PATH}/new`} />}>
+          <Button size="lg" nativeButton={false} render={<Link href={`${BASE_PATH}/new`} />} data-coach="lessons-new">
             <Plus aria-hidden className="size-5" />
             New lesson
           </Button>
         }
       />
 
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-6" data-coach="lessons-list">
         <LessonList lessons={lessons} lessonIdsFromRecordings={[...fromRecordings]} />
         <SermonsPagination
           page={Math.min(page, totalPages)}

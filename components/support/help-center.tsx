@@ -14,6 +14,7 @@ import {
   MessageCircle,
   PhoneCall,
   Rocket,
+  Route,
   Search,
   Settings,
   Smartphone,
@@ -36,6 +37,7 @@ import {
   HELP_SEARCH_HEADING,
   HELP_SEARCH_PLACEHOLDER,
 } from "@/components/support/help-copy";
+import type { HelpTourLink } from "@/components/support/help-tours";
 import { isHelpTopic, type HelpTopic } from "@/lib/support/help-topics";
 import { cn } from "@/lib/utils";
 
@@ -87,9 +89,12 @@ function scrollToSection(id: string, smooth: boolean) {
 export function HelpCenter({
   sections,
   initialTopic,
+  tours = [],
 }: {
   sections: HelpSection[];
   initialTopic: HelpTopic | null;
+  /** "Take a tour" links; an open section offers the one for its topic. */
+  tours?: HelpTourLink[];
 }) {
   const searchId = useId();
   const [query, setQuery] = useState("");
@@ -264,6 +269,15 @@ export function HelpCenter({
                   </Button>
                 }
               />
+              {(() => {
+                const tour = tours.find((entry) => entry.topic === openSection.id);
+                return tour ? (
+                  <Link href={tour.href} className={cn(buttonVariants({ size: "lg" }), "self-start")}>
+                    <Route aria-hidden />
+                    Show me around: {tour.title}
+                  </Link>
+                ) : null;
+              })()}
               <div className="grid gap-4 md:grid-cols-2">
                 {openSection.articles.map((article) => (
                   <HelpArticleCard key={article.id} article={article} />

@@ -89,7 +89,7 @@ export default async function MemberAppPage() {
           />
         }
         colors={auth.isAdmin && (
-          <section id="app-colors" className="scroll-mt-6" aria-label="App colors">
+          <section id="app-colors" className="scroll-mt-6" aria-label="App colors" data-coach="app-colors">
             <Suspense fallback={<SkeletonContainer label="App colors"><BrandColorsSkeleton /></SkeletonContainer>}>
               <ChurchBrandColorsCard churchId={auth.churchId} appEnabled />
             </Suspense>
@@ -99,7 +99,7 @@ export default async function MemberAppPage() {
           <div className="flex flex-col gap-8">
             {joinRequests.length > 0 && <JoinRequestsPanel requests={joinRequests} />}
 
-            <section className="flex flex-col gap-4" aria-labelledby="church-access-heading">
+            <section className="flex flex-col gap-4" aria-labelledby="church-access-heading" data-coach="app-find-join">
               <SectionHeader
                 id="church-access-heading"
                 title="How people add your church"

@@ -84,7 +84,7 @@ export function ChurchAppSettings({
       }}
       className="flex min-w-0 flex-col gap-8"
     >
-      <TabsList aria-label="Church App settings" className="h-auto w-fit max-w-full flex-wrap justify-start">
+      <TabsList aria-label="Church App settings" className="h-auto w-fit max-w-full flex-wrap justify-start" data-coach="app-tabs">
         {pages.map(({ id, label, icon: Icon }) => (
           <TabsTrigger key={id} value={id} className="gap-2 px-3 sm:px-4">
             <Icon className="size-4" aria-hidden />
@@ -95,7 +95,7 @@ export function ChurchAppSettings({
 
       <TabsContent value={editorPage} className="mt-0" keepMounted>
         <div className="flex min-w-0 flex-col gap-8">
-          <section className="flex flex-col gap-4" aria-labelledby="church-page-heading">
+          <section className="flex flex-col gap-4" aria-labelledby="church-page-heading" data-coach="app-church-page">
             <SectionHeader
               id="church-page-heading"
               title="Your church page"

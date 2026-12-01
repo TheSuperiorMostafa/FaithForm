@@ -1,6 +1,7 @@
 import { STAFF_NOTIFICATION_EVENTS } from "@/lib/notifications/staff-preferences";
 import { SettingsBillingSkeleton } from "@/components/billing/billing-skeletons";
-import { Apple, Calendar, Clock, Mail, MapPin, Play, Plus, Share2 } from "lucide-react";
+import Link from "next/link";
+import { Apple, Calendar, Clock, Mail, MapPin, Play, Plus, Route, Share2 } from "lucide-react";
 
 import {
   SETTINGS_PAGE_DESCRIPTION,
@@ -9,6 +10,7 @@ import {
 } from "@/components/settings/settings-tabs-config";
 import { MAX_ATTACHMENTS_PER_CHURCH, MAX_ATTACHMENT_BYTES } from "@/lib/announcements/attachments";
 import { FOLLOW_UP_TEMPLATE_LABELS } from "@/lib/sms/follow-up-messages";
+import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader, SectionHeader } from "@/components/ui/page-header";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -395,6 +397,12 @@ export function SettingsPageHeader() {
       title={SETTINGS_PAGE_TITLE}
       description={SETTINGS_PAGE_DESCRIPTION}
       className="sm:items-start"
+      action={
+        <Link href="/dashboard/support#tours" className={buttonVariants({ variant: "outline", size: "lg" })}>
+          <Route aria-hidden />
+          Take a tour of FaithForm
+        </Link>
+      }
       secondary={<ThemeToggle variant="icons" />}
     />
   );

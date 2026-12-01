@@ -33,7 +33,7 @@ export default function CheckinLayout({ children }: { children: ReactNode }) {
       <div className="flex w-full flex-col gap-8">
         <div className="flex flex-col gap-6">
           <PageHeader title={CHECKIN_PAGE_TITLE} description={CHECKIN_PAGE_DESCRIPTION} />
-          <SectionLinkTabs tabs={checkinTabs} label="Kids Check-in" />
+          <SectionLinkTabs tabs={checkinTabs} label="Kids Check-in" data-coach="checkin-tabs" />
         </div>
 
         {children}

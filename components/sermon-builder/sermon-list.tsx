@@ -42,17 +42,19 @@ export function SermonList({
 }) {
   if (sermons.length === 0) {
     return (
-      <EmptyState
-        icon={BookOpen}
-        title="No sermons yet"
-        description="Build Sunday's scripture slides in a few minutes, then present them right from here."
-        action={
-          <Button size="lg" nativeButton={false} render={<Link href="/dashboard/sermon-builder/new" />}>
-            <Plus aria-hidden className="size-5" />
-            New sermon
-          </Button>
-        }
-      />
+      <div data-coach="sermons-list">
+        <EmptyState
+          icon={BookOpen}
+          title="No sermons yet"
+          description="Build Sunday's scripture slides in a few minutes, then present them right from here."
+          action={
+            <Button size="lg" nativeButton={false} render={<Link href="/dashboard/sermon-builder/new" />}>
+              <Plus aria-hidden className="size-5" />
+              New sermon
+            </Button>
+          }
+        />
+      </div>
     );
   }
 
@@ -61,6 +63,7 @@ export function SermonList({
   return (
     <ul
       aria-label="Sermons"
+      data-coach="sermons-list"
       className="divide-y divide-border rounded-3xl border border-border bg-card p-2 shadow-sm"
     >
       {sermons.map((s) => {

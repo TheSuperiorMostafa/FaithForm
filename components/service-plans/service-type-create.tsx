@@ -24,6 +24,7 @@ export function StarterServiceTypeButton() {
   return (
     <Button
       size="lg"
+      data-coach="plans-starter"
       disabled={pending}
       onClick={() =>
         start(async () => {
@@ -69,6 +70,7 @@ export function NewServiceTypeCard({ variant }: { variant: "card" | "button" }) 
       {variant === "card" ? (
         <button
           type="button"
+          data-coach="plans-new-type"
           onClick={() => setOpen(true)}
           className="flex h-full min-h-[168px] w-full flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-border bg-card/60 p-5 text-center font-semibold text-primary transition-colors hover:border-accent/60 hover:bg-accent/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-accent"
         >
@@ -81,7 +83,7 @@ export function NewServiceTypeCard({ variant }: { variant: "card" | "button" }) 
           New service type
         </button>
       ) : (
-        <Button variant="outline" size="lg" onClick={() => setOpen(true)}>
+        <Button variant="outline" size="lg" data-coach="plans-new-type" onClick={() => setOpen(true)}>
           <Plus aria-hidden className="size-5" />
           Name my own
         </Button>

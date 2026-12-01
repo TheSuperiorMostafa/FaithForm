@@ -298,7 +298,7 @@ export function PeopleManager({
       {attention}
 
       <section aria-label="Find a person" className="flex flex-col gap-5">
-        <div className="relative">
+        <div className="relative" data-coach="people-search">
           <label htmlFor="people-search" className="sr-only">
             Search people
           </label>
@@ -318,7 +318,7 @@ export function PeopleManager({
         </div>
 
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-          <div role="group" aria-label="Show" className="flex flex-wrap gap-2">
+          <div role="group" aria-label="Show" className="flex flex-wrap gap-2" data-coach="people-filters">
             {filters.map(({ value, label }) => (
               <button
                 key={value}

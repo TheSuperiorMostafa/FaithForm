@@ -103,7 +103,7 @@ export async function GivingOverview({
         </div>
       )}
 
-      <section aria-label="Giving totals" className="grid gap-4 sm:grid-cols-3">
+      <section aria-label="Giving totals" className="grid gap-4 sm:grid-cols-3" data-coach="giving-totals">
         <TotalCard
           highlight
           label="This week"
@@ -115,7 +115,7 @@ export async function GivingOverview({
         <TotalCard label="This year" cents={summary.yearCents} gifts={summary.yearGifts} net={summary.yearNet} />
       </section>
 
-      <section aria-labelledby="recent-gifts" className="flex flex-col gap-4">
+      <section aria-labelledby="recent-gifts" className="flex flex-col gap-4" data-coach="giving-recent-gifts">
         <SectionHeader
           id="recent-gifts"
           title="Recent gifts"
@@ -131,7 +131,9 @@ export async function GivingOverview({
         <RecentGifts gifts={summary.recentDonations} />
       </section>
 
-      <GivingLinkCard givePageUrl={givePageUrl} />
+      <div data-coach="giving-link">
+        <GivingLinkCard givePageUrl={givePageUrl} />
+      </div>
 
       <FundTotals month={funds.month} year={funds.ytd} />
     </>

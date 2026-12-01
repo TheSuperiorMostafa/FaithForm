@@ -10,6 +10,8 @@ import {
   HELP_CATEGORIES_HEADING,
   HELP_SEARCH_HEADING,
   HELP_SEARCH_PLACEHOLDER,
+  HELP_TOURS_DESCRIPTION,
+  HELP_TOURS_HEADING,
 } from "@/components/support/help-copy";
 import { HelpContactCards } from "@/components/support/help-contact-cards";
 import { Card, CardContent } from "@/components/ui/card";
@@ -55,6 +57,25 @@ export default function SupportLoading() {
           </ul>
         </section>
       </div>
+
+      {/* Which tours someone sees depends on their church's tools: shimmer the cards. */}
+      <section className="flex flex-col gap-4">
+        <SectionHeader title={HELP_TOURS_HEADING} description={HELP_TOURS_DESCRIPTION} />
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: 3 }).map((_, index) => (
+            <div
+              key={index}
+              className="flex min-h-[152px] flex-col justify-between gap-5 rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6"
+            >
+              <Skeleton className="size-14 rounded-2xl" />
+              <span className="space-y-2">
+                <Skeleton className="h-5 w-40 max-w-full" />
+                <Skeleton className="h-4 w-full" />
+              </span>
+            </div>
+          ))}
+        </div>
+      </section>
 
       <HelpContactCards />
 

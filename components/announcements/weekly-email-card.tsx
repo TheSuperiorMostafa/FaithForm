@@ -116,6 +116,7 @@ export function WeeklyEmailCard({
   return (
     <section
       aria-labelledby="weekly-email-heading"
+      data-coach="events-weekly-email"
       className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-6 shadow-sm"
     >
       <div className="flex items-start gap-4">

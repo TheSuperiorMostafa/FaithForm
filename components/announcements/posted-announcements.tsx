@@ -79,7 +79,7 @@ export function PostedAnnouncements({
   const earlier = items.filter((item) => !isCurrent(item, now));
 
   return (
-    <section aria-labelledby="posted-heading" className="flex flex-col gap-4">
+    <section aria-labelledby="posted-heading" data-coach="events-posted" className="flex flex-col gap-4">
       <SectionHeader
         id="posted-heading"
         title="Posted and scheduled"

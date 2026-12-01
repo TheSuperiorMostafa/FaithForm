@@ -20,5 +20,5 @@ export const FAMILIES_DESCRIPTION =
   "Put people who live together in a family, so children can be checked in and picked up safely.";
 
 export function PeopleTabs() {
-  return <SectionLinkTabs tabs={PEOPLE_TABS} label="People and families" />;
+  return <SectionLinkTabs tabs={PEOPLE_TABS} label="People and families" data-coach="people-tabs" />;
 }

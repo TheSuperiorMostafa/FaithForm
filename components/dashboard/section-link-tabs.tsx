@@ -28,6 +28,8 @@ type SectionLinkTabsProps = {
   className?: string;
   /** What these links switch between, for screen readers. */
   label?: string;
+  /** Anchor for the guided tours (`lib/onboarding/coach-tours.ts`). */
+  "data-coach"?: string;
 };
 
 function isUnder(pathname: string, href: string) {
@@ -45,7 +47,12 @@ function isTabActive(pathname: string, tab: SectionLinkTab) {
  * links in a <nav> with aria-current — not ARIA tabs, which promise a tab
  * panel on the same page. 44px targets, 15px labels.
  */
-export function SectionLinkTabs({ tabs, className, label = "In this section" }: SectionLinkTabsProps) {
+export function SectionLinkTabs({
+  tabs,
+  className,
+  label = "In this section",
+  "data-coach": coachAnchor,
+}: SectionLinkTabsProps) {
   const pathname = usePathname();
 
   return (
@@ -55,6 +62,7 @@ export function SectionLinkTabs({ tabs, className, label = "In this section" }: 
         className,
       )}
       aria-label={label}
+      data-coach={coachAnchor}
     >
       {tabs.map((tab) => {
         const active = isTabActive(pathname, tab);

@@ -80,37 +80,39 @@ export default async function WebsiteOverviewPage() {
 
       <LayoutModeCard initialMode={layoutMode} canEdit={auth.isAdmin} />
 
-      <ActionGrid>
-        <ActionCard
-          href="/dashboard/website/pages?edit=banner"
-          icon={ImageIcon}
-          title="Change banner photo"
-          description="The big photo at the top of your home page. Changes only your website; your app keeps its cover photo."
-        />
-        <ActionCard
-          href="/dashboard/website/details"
-          icon={Clock}
-          title="Update service times"
-          description="Also updates the app, attendance, and your phone assistant."
-        />
-        <ActionCard
-          href="/dashboard/website/inbox"
-          icon={Inbox}
-          title="Read your inbox"
-          description={
-            newMessages > 0
-              ? "Messages visitors sent through your website."
-              : "No new messages from visitors."
-          }
-          badge={
-            newMessages > 0 ? (
-              <StatusBadge tone="attention">{newMessages} new</StatusBadge>
-            ) : undefined
-          }
-        />
-      </ActionGrid>
+      <div data-coach="website-quick-actions">
+        <ActionGrid>
+          <ActionCard
+            href="/dashboard/website/pages?edit=banner"
+            icon={ImageIcon}
+            title="Change banner photo"
+            description="The big photo at the top of your home page. Changes only your website; your app keeps its cover photo."
+          />
+          <ActionCard
+            href="/dashboard/website/details"
+            icon={Clock}
+            title="Update service times"
+            description="Also updates the app, attendance, and your phone assistant."
+          />
+          <ActionCard
+            href="/dashboard/website/inbox"
+            icon={Inbox}
+            title="Read your inbox"
+            description={
+              newMessages > 0
+                ? "Messages visitors sent through your website."
+                : "No new messages from visitors."
+            }
+            badge={
+              newMessages > 0 ? (
+                <StatusBadge tone="attention">{newMessages} new</StatusBadge>
+              ) : undefined
+            }
+          />
+        </ActionGrid>
+      </div>
 
-      <section className="rounded-2xl border border-border bg-card p-6 shadow-card">
+      <section className="rounded-2xl border border-border bg-card p-6 shadow-card" data-coach="website-address">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0 space-y-1">
             <h2 className="font-heading text-lg font-bold">Your web address</h2>
@@ -151,7 +153,9 @@ export default async function WebsiteOverviewPage() {
         </ul>
       </section>
 
-      <SitePreview previewUrl={previewUrl} refreshToken={previewRefreshToken} />
+      <div data-coach="website-preview">
+        <SitePreview previewUrl={previewUrl} refreshToken={previewRefreshToken} />
+      </div>
     </div>
   );
 }

@@ -45,7 +45,7 @@ export default async function WebsiteLayout({ children }: { children: ReactNode 
           description="Your church's public website: its pages, look, sermons, and the messages visitors send you."
         />
 
-        <SectionLinkTabs tabs={tabs} label="Website sections" />
+        <SectionLinkTabs tabs={tabs} label="Website sections" data-coach="website-tabs" />
 
         {children}
       </div>

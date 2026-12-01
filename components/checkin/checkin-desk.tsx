@@ -387,7 +387,7 @@ export function CheckinDesk({
 
   return (
     <div className="flex w-full flex-col gap-8">
-      <section className="flex flex-col gap-3" aria-label="Check a family in">
+      <section className="flex flex-col gap-3" aria-label="Check a family in" data-coach="checkin-search">
         <Label htmlFor="desk-search" className="text-lg font-semibold text-foreground">
           {DESK_SEARCH_LABEL}
         </Label>
@@ -420,6 +420,7 @@ export function CheckinDesk({
               size="lg"
               variant="outline"
               className="min-h-16"
+              data-coach="checkin-new-family"
               onClick={() => setView({ kind: "new_family" })}
             >
               <UserPlus aria-hidden />
@@ -475,7 +476,7 @@ export function CheckinDesk({
           </div>
         )
       ) : (
-        <section className="flex flex-col gap-5" aria-labelledby="rooms-now-heading">
+        <section className="flex flex-col gap-5" aria-labelledby="rooms-now-heading" data-coach="checkin-rooms-now">
           <SectionHeader
             id="rooms-now-heading"
             title="In the rooms now"

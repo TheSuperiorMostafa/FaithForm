@@ -19,7 +19,7 @@ export function GroupList({ groups, summary, types, campuses }: { groups: StaffG
   const searching = Boolean(query.trim() || category);
 
   return <div className="flex flex-col gap-6">
-    <dl className="g-summary" aria-label="Groups at a glance">
+    <dl className="g-summary" aria-label="Groups at a glance" data-coach="groups-summary">
       <div><dt>Active groups</dt><dd>{summary.activeGroups}</dd></div>
       <div><dt>People in groups</dt><dd>{summary.peopleInGroups}</dd></div>
       <div><dt>Group leaders</dt><dd>{summary.leaders}</dd></div>
@@ -28,11 +28,11 @@ export function GroupList({ groups, summary, types, campuses }: { groups: StaffG
     {summary.pendingRequests > 0 && <div className="g-callout"><span className="flex items-center gap-3"><Inbox className="size-6 shrink-0" aria-hidden /><span><strong>{peopleCount(summary.pendingRequests)}</strong> {summary.pendingRequests === 1 ? "has" : "have"} asked to join a group.</span></span><TextLink href={`${base}/requests`}>Review join requests</TextLink></div>}
 
     <div className="g-toolbar">
-      <div className="g-segment" role="group" aria-label="Show">
+      <div className="g-segment" role="group" aria-label="Show" data-coach="groups-filters">
         {([["active", "Active"], ["attention", "Waiting to join"], ["archived", "Archived"]] as const).map(([value, name]) => <button type="button" key={value} onClick={() => setFilter(value)} aria-pressed={filter === value} className={cn(filter === value && "is-active")}>{name} <span className="g-segment-count">{counts[value]}</span></button>)}
       </div>
       <div className="flex flex-1 flex-wrap justify-end gap-3">
-        <label className="g-search"><Search aria-hidden /><span className="sr-only">Search groups or leaders</span><input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search groups or leaders" /></label>
+        <label className="g-search" data-coach="groups-search"><Search aria-hidden /><span className="sr-only">Search groups or leaders</span><input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search groups or leaders" /></label>
         <label className="g-select-inline"><span className="sr-only">Show one kind of group</span><select value={category} onChange={e => setCategory(e.target.value)}><option value="">All Groups</option>{types.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
       </div>
     </div>

@@ -94,7 +94,7 @@ export function AnnouncementsComposerProvider({
 export function NewAnnouncementButton() {
   const { openComposer } = useAnnouncementComposer();
   return (
-    <Button size="lg" onClick={() => openComposer({ kind: "new" })}>
+    <Button size="lg" data-coach="events-new" onClick={() => openComposer({ kind: "new" })}>
       <Megaphone aria-hidden strokeWidth={1.75} />
       New event
     </Button>

@@ -82,7 +82,11 @@ export default async function AttendancePage({ searchParams }: PageProps) {
         }
         action={
           latest && !latestDone ? (
-            <Link href={`/dashboard/attendance/${latest}`} className={buttonVariants({ size: "lg" })}>
+            <Link
+              href={`/dashboard/attendance/${latest}`}
+              className={buttonVariants({ size: "lg" })}
+              data-coach="attendance-count-sunday"
+            >
               Count this Sunday
             </Link>
           ) : undefined
@@ -109,6 +113,7 @@ export default async function AttendancePage({ searchParams }: PageProps) {
               <Link
                 key={date}
                 href={`/dashboard/attendance/${date}`}
+                data-coach="attendance-sunday"
                 className={cn(
                   "group flex min-h-24 items-center gap-4 rounded-2xl border px-5 py-4 shadow-card transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:shadow-none",
                   isLatest && !status
@@ -179,10 +184,16 @@ export default async function AttendancePage({ searchParams }: PageProps) {
         </section>
 
         <aside className="flex flex-col gap-4 lg:sticky lg:top-6">
-          <div className="rounded-2xl border border-border bg-card p-6 shadow-card dark:shadow-none">
+          <div
+            className="rounded-2xl border border-border bg-card p-6 shadow-card dark:shadow-none"
+            data-coach="attendance-pick-date"
+          >
             <SundayDatePicker today={today} />
           </div>
-          <div className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-6 shadow-card dark:shadow-none">
+          <div
+            className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-6 shadow-card dark:shadow-none"
+            data-coach="attendance-weekday"
+          >
             <h2 className="font-heading text-base font-semibold text-foreground">A weekday service?</h2>
             <p className="text-[15px] text-muted-foreground">
               Bible study, prayer night and other services are counted on{" "}

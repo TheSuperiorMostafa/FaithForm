@@ -42,7 +42,7 @@ export default async function ServicePlansPage({ searchParams }: PageProps) {
         description={PLANS_DESCRIPTION}
         icon={ListOrdered}
         secondary={
-          <Button variant="outline" size="lg" nativeButton={false} render={<Link href="/dashboard/plans/songs" />}>
+          <Button variant="outline" size="lg" nativeButton={false} render={<Link href="/dashboard/plans/songs" />} data-coach="plans-songs">
             <Music aria-hidden className="size-5" />
             Song library
           </Button>
@@ -62,7 +62,7 @@ export default async function ServicePlansPage({ searchParams }: PageProps) {
           }
         />
       ) : (
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label="Service types">
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label="Service types" data-coach="plans-service-types">
           {types.map((type) => (
             <li key={type.id}>
               <Link

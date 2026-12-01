@@ -145,7 +145,7 @@ export function SiteBuilder({
       </section>
 
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="button" size="lg" onClick={build} disabled={!canBuild || pending}>
+        <Button type="button" size="lg" onClick={build} disabled={!canBuild || pending} data-coach="website-build">
           <Sparkles className="mr-2 size-4" />
           {pending ? "Building your website…" : "Build my website"}
         </Button>

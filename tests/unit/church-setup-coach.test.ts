@@ -255,6 +255,14 @@ test("every tour step points at a data-coach anchor that exists in the shipped p
   }
 });
 
+/** A page file at `path`, directly or inside a route group like `(sections)` or `(record)`. */
+function isPage(path: string): boolean {
+  const dir = join("app", path);
+  if (existsSync(join(dir, "page.tsx"))) return true;
+  if (!existsSync(dir)) return false;
+  return readdirSync(dir).some((name) => /^\(.+\)$/.test(name) && existsSync(join(dir, name, "page.tsx")));
+}
+
 test("every tour route is a real dashboard page, and step ids are unique", () => {
   const ids = new Set<string>();
   for (const tour of COACH_TOURS) {
@@ -263,7 +271,7 @@ test("every tour route is a real dashboard page, and step ids are unique", () =>
       assert.ok(!ids.has(step.id), `duplicate step id ${step.id}`);
       ids.add(step.id);
       const path = step.route.split("?")[0];
-      assert.ok(existsSync(join("app", path, "page.tsx")) || existsSync(join("app", path, "(sections)")), `${step.route} is a page`);
+      assert.ok(isPage(path), `${step.route} is a page`);
       assert.ok(step.title.trim() && step.body.trim() && step.sample.trim(), step.id);
     }
   }

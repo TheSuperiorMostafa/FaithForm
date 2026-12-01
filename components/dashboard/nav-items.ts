@@ -84,6 +84,16 @@ export function isNavItemActive(pathname: string, item: NavItem): boolean {
   );
 }
 
+/**
+ * The `data-coach` anchor tours point at for a row: `nav-home`, `nav-people`,
+ * `nav-help`… The sidebar and the phone bar both carry it, and the first
+ * visible one wins.
+ */
+export function navCoachSlug(item: Pick<NavItem, "href">): string {
+  if (item.href === "/dashboard") return "home";
+  return item.href.replace(/^\/dashboard\//, "").split("/")[0];
+}
+
 /** The current row's label, for the topbar title. */
 export function currentNavLabel(pathname: string): string | null {
   const all = [...navItems, ...footerUtilityNavItems];

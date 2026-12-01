@@ -36,12 +36,15 @@ export type ChurchAuth = {
     adminEmail: string | null;
     expiresAt: number;
   };
+  /** When this person joined the church's team (their membership row). */
+  joinedAt?: string | null;
 };
 
 type ChurchUserLink = {
   church_id: string;
   role: string;
   feature_permissions?: unknown;
+  created_at?: string | null;
   churches?:
     | { name: string | null; timezone: string | null }
     | { name: string | null; timezone: string | null }[]
@@ -51,8 +54,8 @@ type ChurchUserLink = {
 };
 
 const CHURCH_COLUMNS = "churches(name, timezone)";
-const LINK_COLUMNS = `church_id, role, feature_permissions, ${CHURCH_COLUMNS}`;
-const LINK_COLUMNS_LEGACY = `church_id, role, ${CHURCH_COLUMNS}`;
+const LINK_COLUMNS = `church_id, role, feature_permissions, created_at, ${CHURCH_COLUMNS}`;
+const LINK_COLUMNS_LEGACY = `church_id, role, created_at, ${CHURCH_COLUMNS}`;
 
 async function fetchChurchUserLink(
   client: SupabaseClient,
@@ -143,6 +146,7 @@ async function getChurchAuthWithClient(
     role,
     isAdmin: role === "admin",
     featurePermissions,
+    joinedAt: typeof resolvedLink.created_at === "string" ? resolvedLink.created_at : null,
   };
 }
 

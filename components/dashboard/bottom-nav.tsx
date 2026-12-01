@@ -11,6 +11,7 @@ import {
   filterNavByFeatures,
   footerUtilityNavItems,
   isNavItemActive,
+  navCoachSlug,
   navItems,
   type NavItem,
 } from "./nav-items";
@@ -137,6 +138,7 @@ export function BottomNav({ allowedFeatures }: { allowedFeatures: FeatureKey[] }
 
       <nav
         aria-label="Sections"
+        data-coach="nav-menu"
         className="fixed bottom-0 left-0 right-0 z-40 border-t border-border bg-sidebar text-sidebar shadow-2xl md:hidden"
       >
         <div className="flex items-stretch justify-around px-1 pb-[env(safe-area-inset-bottom)]">
@@ -148,6 +150,7 @@ export function BottomNav({ allowedFeatures }: { allowedFeatures: FeatureKey[] }
               <Link
                 key={item.href}
                 href={item.href}
+                data-coach={`nav-${navCoachSlug(item)}`}
                 aria-current={active ? "page" : undefined}
                 aria-busy={pending || undefined}
                 onClick={(event) => {
@@ -201,6 +204,7 @@ function SheetList({ items, pathname }: { items: NavItem[]; pathname: string }) 
           <li key={item.href}>
             <Link
               href={item.href}
+              data-coach={`nav-${navCoachSlug(item)}`}
               aria-current={active ? "page" : undefined}
               className={cn(
                 "flex min-h-12 items-center gap-3 rounded-xl px-3 text-base font-semibold",

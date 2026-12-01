@@ -455,7 +455,7 @@ export function AddFundButton({ accounts }: { accounts: FundsBankAccount[] }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button size="lg" onClick={() => setOpen(true)}>
+      <Button size="lg" onClick={() => setOpen(true)} data-coach="giving-add-fund">
         <Plus aria-hidden />
         Add fund
       </Button>

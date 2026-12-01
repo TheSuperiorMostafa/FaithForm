@@ -80,7 +80,7 @@ export function AppQrCard({
   const name = churchName.trim();
 
   return (
-    <Card className="flex flex-col gap-6 p-6 sm:flex-row sm:items-center">
+    <Card className="flex flex-col gap-6 p-6 sm:flex-row sm:items-center" data-coach="app-qr">
       <div className="flex min-w-0 flex-1 flex-col gap-4">
         <div className="space-y-1.5">
           <h3 className="font-heading text-lg font-bold text-foreground">{APP_QR_CARD_TITLE}</h3>

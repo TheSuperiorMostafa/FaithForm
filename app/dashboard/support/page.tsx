@@ -9,6 +9,7 @@ import {
 import { helpArticlesFor, helpSectionsFor } from "@/app/dashboard/support/help-content";
 import { HelpCenter } from "@/components/support/help-center";
 import { HelpContactCards } from "@/components/support/help-contact-cards";
+import { HelpTours, type HelpTourLink } from "@/components/support/help-tours";
 import { SupportTicketForm } from "@/components/support/support-ticket-form";
 import { SupportTicketsList } from "@/components/support/support-tickets-list";
 import { Card, CardContent } from "@/components/ui/card";
@@ -17,6 +18,7 @@ import { PageHeader, SectionHeader } from "@/components/ui/page-header";
 import { getChurchAuth } from "@/lib/auth/church";
 import { getFeatureAccess } from "@/lib/features/access";
 import { getChurchSupportTickets } from "@/lib/queries/support";
+import { coachStartHref, learnToursFor, type CoachTourId } from "@/lib/onboarding/coach-tours";
 import { isHelpTopic } from "@/lib/support/help-topics";
 
 export const dynamic = "force-dynamic";
@@ -46,6 +48,14 @@ export default async function SupportPage({ searchParams }: PageProps) {
   const rawTopic = first(query.topic);
   const initialTopic = isHelpTopic(rawTopic) ? rawTopic : null;
   const sections = helpSectionsFor(helpArticlesFor(access?.allowed ?? []));
+  const tours: HelpTourLink[] = learnToursFor(access?.allowed ?? [], { isAdmin: auth.isAdmin }).map((tour) => ({
+    id: tour.id,
+    title: tour.title,
+    summary: tour.summary,
+    topic: tour.helpTopic ?? null,
+    href: coachStartHref(tour.id as CoachTourId),
+    steps: tour.steps.length,
+  }));
 
   let tickets: Awaited<ReturnType<typeof getChurchSupportTickets>> | null = null;
   try {
@@ -59,7 +69,9 @@ export default async function SupportPage({ searchParams }: PageProps) {
       <PageHeader title={HELP_PAGE_TITLE} description={HELP_PAGE_DESCRIPTION} />
 
       {/* Keyed so following another section's link while on Help reopens it. */}
-      <HelpCenter key={initialTopic ?? "all"} sections={sections} initialTopic={initialTopic} />
+      <HelpCenter key={initialTopic ?? "all"} sections={sections} initialTopic={initialTopic} tours={tours} />
+
+      <HelpTours tours={tours} />
 
       <HelpContactCards />
 

@@ -38,7 +38,7 @@ export function CalendarSuggestions({
 
   if (!calendarConnected) {
     return (
-      <section aria-labelledby="from-calendar-heading" className="flex flex-col gap-4">
+      <section aria-labelledby="from-calendar-heading" data-coach="events-from-calendar" className="flex flex-col gap-4">
         <SectionHeader id="from-calendar-heading" title="From your calendar" />
         <div className="flex flex-col gap-4 rounded-2xl border border-dashed border-border bg-card/60 p-6 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-4">
@@ -67,7 +67,7 @@ export function CalendarSuggestions({
   const shown = showAll ? events : events.slice(0, FIRST_SHOWN);
 
   return (
-    <section aria-labelledby="from-calendar-heading" className="flex flex-col gap-4">
+    <section aria-labelledby="from-calendar-heading" data-coach="events-from-calendar" className="flex flex-col gap-4">
       <SectionHeader
         id="from-calendar-heading"
         title={`From your calendar (${events.length})`}

@@ -124,6 +124,7 @@ export function AddSongButton({ variant = "default" }: { variant?: "default" | "
       <Button
         size="lg"
         variant={variant}
+        data-coach="plans-add-song"
         onClick={() => {
           setMode("search");
           setQuery("");

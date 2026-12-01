@@ -376,7 +376,7 @@ export function MonthCalendar({
     });
 
   return (
-    <section aria-labelledby="church-calendar-heading" className="flex flex-col gap-4">
+    <section aria-labelledby="church-calendar-heading" data-coach="events-calendar" className="flex flex-col gap-4">
       <SectionHeader
         id="church-calendar-heading"
         title="Church calendar"

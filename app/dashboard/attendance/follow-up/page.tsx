@@ -59,6 +59,7 @@ export default async function AttendanceFollowUpPage({ searchParams }: PageProps
               <Link
                 key={service.serviceDate}
                 href={`/dashboard/attendance/follow-up/${service.serviceDate}`}
+                data-coach="attendance-follow-up-sunday"
                 className={cn(
                   "group flex min-h-24 items-center gap-4 rounded-2xl border px-5 py-4 shadow-card transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:shadow-none",
                   "border-border bg-card hover:border-accent/40 hover:bg-accent/5",
