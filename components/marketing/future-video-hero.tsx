@@ -92,6 +92,14 @@ export function HeroVideoPreview({ src, mobileSrc, poster, captions }: HeroVideo
     else startPlayback();
   }
 
+  function replayWithSound() {
+    const video = videoRef.current;
+    if (!video) return;
+    video.muted = false;
+    setMuted(false);
+    replay();
+  }
+
   function openDemo() {
     videoRef.current?.pause();
     setDemoOpened(true);
@@ -126,6 +134,9 @@ export function HeroVideoPreview({ src, mobileSrc, poster, captions }: HeroVideo
         </video>
         {!ended && !mediaError && <button className="marketing-hero-video-sound" type="button" onClick={toggleSound}>
           {muted ? <VolumeX size={16} aria-hidden="true" /> : <Volume2 size={16} aria-hidden="true" />}{muted ? "Sound on" : "Mute"}
+        </button>}
+        {!ended && !mediaError && muted && <button className="marketing-hero-video-restart" type="button" onClick={replayWithSound}>
+          <RotateCcw size={16} aria-hidden="true" />Restart with sound
         </button>}
         {blocked && !ended && !mediaError && <button className="marketing-hero-video-play" type="button" onClick={startPlayback}><Play size={20} aria-hidden="true" />Play the video</button>}
         {(ended || mediaError) && <div className="marketing-hero-video-end" aria-live="polite">

@@ -12,6 +12,12 @@ export const marketingConfig = {
     poster: "/marketing/faithform-film-v1-poster.jpg",
     captions: "/marketing/faithform-film-v1.vtt",
   },
+  socials: {
+    facebook: null as string | null,
+    instagram: null as string | null,
+    twitter: null as string | null,
+    linkedin: null as string | null,
+  },
 } as const;
 
 export const contactHref = "#contact";
