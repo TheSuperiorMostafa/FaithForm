@@ -13,10 +13,10 @@ export const marketingConfig = {
     captions: "/marketing/faithform-film-v1.vtt",
   },
   socials: {
-    facebook: null as string | null,
-    instagram: null as string | null,
-    twitter: null as string | null,
-    linkedin: null as string | null,
+    facebook: "https://www.facebook.com/profile.php?id=61587820839633",
+    instagram: "https://www.instagram.com/faithform.io/",
+    youtube: "https://www.youtube.com/@TryFaithForm",
+    tiktok: "https://www.tiktok.com/@faithformio",
   },
 } as const;
 
