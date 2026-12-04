@@ -5,6 +5,7 @@ import { ArrowUpRight, BookOpen, Check, ClipboardCheck, Mail, Megaphone, Smartph
 import { MarketingContactForm } from "./contact-form";
 import { MarketingNav } from "./marketing-nav";
 import { contactHref, marketingConfig } from "./config";
+import { FacebookIcon, InstagramIcon, TwitterIcon, LinkedinIcon } from "./social-icons";
 
 function ProductFlow() {
   return (
@@ -44,15 +45,6 @@ export function MarketingLanding({ hero }: { hero: ReactNode }) {
           </div>
         </section>
 
-        <section id="mission" className="marketing-mission" aria-labelledby="marketing-mission-title">
-          <div className="marketing-container marketing-stats" aria-label="Pastoral workload statistics from FaithForm's mission statement">
-            <span className="marketing-eyebrow">The weight behind a busy week</span>
-            <a className="marketing-stat marketing-stat-one" href="https://www.wnccumc.org/resourcedetail/5-shocking-realities-about-the-real-state-of-pastor-burnout-17392915" target="_blank" rel="noopener noreferrer" aria-label="Read the source for the pastor burnout-risk statistic"><span className="marketing-stat-number">40<span>%</span></span><div><p>pastors risk of burnout</p><small>4x higher than in 2015</small></div></a>
-            <a className="marketing-stat marketing-stat-two" href="https://cbn.com/news/health/there-war-study-reveals-majority-pastors-extremely-stressed-overworked" target="_blank" rel="noopener noreferrer" aria-label="Read the source for the pastor stress statistic"><span className="marketing-stat-number">75<span>%</span></span><div><p>of pastors say they&apos;re extremely stressed</p></div></a>
-            <a className="marketing-stat marketing-stat-three" href="https://cbn.com/news/health/there-war-study-reveals-majority-pastors-extremely-stressed-overworked" target="_blank" rel="noopener noreferrer" aria-label="Read the source for the pastor workload statistic"><span className="marketing-stat-number">55–75</span><div><p>Hours worked by 9 in 10 pastors</p></div></a>
-          </div>
-          <div className="marketing-mission-band"><div className="marketing-container marketing-mission-top"><span className="marketing-eyebrow">Our mission</span><h2 id="marketing-mission-title">We Give Pastors<br /><em>Their Time Back.</em></h2><p>Every feature exists for one reason:<br /><strong>fewer hours on admin, more hours on ministry.</strong></p></div></div>
-        </section>
 
         <section id="how-it-works" className="marketing-product" aria-labelledby="marketing-product-title">
           <div className="marketing-container">
@@ -92,17 +84,17 @@ export function MarketingLanding({ hero }: { hero: ReactNode }) {
         </section>
 
         <section className="marketing-finale" aria-labelledby="marketing-finale-title">
-          <div className="marketing-container marketing-finale-inner"><span className="marketing-eyebrow">The reason behind all of it</span><h2 id="marketing-finale-title">Churches don&apos;t grow because they work harder.<br /><em>They grow when the systems stop getting in the way.</em></h2><a className="marketing-button marketing-button-gold" href={contactHref}>Let&apos;s get your time back <ArrowUpRight size={19} aria-hidden="true" /></a></div>
+          <div className="marketing-container marketing-finale-inner"><span className="marketing-eyebrow">The reason behind all of it</span><h2 id="marketing-finale-title">Churches don&apos;t grow because they work harder.<br /><em>They grow when the systems stop getting in the way.</em></h2><a className="marketing-button marketing-button-gold" href={contactHref}>Click to Save Time <ArrowUpRight size={19} aria-hidden="true" /></a></div>
         </section>
 
         <section id="contact" className="marketing-contact" aria-labelledby="marketing-contact-title">
           <div className="marketing-container marketing-contact-grid">
-            <div className="marketing-contact-copy"><span className="marketing-eyebrow">Let&apos;s talk</span><h2 id="marketing-contact-title">Tell us about<br /><em>your church.</em></h2><p>Tell us what keeps taking time each week. We&apos;ll listen, then show you where FaithForm can help.</p><div className="marketing-contact-direct"><span>Prefer to reach us directly?</span><a href={`mailto:${marketingConfig.contactEmail}`}>{marketingConfig.contactEmail}</a><a href={`tel:${marketingConfig.contactPhone}`}>(502) 650-8301</a></div></div>
+            <div className="marketing-contact-copy"><span className="marketing-eyebrow">Click to Save Time</span><h2 id="marketing-contact-title">Tell us about<br /><em>your church.</em></h2><p>Tell us what keeps taking time each week. We&apos;ll listen, then show you where FaithForm can help.</p><div className="marketing-contact-direct"><span>Prefer to reach us directly?</span><a href={`mailto:${marketingConfig.contactEmail}`}>{marketingConfig.contactEmail}</a><a href={`tel:${marketingConfig.contactPhone}`}>(502) 650-8301</a></div>{(marketingConfig.socials.facebook || marketingConfig.socials.instagram || marketingConfig.socials.twitter || marketingConfig.socials.linkedin) && <div className="marketing-contact-socials"><span>Connect with us</span><div className="marketing-footer-socials">{marketingConfig.socials.facebook && <a href={marketingConfig.socials.facebook} target="_blank" rel="noopener noreferrer" aria-label="Facebook"><FacebookIcon /></a>}{marketingConfig.socials.instagram && <a href={marketingConfig.socials.instagram} target="_blank" rel="noopener noreferrer" aria-label="Instagram"><InstagramIcon /></a>}{marketingConfig.socials.twitter && <a href={marketingConfig.socials.twitter} target="_blank" rel="noopener noreferrer" aria-label="Twitter"><TwitterIcon /></a>}{marketingConfig.socials.linkedin && <a href={marketingConfig.socials.linkedin} target="_blank" rel="noopener noreferrer" aria-label="LinkedIn"><LinkedinIcon /></a>}</div></div>}</div>
             <MarketingContactForm />
           </div>
         </section>
       </main>
-      <footer className="marketing-footer"><div className="marketing-container marketing-footer-inner"><div className="marketing-footer-brand"><Image src="/faithform-logo.png" width={36} height={36} alt="" /><span>faithform</span></div><p>More time for what matters.</p><div className="marketing-footer-links"><Link href={marketingConfig.signIn}>Sign In</Link><a href={contactHref}><Mail size={15} aria-hidden="true" /> Contact</a><a href={`tel:${marketingConfig.contactPhone}`}><Smartphone size={15} aria-hidden="true" /> Call (502) 650-8301</a><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link></div><span className="marketing-copyright">© {new Date().getFullYear()} FaithForm</span></div></footer>
+      <footer className="marketing-footer"><div className="marketing-container marketing-footer-inner"><div><div className="marketing-footer-brand"><Image src="/faithform-logo.png" width={36} height={36} alt="" /><span>faithform</span></div><p>More time for what matters.</p>{(marketingConfig.socials.facebook || marketingConfig.socials.instagram || marketingConfig.socials.twitter || marketingConfig.socials.linkedin) && <div className="marketing-footer-socials">{marketingConfig.socials.facebook && <a href={marketingConfig.socials.facebook} target="_blank" rel="noopener noreferrer" aria-label="Facebook"><FacebookIcon /></a>}{marketingConfig.socials.instagram && <a href={marketingConfig.socials.instagram} target="_blank" rel="noopener noreferrer" aria-label="Instagram"><InstagramIcon /></a>}{marketingConfig.socials.twitter && <a href={marketingConfig.socials.twitter} target="_blank" rel="noopener noreferrer" aria-label="Twitter"><TwitterIcon /></a>}{marketingConfig.socials.linkedin && <a href={marketingConfig.socials.linkedin} target="_blank" rel="noopener noreferrer" aria-label="LinkedIn"><LinkedinIcon /></a>}</div>}</div><div className="marketing-footer-links"><Link href={marketingConfig.signIn}>Client Access</Link><a href={contactHref}><Mail size={15} aria-hidden="true" /> Contact</a><a href={`tel:${marketingConfig.contactPhone}`}><Smartphone size={15} aria-hidden="true" /> Call (502) 650-8301</a><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link></div><span className="marketing-copyright">© {new Date().getFullYear()} FaithForm</span></div></footer>
     </div>
   );
 }
