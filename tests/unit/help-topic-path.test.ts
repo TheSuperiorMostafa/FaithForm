@@ -7,7 +7,7 @@ import { helpHrefForPath, helpTopicForPath } from "@/lib/support/help-topics";
 test("the top bar's Help opens the section for the page you are on", () => {
   assert.equal(
     helpHrefForPath("/dashboard/live-streaming/recordings"),
-    "/dashboard/support?topic=live-streaming&from=%2Fdashboard%2Flive-streaming%2Frecordings#live-streaming",
+    "/dashboard/support/live-streaming?from=%2Fdashboard%2Flive-streaming%2Frecordings",
   );
   assert.equal(helpTopicForPath("/dashboard/giving/funds"), "online-giving");
   assert.equal(helpTopicForPath("/dashboard/groups/messages"), "communications");

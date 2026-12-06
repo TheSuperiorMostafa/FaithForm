@@ -16,7 +16,7 @@ import {
   helpSectionsFor,
   searchHelpArticles,
 } from "@/app/dashboard/support/help-content";
-import { HELP_TOPICS, helpHref, isHelpTopic } from "@/lib/support/help-topics";
+import { HELP_TOPICS, helpHref, helpMessageHref, isHelpTopic } from "@/lib/support/help-topics";
 import { mergeChurchBasics, pickChurchBasics } from "@/components/settings/church-basics";
 import {
   describeAccountError,
@@ -335,12 +335,27 @@ test("settings and help pages use the shell width and plain skeletons", () => {
     "app/dashboard/settings/loading.tsx",
     "app/dashboard/support/page.tsx",
     "app/dashboard/support/loading.tsx",
+    "app/dashboard/support/[topic]/page.tsx",
+    "app/dashboard/support/[topic]/loading.tsx",
   ]) {
     assert.doesNotMatch(read(file), /max-w-(lg|xl|2xl|3xl|4xl|5xl|6xl)\b[^"]*"\s*>\s*$/m, file);
     assert.doesNotMatch(read(file), /mx-auto flex w-full max-w-/, file);
   }
   assert.match(read("app/dashboard/settings/loading.tsx"), /SkeletonContainer/);
   assert.match(read("app/dashboard/support/loading.tsx"), /SkeletonContainer/);
+  assert.match(read("app/dashboard/support/[topic]/loading.tsx"), /SkeletonContainer/);
+});
+
+test("each Help section is its own page, and old section links still land there", () => {
+  const center = read("components/support/help-center.tsx");
+  assert.match(center, /href=\{helpHref\(section\.id\)\}/);
+  assert.doesNotMatch(center, /aria-expanded/);
+  assert.match(center, /router\.replace\(helpHref\(hash\)\)/);
+  const page = read("app/dashboard/support/page.tsx");
+  assert.match(page, /if \(isHelpTopic\(rawTopic\)\) redirect\(helpHref\(rawTopic/);
+  const topicPage = read("app/dashboard/support/[topic]/page.tsx");
+  assert.match(topicPage, /if \(!isHelpTopic\(topic\)\) notFound\(\)/);
+  assert.match(topicPage, /All help/);
 });
 
 // ---------------------------------------------------------------------------
@@ -447,12 +462,14 @@ test("help search matches questions and answers across sections", () => {
   assert.deepEqual(searchHelpArticles(sections, "zzzz nothing"), []);
 });
 
-test("feature help links open their own Help section", () => {
-  assert.equal(helpHref("live-streaming"), "/dashboard/support?topic=live-streaming#live-streaming");
+test("feature help links open their own Help section page", () => {
+  assert.equal(helpHref("live-streaming"), "/dashboard/support/live-streaming");
   assert.equal(
     helpHref("account-settings", { from: "/dashboard/settings" }),
-    "/dashboard/support?topic=account-settings&from=%2Fdashboard%2Fsettings#account-settings",
+    "/dashboard/support/account-settings?from=%2Fdashboard%2Fsettings",
   );
+  assert.equal(helpMessageHref("/dashboard/giving"), "/dashboard/support?from=%2Fdashboard%2Fgiving#message");
+  assert.equal(helpMessageHref(null), "/dashboard/support#message");
   assert.equal(new Set(HELP_TOPICS.map((topic) => topic.id)).size, HELP_TOPICS.length);
   const links: Record<string, string> = {
     "components/live-streaming/broadcast/control-center.tsx": 'helpHref("live-streaming")',

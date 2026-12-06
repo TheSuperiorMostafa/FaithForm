@@ -1,7 +1,8 @@
 /**
- * The sections of the Help page. Each one has a stable id so a feature can
- * send people straight to the answers about it ("Get help" on Live goes to
- * the Live streaming section, not the top of Help).
+ * The sections of Help. Each one has a stable id and its own page,
+ * `/dashboard/support/<id>`, so a feature can send people straight to the
+ * answers about it ("Get help" on Live opens the Live streaming page, not the
+ * top of Help).
  *
  * Pure data, no icons or React: safe to import from server and client code.
  */
@@ -37,16 +38,25 @@ export function helpTopicLabel(topic: HelpTopic): string {
 }
 
 /**
- * A link to one section of the Help page, e.g.
- * `helpHref("live-streaming")` → `/dashboard/support?topic=live-streaming#live-streaming`.
+ * The page for one Help section, e.g.
+ * `helpHref("live-streaming")` → `/dashboard/support/live-streaming`.
  *
  * `from` is the dashboard page the person was on, passed along so a message
  * they send from Help says where they were (see `sanitizeFromPath`).
  */
 export function helpHref(topic: HelpTopic, options: { from?: string } = {}): string {
-  const params = new URLSearchParams({ topic });
-  if (options.from) params.set("from", options.from);
-  return `${HELP_PAGE_PATH}?${params.toString()}#${topic}`;
+  const path = `${HELP_PAGE_PATH}/${topic}`;
+  return options.from ? `${path}?${new URLSearchParams({ from: options.from }).toString()}` : path;
+}
+
+/**
+ * The message form on the main Help page, keeping where the person was so
+ * their message says so.
+ */
+export function helpMessageHref(from?: string | null): string {
+  return from
+    ? `${HELP_PAGE_PATH}?${new URLSearchParams({ from }).toString()}#message`
+    : `${HELP_PAGE_PATH}#message`;
 }
 
 /**

@@ -37,7 +37,7 @@ test("tours are offered only for areas someone can open, admin pages only to adm
 test("Help lists the tours, open topics offer theirs, and Settings links to them", () => {
   const page = readFileSync("app/dashboard/support/page.tsx", "utf8");
   assert.match(page, /learnToursFor\(access\?\.allowed \?\? \[\], \{ isAdmin: auth\.isAdmin \}\)/);
-  assert.match(readFileSync("components/support/help-center.tsx", "utf8"), /Show me around: \{tour\.title\}/);
+  assert.match(readFileSync("app/dashboard/support/[topic]/page.tsx", "utf8"), /Show me around: \{tour\.title\}/);
   assert.match(readFileSync("components/support/help-tours.tsx", "utf8"), /id="tours"/);
   assert.match(readFileSync("components/settings/settings-skeletons.tsx", "utf8"), /href="\/dashboard\/support#tours"/);
 });

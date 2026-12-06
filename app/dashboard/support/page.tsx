@@ -19,7 +19,7 @@ import { getChurchAuth } from "@/lib/auth/church";
 import { getFeatureAccess } from "@/lib/features/access";
 import { getChurchSupportTickets } from "@/lib/queries/support";
 import { coachStartHref, learnToursFor, type CoachTourId } from "@/lib/onboarding/coach-tours";
-import { isHelpTopic } from "@/lib/support/help-topics";
+import { helpHref, isHelpTopic } from "@/lib/support/help-topics";
 
 export const dynamic = "force-dynamic";
 
@@ -32,7 +32,7 @@ function first(value: string | string[] | undefined): string | undefined {
 }
 
 /**
- * Help: search and categories first (each category linkable with
+ * Help: search and categories first (each category is its own page,
  * `helpHref(topic)`), then the ways to reach us, the message form, and the
  * church's earlier messages.
  */
@@ -45,8 +45,9 @@ export default async function SupportPage({ searchParams }: PageProps) {
   if (!auth) redirect("/login");
 
   const fromPath = sanitizeFromPath(first(query.from));
+  // Older links ("?topic=live-streaming") open that section's own page.
   const rawTopic = first(query.topic);
-  const initialTopic = isHelpTopic(rawTopic) ? rawTopic : null;
+  if (isHelpTopic(rawTopic)) redirect(helpHref(rawTopic, { from: fromPath ?? undefined }));
   const sections = helpSectionsFor(helpArticlesFor(access?.allowed ?? []));
   const tours: HelpTourLink[] = learnToursFor(access?.allowed ?? [], { isAdmin: auth.isAdmin }).map((tour) => ({
     id: tour.id,
@@ -68,8 +69,7 @@ export default async function SupportPage({ searchParams }: PageProps) {
     <div className="flex w-full flex-col gap-8">
       <PageHeader title={HELP_PAGE_TITLE} description={HELP_PAGE_DESCRIPTION} />
 
-      {/* Keyed so following another section's link while on Help reopens it. */}
-      <HelpCenter key={initialTopic ?? "all"} sections={sections} initialTopic={initialTopic} tours={tours} />
+      <HelpCenter sections={sections} />
 
       <HelpTours tours={tours} />
 
