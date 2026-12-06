@@ -566,13 +566,19 @@
 .marketing-footer-socials a:hover { background: rgba(255,255,255,.2); transform: translateY(-2px); }
 
 /* Video restart button */
-.marketing-hero-video-restart { position: absolute; z-index: 2; top: 50%; left: 50%; transform: translate(-50%,-50%); display: inline-flex; align-items: center; justify-content: center; gap: 14px; min-height: 76px; padding: 0 34px; border: 2px solid rgba(255,255,255,.85); border-radius: 14px; background: var(--ink); color: white; font: 800 22px/1.2 var(--font-sans),sans-serif; letter-spacing: -.01em; white-space: nowrap; box-shadow: 0 0 0 10px rgba(0,45,95,.18), 0 24px 48px rgba(0,29,66,.38); cursor: pointer; transition: background .2s ease, transform .2s ease, box-shadow .2s ease; }
-.marketing-hero-video-restart:hover { background: var(--deep); transform: translate(-50%,-50%) scale(1.04); box-shadow: 0 0 0 14px rgba(0,45,95,.22), 0 28px 56px rgba(0,29,66,.45); }
+.marketing-hero-video-restart { position: absolute; z-index: 2; top: 50%; left: 50%; transform: translate(-50%,-50%); display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 54px; padding: 0 22px; border: 2px solid rgba(255,255,255,.85); border-radius: 11px; background: var(--ink); color: white; font: 800 16px/1.2 var(--font-sans),sans-serif; letter-spacing: -.01em; white-space: nowrap; box-shadow: 0 0 0 7px rgba(0,45,95,.16), 0 16px 34px rgba(0,29,66,.32); cursor: pointer; transition: top .5s ease, left .5s ease, transform .5s ease, min-height .5s ease, padding .5s ease, font-size .5s ease, box-shadow .5s ease, background .2s ease; }
+.marketing-hero-video-restart svg { width: 20px; height: 20px; transition: width .5s ease, height .5s ease; }
+.marketing-hero-video-restart:hover { background: var(--deep); }
+/* After a few seconds it moves to the corner so the video stays visible. */
+.marketing-hero-video-restart.is-docked { top: 10px; left: 10px; transform: none; min-height: 44px; padding: 0 14px; gap: 8px; font-size: 13px; border-width: 1px; border-radius: 8px; box-shadow: 0 8px 20px rgba(0,29,66,.28); }
+.marketing-hero-video-restart.is-docked svg { width: 16px; height: 16px; }
 @media (max-width: 700px) {
-  .marketing-hero-video-restart { min-height: 56px; padding: 0 20px; gap: 10px; font-size: 16px; border-radius: 11px; box-shadow: 0 0 0 6px rgba(0,45,95,.18), 0 14px 30px rgba(0,29,66,.35); }
-  .marketing-hero-video-restart svg { width: 20px; height: 20px; }
+  .marketing-hero-video-restart { min-height: 46px; padding: 0 16px; gap: 8px; font-size: 14px; box-shadow: 0 0 0 5px rgba(0,45,95,.16), 0 10px 22px rgba(0,29,66,.3); }
+  .marketing-hero-video-restart svg { width: 17px; height: 17px; }
+  .marketing-hero-video-restart.is-docked { top: 6px; left: 6px; min-height: 40px; padding: 0 11px; font-size: 11px; }
+  .marketing-hero-video-restart.is-docked svg { width: 14px; height: 14px; }
 }
-@media (prefers-reduced-motion: reduce) { .marketing-hero-video-restart, .marketing-hero-video-restart:hover { transition: none; transform: translate(-50%,-50%); } }
+@media (prefers-reduced-motion: reduce) { .marketing-hero-video-restart, .marketing-hero-video-restart svg { transition: none; } }
 
 /* Contact section socials */
 .marketing-contact-socials { margin-top: 30px; padding-top: 30px; border-top: 1px solid rgba(0,45,95,.12); }

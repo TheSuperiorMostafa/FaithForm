@@ -21,6 +21,8 @@ export function HeroVideoPreview({ src, mobileSrc, poster, captions }: HeroVideo
   const [mediaError, setMediaError] = useState(false);
   const [muted, setMuted] = useState(true);
   const [replayPending, setReplayPending] = useState(false);
+  // The restart button starts centered so visitors notice it, then docks in the corner.
+  const [restartDocked, setRestartDocked] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const demoRef = useRef<HTMLDivElement>(null);
   const failureTimer = useRef<number | undefined>(undefined);
@@ -71,6 +73,11 @@ export function HeroVideoPreview({ src, mobileSrc, poster, captions }: HeroVideo
       lastSource?.removeEventListener("error", checkMediaFailure);
     };
   }, [checkMediaFailure]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setRestartDocked(true), 4000);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     if (showDemo) {
@@ -135,8 +142,8 @@ export function HeroVideoPreview({ src, mobileSrc, poster, captions }: HeroVideo
         {!ended && !mediaError && <button className="marketing-hero-video-sound" type="button" onClick={toggleSound}>
           {muted ? <VolumeX size={16} aria-hidden="true" /> : <Volume2 size={16} aria-hidden="true" />}{muted ? "Sound on" : "Mute"}
         </button>}
-        {!ended && !mediaError && muted && <button className="marketing-hero-video-restart" type="button" onClick={replayWithSound}>
-          <RotateCcw size={26} aria-hidden="true" />Restart with sound
+        {!ended && !mediaError && muted && <button className={`marketing-hero-video-restart${restartDocked ? " is-docked" : ""}`} type="button" onClick={replayWithSound}>
+          <RotateCcw aria-hidden="true" />Restart with sound
         </button>}
         {blocked && !muted && !ended && !mediaError && <button className="marketing-hero-video-play" type="button" onClick={startPlayback}><Play size={20} aria-hidden="true" />Play the video</button>}
         {(ended || mediaError) && <div className="marketing-hero-video-end" aria-live="polite">
