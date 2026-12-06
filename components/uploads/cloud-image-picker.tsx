@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ArrowRight, CircleAlert, Loader2, Lock, Monitor, Smartphone } from "lucide-react";
+import { ArrowRight, CircleAlert, Loader2, Monitor, Smartphone } from "lucide-react";
 
 import {
   Dialog,
@@ -545,10 +545,6 @@ export function CloudImagePicker({ config }: { config: CloudPickConfig }) {
                 {problem}
               </p>
             ) : null}
-            <p className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Lock className="size-3.5 shrink-0" aria-hidden />
-              FaithForm only sees the picture you choose.
-            </p>
           </div>
         </DialogContent>
       </Dialog>
