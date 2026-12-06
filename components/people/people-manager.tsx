@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Check, CheckSquare, FileSpreadsheet, Plus, Search, UserPlus, Users } from "lucide-react";
+import { Check, CheckSquare, FileSpreadsheet, Plus, Search, Sparkles, UserPlus, Users } from "lucide-react";
 
 import { ProfileAvatar } from "@/components/dashboard/profile-avatar";
 import { ImportPeopleDialog } from "@/components/people/import-people-dialog";
@@ -15,9 +15,11 @@ import {
   getInitials,
   personContext,
   personStatus,
+  sortPeople,
   type PeopleFilter,
   type PeopleSort,
 } from "@/components/people/people-format";
+import { PeopleSmartSearch } from "@/components/people/people-smart-search";
 import { PEOPLE_DESCRIPTION, PeopleTabs } from "@/components/people/people-tabs";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -94,10 +96,18 @@ export function PeopleManager({
 
   const counts = useMemo(() => countPeople(members, isOnApp), [members, isOnApp]);
 
-  const filteredMembers = useMemo(
-    () => filterPeople(members, { search, filter, sortBy, isOnApp, membershipStatus }),
-    [members, search, filter, sortBy, isOnApp, membershipStatus],
-  );
+  /** "Ask a question": open, and the people who fit once it is answered. */
+  const [smartOpen, setSmartOpen] = useState(false);
+  const [smartIds, setSmartIds] = useState<Set<string> | null>(null);
+
+  const filteredMembers = useMemo(() => {
+    if (smartOpen) {
+      // The answer is a list of ids; the rows are the ones this page already
+      // shows, so edits made here appear in the results too.
+      return smartIds ? sortPeople(members.filter((member) => smartIds.has(member.id)), sortBy) : [];
+    }
+    return filterPeople(members, { search, filter, sortBy, isOnApp, membershipStatus });
+  }, [members, search, filter, sortBy, isOnApp, membershipStatus, smartOpen, smartIds]);
 
   const openCreatePanel = useCallback(() => {
     returnFocus.current = document.activeElement as HTMLElement | null;
@@ -298,7 +308,18 @@ export function PeopleManager({
       {attention}
 
       <section aria-label="Find a person" className="flex flex-col gap-5">
-        <div className="relative" data-coach="people-search">
+        {smartOpen ? (
+          <PeopleSmartSearch
+            shownCount={filteredMembers.length}
+            onResult={(ids) => setSmartIds(ids ? new Set(ids) : null)}
+            onClose={() => {
+              setSmartOpen(false);
+              setSmartIds(null);
+            }}
+          />
+        ) : (
+        <div className="flex flex-col gap-3 sm:flex-row">
+        <div className="relative flex-1" data-coach="people-search">
           <label htmlFor="people-search" className="sr-only">
             Search people
           </label>
@@ -316,8 +337,17 @@ export function PeopleManager({
             className="min-h-14 w-full rounded-2xl border-[1.5px] border-border bg-card pl-14 pr-5 text-lg text-foreground shadow-sm outline-none transition-colors placeholder:text-muted-foreground focus:border-accent focus:ring-2 focus:ring-accent/25"
           />
         </div>
+          {members.length > 0 ? (
+            <Button type="button" size="lg" variant="outline" className="min-h-14" onClick={() => setSmartOpen(true)}>
+              <Sparkles aria-hidden />
+              Ask a question
+            </Button>
+          ) : null}
+        </div>
+        )}
 
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+          {smartOpen ? null : (
           <div role="group" aria-label="Show" className="flex flex-wrap gap-2" data-coach="people-filters">
             {filters.map(({ value, label }) => (
               <button
@@ -344,7 +374,9 @@ export function PeopleManager({
               </button>
             ))}
           </div>
+          )}
 
+          {smartOpen ? null : (
           <label className="flex items-center gap-3 text-[15px] font-medium text-muted-foreground">
             <span className="shrink-0">Status</span>
             <Select value={membershipStatus} onChange={event => setMembershipStatus(event.target.value as MembershipStatus | "all")} className="min-h-11 w-auto">
@@ -352,6 +384,7 @@ export function PeopleManager({
               {MEMBERSHIP_STATUSES.map(status => <option key={status.value} value={status.value}>{status.label}</option>)}
             </Select>
           </label>
+          )}
           {canEdit && members.length > 0 ? (
             <Button
               type="button"
@@ -398,7 +431,7 @@ export function PeopleManager({
           </div>
         ) : null}
 
-        {filter === "duplicates" ? (
+        {filter === "duplicates" && !smartOpen ? (
           <p className="text-[15px] text-muted-foreground">
             These people have matching or similar names, or share a phone number or email.
             Open a name to check their details. Shared family contact details may be correct.
@@ -433,6 +466,10 @@ export function PeopleManager({
               ) : undefined
             }
           />
+        ) : smartOpen && filteredMembers.length === 0 ? (
+          // The question's own states (waiting, unclear, failed, no one) are
+          // drawn by the smart search above.
+          null
         ) : filteredMembers.length === 0 ? (
           <EmptyState
             compact

@@ -51,6 +51,21 @@ export const WHATS_NEW_RECENT_DAYS = 60;
 
 export const RELEASES: readonly WhatsNewRelease[] = [
   {
+    id: "update-17",
+    title: "Update 17",
+    date: "2026-12-06",
+    items: [
+      {
+        id: "update-17/people-ask-a-question",
+        title: "Find people by asking a question",
+        body:
+          "On People, tap Ask a question and type something like “birthdays in June” or “members who haven't come since September”. You see the list and exactly what was searched, and can change it.",
+        feature: "people",
+        links: [{ href: "/dashboard/people", label: "Ask about your people" }],
+      },
+    ],
+  },
+  {
     id: "update-16",
     title: "Update 16",
     date: "2026-12-01",

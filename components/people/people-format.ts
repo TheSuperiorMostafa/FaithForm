@@ -251,7 +251,11 @@ export function filterPeople<T extends PersonLike>(
     });
   }
 
-  const sorted = [...list];
+  return sortPeople(list, sortBy);
+}
+
+export function sortPeople<T extends PersonLike>(members: T[], sortBy: PeopleSort): T[] {
+  const sorted = [...members];
   sorted.sort((a, b) => {
     const [first, second] =
       sortBy === "first-name"

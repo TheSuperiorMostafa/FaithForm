@@ -1,4 +1,4 @@
-import { Plus, Search } from "lucide-react";
+import { Plus, Search, Sparkles } from "lucide-react";
 
 import { PEOPLE_DESCRIPTION, PeopleTabs } from "@/components/people/people-tabs";
 import { Button } from "@/components/ui/button";
@@ -31,14 +31,20 @@ export default function PeopleLoading() {
       <PeopleTabs />
 
       <div className="flex flex-col gap-5">
-        <div className="relative">
-          <Search
-            className="pointer-events-none absolute left-5 top-1/2 size-6 -translate-y-1/2 text-muted-foreground"
-            aria-hidden
-          />
-          <div className="flex min-h-14 w-full items-center rounded-2xl border-[1.5px] border-border bg-card pl-14 pr-5 text-lg text-muted-foreground shadow-sm">
-            Search by name, phone or email
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <div className="relative flex-1">
+            <Search
+              className="pointer-events-none absolute left-5 top-1/2 size-6 -translate-y-1/2 text-muted-foreground"
+              aria-hidden
+            />
+            <div className="flex min-h-14 w-full items-center rounded-2xl border-[1.5px] border-border bg-card pl-14 pr-5 text-lg text-muted-foreground shadow-sm">
+              Search by name, phone or email
+            </div>
           </div>
+          <Button type="button" size="lg" variant="outline" className="min-h-14" disabled>
+            <Sparkles aria-hidden />
+            Ask a question
+          </Button>
         </div>
 
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">

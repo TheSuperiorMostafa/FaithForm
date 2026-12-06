@@ -19,6 +19,13 @@ const FAST_ANTHROPIC_MODEL = "claude-haiku-4-5-20251001";
  */
 export const EVENT_CAPTION_MODEL = "claude-opus-5-5";
 
+/**
+ * People smart search (lib/people/smart-search/parse.ts): turning a short
+ * question into a filter while staff wait. Claude Haiku 5.5 is the fast
+ * current model with structured output. Used when the church chose no model.
+ */
+export const PEOPLE_SEARCH_MODEL = "claude-haiku-5-5";
+
 type ModelOpts = {
   fast?: boolean;
   /** This feature's own Anthropic default, used when the church chose no model. */
