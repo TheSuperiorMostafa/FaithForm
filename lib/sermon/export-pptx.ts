@@ -1,4 +1,5 @@
 import PptxGenJS from "pptxgenjs";
+import type { SlideLayout } from "@/lib/sermon-builder/pptx";
 import type { Sermon, SermonContent } from "@/types/sermon";
 
 const BRAND_PRIMARY = "0E1428";
@@ -50,9 +51,23 @@ function splitForSlides(text: string, maxCharsPerSlide = 480): string[] {
   return slides;
 }
 
+/**
+ * One verse per slide: split on the verse markers ("[N]" or "(N)") the
+ * scripture text carries. Text without markers falls back to the packed split.
+ */
+export function splitVersePerSlide(text: string): string[] {
+  const clean = normalizeScripture(text);
+  const verses = clean
+    .split(/(?=[\[\(]\d+[\]\)])/g)
+    .map((verse) => verse.trim())
+    .filter(Boolean);
+  return verses.length > 1 ? verses : splitForSlides(text);
+}
+
 export async function renderSermonPptx(
   sermon: Sermon,
   passages: ScripturePassage[] = [],
+  options: { slideLayout?: SlideLayout } = {},
 ): Promise<Buffer> {
   const pptx = new PptxGenJS();
   pptx.author = "FaithForm";
@@ -94,7 +109,11 @@ export async function renderSermonPptx(
 
   for (const passage of scripturePassages) {
     const rawText = (passage.text || "").trim();
-    const slides = rawText ? splitForSlides(rawText) : [passage.ref];
+    const slides = !rawText
+      ? [passage.ref]
+      : options.slideLayout === "verse"
+        ? splitVersePerSlide(rawText)
+        : splitForSlides(rawText);
 
     slides.forEach((bodyText) => {
       const slide = pptx.addSlide();

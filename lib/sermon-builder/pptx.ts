@@ -65,12 +65,19 @@ export type SimplePassageBlock = {
   chapter: number;
 };
 
+/**
+ * How scripture fills the screens: "fill" packs verses onto each slide,
+ * "verse" gives every verse its own slide.
+ */
+export type SlideLayout = "fill" | "verse";
+
 export type SimplePptxInput = {
   title: string;
   themeId: string;
   translation: string;
   passages: SimplePassageBlock[];
   scriptureRefsSummary?: string;
+  slideLayout?: SlideLayout;
 };
 
 export async function renderSimplePptx(input: SimplePptxInput): Promise<Buffer> {
@@ -119,11 +126,16 @@ export async function renderSimplePptx(input: SimplePptxInput): Promise<Buffer> 
     shadow: imageTextShadow(theme),
   });
 
+  const perVerse = input.slideLayout === "verse";
+
   for (const passage of input.passages) {
-    const chunks = chunkVerses(passage.verses, 64);
+    const chunks = perVerse
+      ? passage.verses.map((verse) => [verse])
+      : chunkVerses(passage.verses, 64);
 
     for (const chunk of chunks) {
-      const bodyText = verseChunkToText(chunk);
+      const verse = chunk[0];
+      const bodyText = perVerse && verse ? verse.plainText : verseChunkToText(chunk);
 
       const slide = pptx.addSlide();
       applySlideBackground(slide, theme, image);
@@ -143,6 +155,24 @@ export async function renderSimplePptx(input: SimplePptxInput): Promise<Buffer> 
         lineSpacingMultiple: 1.15,
         shadow: imageTextShadow(theme),
       });
+
+      if (perVerse && verse) {
+        slide.addText(
+          formatReference(passage.bookName, passage.chapter, verse.number, verse.number),
+          {
+            x: MARGIN_X,
+            y: 6.85,
+            w: BODY_W / 2,
+            h: 0.35,
+            fontSize: 9,
+            color: theme.accent,
+            fontFace: theme.fontHead,
+            align: "left",
+            italic: true,
+            shadow: imageTextShadow(theme),
+          },
+        );
+      }
 
       slide.addText(input.translation, {
         x: MARGIN_X,

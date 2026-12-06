@@ -127,7 +127,15 @@ export function SermonSlides({
           className={cn(buttonVariants({ variant: "outline", size: "lg" }))}
         >
           <Download aria-hidden className="size-5" />
-          Download PowerPoint
+          PowerPoint: fill screen
+        </a>
+        <a
+          href={`/api/sermon/${sermonId}/export/pptx?layout=verse`}
+          download
+          className={cn(buttonVariants({ variant: "outline", size: "lg" }))}
+        >
+          <Download aria-hidden className="size-5" />
+          PowerPoint: one verse per slide
         </a>
         {canEdit && (
           <Link
@@ -142,6 +150,11 @@ export function SermonSlides({
       <p className="text-[15px] text-muted-foreground">
         Present shows the slides full screen. Use the arrow keys or click to
         move between slides, and press Esc to finish.
+      </p>
+      <p className="text-[15px] text-muted-foreground">
+        For PowerPoint, &ldquo;fill screen&rdquo; puts as many verses on each
+        slide as fit. &ldquo;One verse per slide&rdquo; gives every verse its
+        own slide, with the reference at the bottom.
       </p>
 
       {state.status === "loading" && (

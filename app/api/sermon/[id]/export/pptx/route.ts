@@ -4,6 +4,7 @@ import { normalizeTranslationId } from "@/lib/bible/translations";
 import {
   renderSimplePptx,
   type SimplePassageBlock,
+  type SlideLayout,
 } from "@/lib/sermon-builder/pptx";
 import { renderSermonPptx } from "@/lib/sermon/export-pptx";
 import { resolveNumberedPassage } from "@/lib/sermon/passages";
@@ -19,11 +20,13 @@ export const maxDuration = 120;
 export const dynamic = "force-dynamic";
 
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
     const { id } = await params;
+    const slideLayout: SlideLayout =
+      new URL(request.url).searchParams.get("layout") === "verse" ? "verse" : "fill";
     const auth = await requireChurchAuth();
     const denied = await featureAccessDenied("sermon_builder");
     if (denied) return denied;
@@ -77,6 +80,7 @@ export async function GET(
         translation: translationLabel,
         passages: blocks,
         scriptureRefsSummary: refs.join(" · "),
+        slideLayout,
       });
     } else {
       const passages =
@@ -84,10 +88,12 @@ export async function GET(
           ? await fetchPassages(sermon.scripture_refs).catch(() => [])
           : [];
 
-      buffer = await renderSermonPptx(sermon, passages);
+      buffer = await renderSermonPptx(sermon, passages, { slideLayout });
     }
 
-    const filename = `${sermon.title.replace(/[^a-z0-9]+/gi, "-").toLowerCase() || "sermon"}.pptx`;
+    const baseName =
+      sermon.title.replace(/[^a-z0-9]+/gi, "-").replace(/^-+|-+$/g, "").toLowerCase() || "sermon";
+    const filename = `${baseName}${slideLayout === "verse" ? "-one-verse" : ""}.pptx`;
 
     await logActivity({
       churchId: auth.churchId,
