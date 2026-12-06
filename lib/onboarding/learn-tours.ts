@@ -164,7 +164,7 @@ export const LEARN_TOURS = [
         target: "events-weekly-email",
         sample: "Monday's email",
         title: "Monday's email",
-        body: "Every Monday, FaithForm gathers this week's announcements into one email draft for you to check and send.",
+        body: "When your week is ready, click Create draft and FaithForm gathers this week's announcements into one email draft for you to check and send.",
         missingHint: "Monday's email is switched off for your church. A church admin can turn it on in Settings.",
       },
     ],

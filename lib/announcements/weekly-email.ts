@@ -325,15 +325,9 @@ export async function createWeeklyAnnouncementGmailDraft(
   // not the server's — cron runs execute in UTC.
   const week = getMondayWeekWindowInTimeZone(now, timeZone);
 
+  // The draft is only made when an admin clicks "Create draft", so the old
+  // "Write a draft every Monday" setting no longer gates it.
   const settings = await getAnnouncementEmailSettings(churchId, supabase);
-  if (!settings.weeklyEmailEnabled) {
-    return {
-      ok: false,
-      skipped: true,
-      reason: "weekly_email_disabled",
-      error: "Weekly announcement email is disabled in settings.",
-    };
-  }
 
   if (
     !options?.force &&

@@ -81,10 +81,6 @@
   },
   "crons": [
     {
-      "path": "/api/announcements/weekly-draft",
-      "schedule": "0 12 * * *"
-    },
-    {
       "path": "/api/integrations/keep-alive",
       "schedule": "0 7 * * *"
     },

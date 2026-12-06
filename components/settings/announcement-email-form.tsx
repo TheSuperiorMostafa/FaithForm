@@ -16,7 +16,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import {
   ANNOUNCEMENT_EMAIL_BODY_PLACEHOLDERS,
@@ -55,7 +54,6 @@ export function AnnouncementEmailForm({
   availability: WeeklyEmailAvailability;
 }) {
   const [recipients, setRecipients] = useState(() => template.to?.split(/[;,]/).map((value) => value.trim()).filter(Boolean) || [""]);
-  const [weeklyEmailEnabled, setWeeklyEmailEnabled] = useState(template.weeklyEmailEnabled);
   const [state, formAction] = useActionState<SettingsFormState, FormData>(
     updateAnnouncementEmailSettings,
     { ok: false },
@@ -65,11 +63,10 @@ export function AnnouncementEmailForm({
     if (state.ok) toast.success("Weekly email settings saved.");
   }, [state]);
 
-  // A reset turns the Monday draft back on; keep the switch in step.
+  // A reset clears the recipients; keep the fields in step.
   useEffect(() => {
-    setWeeklyEmailEnabled(template.weeklyEmailEnabled);
     setRecipients(template.to?.split(/[;,]/).map((value) => value.trim()).filter(Boolean) || [""]);
-  }, [template.weeklyEmailEnabled, template.to]);
+  }, [template.to]);
 
   if (!isAdmin) return null;
 
@@ -78,8 +75,9 @@ export function AnnouncementEmailForm({
       <CardHeader>
         <CardTitle>Weekly announcement email</CardTitle>
         <CardDescription className="text-[15px]">
-          Every Monday, FaithForm writes a draft email listing this week&apos;s events. It waits
-          in your email&apos;s Drafts folder with a document copy of the complete message, so nothing is sent until you send it.
+          When you click Create draft on the Events page, FaithForm writes an email listing this
+          week&apos;s announcements. It waits in your email&apos;s Drafts folder with a document copy of
+          the complete message, so nothing is sent until you send it.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -89,44 +87,17 @@ export function AnnouncementEmailForm({
           action={formAction}
           className="flex flex-col gap-5"
         >
-          <input
-            type="hidden"
-            name="weekly_email_enabled"
-            value={weeklyEmailEnabled ? "true" : "false"}
-          />
-          <div className="flex items-center justify-between gap-4 rounded-2xl border border-border p-5">
-            <div className="space-y-1">
-              <Label htmlFor="weekly_email_enabled" className="text-base font-semibold">
-                Write a draft every Monday
-              </Label>
-              <p className="text-[15px] text-muted-foreground">
-                {!weeklyEmailEnabled
-                  ? "Off. No drafts are written."
-                  : availability.switchedOff
-                    ? "On here, but announcement email is switched off for your church."
-                    : availability.channel
-                      ? "On. A new draft appears each Monday."
-                      : "On, waiting for a connected mailbox."}
-              </p>
-            </div>
-            <Switch
-              id="weekly_email_enabled"
-              checked={weeklyEmailEnabled}
-              onCheckedChange={setWeeklyEmailEnabled}
-            />
-          </div>
-
-          {weeklyEmailEnabled && availability.switchedOff ? (
+          {availability.switchedOff ? (
             <p className="text-sm text-muted-foreground">
-              Contact FaithForm support to turn announcement email back on for your church.
+              Announcement email is switched off for your church. Contact FaithForm support to turn it back on.
             </p>
-          ) : weeklyEmailEnabled && !availability.channel ? (
+          ) : !availability.channel ? (
             <p className="text-sm text-muted-foreground">
               Connect Google or iCloud Mail in{" "}
               <Link href="/dashboard/settings?tab=accounts" className="font-medium text-primary underline underline-offset-4">
                 Connected accounts
               </Link>{" "}
-              before a Monday draft can be created.
+              before a draft can be created.
             </p>
           ) : null}
 

@@ -118,7 +118,7 @@ export function CommunicationAttachmentsForm({
       <CardHeader>
         <CardTitle>Files in the weekly email</CardTitle>
         <CardDescription className="text-[15px]">
-          Anything here is attached to every Monday draft, like a bulletin, a sign-up sheet or a
+          Anything here is attached to every weekly email draft, like a bulletin, a sign-up sheet or a
           flyer. Up to {MAX_ATTACHMENTS_PER_CHURCH} files, {MAX_MB}MB each. Big photos are shrunk
           to fit.
         </CardDescription>

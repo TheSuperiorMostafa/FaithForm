@@ -144,7 +144,7 @@ export function WeeklyEmailCardSkeleton() {
         do not update that copy.
       </p>
       <div className="flex flex-wrap gap-3">
-        <Skeleton className="h-11 w-44 rounded-[10px]" />
+        <Skeleton className="h-11 w-36 rounded-[10px]" />
         <Skeleton className="h-11 w-40 rounded-[10px]" />
       </div>
       <Skeleton className="h-6 w-40" />

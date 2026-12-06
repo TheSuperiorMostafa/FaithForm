@@ -255,18 +255,12 @@ function MessagesSkeleton() {
         <CardHeader>
           <CardTitle>Weekly announcement email</CardTitle>
           <CardDescription className="text-[15px]">
-            Every Monday, FaithForm writes a draft email listing this week&apos;s events. It waits
-            in your email&apos;s Drafts folder, so nothing is sent until you send it.
+            When you click Create draft on the Events page, FaithForm writes an email listing this
+            week&apos;s announcements. It waits in your email&apos;s Drafts folder with a document copy of
+            the complete message, so nothing is sent until you send it.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-5">
-          <div className="flex items-center justify-between gap-4 rounded-2xl border border-border p-5">
-            <div className="space-y-1">
-              <p className="text-base font-semibold">Write a draft every Monday</p>
-              <Skeleton className="h-5 w-56" />
-            </div>
-            <Skeleton className="h-8 w-14 rounded-full" />
-          </div>
           <InputSkeleton label="Address the draft to (optional)" />
           <div className="flex min-h-12 items-center rounded-2xl border border-border bg-card/50 px-5 py-3">
             <span className="space-y-0.5">
@@ -287,7 +281,7 @@ function MessagesSkeleton() {
         <CardHeader>
           <CardTitle>Files in the weekly email</CardTitle>
           <CardDescription className="text-[15px]">
-            Anything here is attached to every Monday draft, like a bulletin, a sign-up sheet or a
+            Anything here is attached to every weekly email draft, like a bulletin, a sign-up sheet or a
             flyer. Up to {MAX_ATTACHMENTS_PER_CHURCH} files,{" "}
             {Math.round(MAX_ATTACHMENT_BYTES / (1024 * 1024))}MB each. Big photos are shrunk to fit.
           </CardDescription>

@@ -32,9 +32,11 @@ export type WeeklyEmailCandidate = {
 };
 
 /**
- * Monday's email as one calm card: how many announcements are in it, and one
- * button to make the draft now. What's in it, and adding calendar events to
- * it, sit one click down.
+ * Monday's email as one calm card: how many announcements are in it, one
+ * "Create draft" button, and calendar events to add right underneath it.
+ * Nothing is drafted automatically: the church makes the draft when its week
+ * is ready, and can make it again after adding more. What's in it sits one
+ * click down.
  */
 export function WeeklyEmailCard({
   available,
@@ -147,7 +149,7 @@ export function WeeklyEmailCard({
         <>
           <p className="text-[15px] text-muted-foreground">
             Connect Google or iCloud Mail and FaithForm puts this week&apos;s
-            announcements into one email draft every Monday.
+            announcements into one email draft whenever you click Create draft.
           </p>
           <Link
             href="/dashboard/settings?tab=accounts"
@@ -162,6 +164,11 @@ export function WeeklyEmailCard({
             <StatusBadge tone="done" className="self-start">
               This week&apos;s draft is made
             </StatusBadge>
+          )}
+          {draftCreatedThisWeek && isAdmin && entries.length > 0 && (
+            <p className="text-[15px] text-muted-foreground">
+              {`Added more since? Create draft again for a fresh copy, then delete the earlier draft in ${mailbox}.`}
+            </p>
           )}
           {draftCreatedThisWeek && entries.length === 0 && (
             <p role="alert" className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-[15px] text-amber-950 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-100">
@@ -191,7 +198,7 @@ export function WeeklyEmailCard({
                 onClick={() => createDraft(draftCreatedThisWeek)}
               >
                 <Mail aria-hidden strokeWidth={1.75} />
-                {pending ? "Making the draft…" : draftCreatedThisWeek ? "Make the draft again" : "Create draft now"}
+                {pending ? "Creating the draft…" : "Create draft"}
               </Button>
             )}
             {draftLink && (
@@ -206,6 +213,26 @@ export function WeeklyEmailCard({
               </a>
             )}
           </div>
+
+          {isAdmin && candidates.length > 0 && (
+            <div className="flex flex-col gap-2">
+              <p className="text-[15px] font-semibold">Add from your calendar</p>
+              <ul className="flex flex-col divide-y divide-border rounded-xl border border-border">
+                {candidates.map((event) => (
+                  <li key={event.googleEventId} className="flex items-center gap-3 px-3 py-2">
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[15px] font-semibold">{event.title}</span>
+                      <span className="block text-sm text-muted-foreground">{event.when}</span>
+                    </span>
+                    <Button variant="ghost" disabled={pending} onClick={() => toggle(event, true)}>
+                      <Plus aria-hidden />
+                      Add
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           <button
             type="button"
@@ -228,7 +255,7 @@ export function WeeklyEmailCard({
               {entries.length === 0 ? (
                 <p className="text-[15px] text-muted-foreground">
                   Nothing yet. Tick &ldquo;Monday&apos;s weekly email&rdquo; when you post an
-                  announcement, or add an event below.
+                  announcement, or add an event from your calendar above.
                 </p>
               ) : (
                 <ul className="flex flex-col divide-y divide-border rounded-xl border border-border">
@@ -253,26 +280,6 @@ export function WeeklyEmailCard({
                     </li>
                   ))}
                 </ul>
-              )}
-
-              {isAdmin && candidates.length > 0 && (
-                <div className="flex flex-col gap-2">
-                  <p className="text-[15px] font-semibold">Add from your calendar</p>
-                  <ul className="flex flex-col divide-y divide-border rounded-xl border border-border">
-                    {candidates.map((event) => (
-                      <li key={event.googleEventId} className="flex items-center gap-3 px-3 py-2">
-                        <span className="min-w-0 flex-1">
-                          <span className="block text-[15px] font-semibold">{event.title}</span>
-                          <span className="block text-sm text-muted-foreground">{event.when}</span>
-                        </span>
-                        <Button variant="ghost" disabled={pending} onClick={() => toggle(event, true)}>
-                          <Plus aria-hidden />
-                          Add
-                        </Button>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
               )}
             </div>
           )}

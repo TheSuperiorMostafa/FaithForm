@@ -110,9 +110,9 @@ export async function updateAnnouncementEmailSettings(
     ? ""
     : (formData.get("announcement_email_to")?.toString() ?? "");
   const to = toRaw.trim() || null;
-  const weeklyEmailEnabled = reset
-    ? true
-    : formData.get("weekly_email_enabled")?.toString() === "true";
+  // Drafts are only made by hand now ("Create draft" on Events), so the old
+  // Monday switch is kept on and no longer shown.
+  const weeklyEmailEnabled = true;
 
   const validated = validateAnnouncementEmailTemplate(subject, body, to);
   if (!validated.ok) {
