@@ -70,7 +70,7 @@ export async function dispatchStaffNotifications(client?: SupabaseClient) {
       const fresh = Date.now() - new Date(job.created_at).getTime() < 86_400_000;
       if (hasAccess && fresh && current.success && current.data.events[job.event][job.channel]) {
         const href = absoluteAppPath(job.href);
-        const body = job.event === "attendance_completed" ? "Your team saved weekly attendance. Open FaithForm to review it." : job.event === "attendance_documents" ? "An attendance report is ready. Open Documents in FaithForm to download it." : job.event === "website_inbox" ? "Someone sent a message through your church website. Open FaithForm to read and reply." : "The Kids desk requested a guardian. Open FaithForm to review the alert.";
+        const body = job.event === "attendance_completed" ? "Your team saved weekly attendance. Open FaithForm to review it." : job.event === "attendance_documents" ? "An attendance report is ready. Open Documents in FaithForm to download it." : job.event === "website_inbox" ? "Someone sent a message through your church website. Open FaithForm to read and reply." : job.event === "finance_bills_due" ? "A church bill is coming due. Open Finance in FaithForm to see it and mark it paid." : "The Kids desk requested a guardian. Open FaithForm to review the alert.";
         if (job.channel === "email") {
           const user = await admin.auth.admin.getUserById(job.user_id);
           if (user.error) throw new Error("staff_notification_recipient_unavailable");

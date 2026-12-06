@@ -7,6 +7,7 @@ import {
   FolderOpen,
   Globe,
   Heart,
+  Landmark,
   HeartHandshake,
   Megaphone,
   Phone,
@@ -41,6 +42,7 @@ export const FEATURE_KEYS = [
   "sermon_media",
   "voice_assistant",
   "giving",
+  "finance",
   "library",
   "website",
   "member_app",
@@ -212,6 +214,18 @@ export const FEATURES: FeatureDefinition[] = [
     publicImpact:
       "Takes the public giving page offline and stops new gifts. Existing recurring gifts keep running: donors can still pause or cancel them, but not restart or raise one.",
     emails: "Donation receipts and failed-payment notices",
+  },
+  {
+    key: "finance",
+    label: "Finance",
+    description:
+      "The church's books: expenses, bills, budgets, fund balances, reports, and the monthly board packet. Donor names stay in Giving.",
+    href: "/dashboard/finance",
+    icon: Landmark,
+    routes: ["/dashboard/finance"],
+    emails: "Bill reminders and the monthly board packet",
+    // Ships off: on for the dev environment and one pilot church first.
+    defaultEnabled: false,
   },
   {
     key: "library",

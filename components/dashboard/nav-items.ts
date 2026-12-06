@@ -7,6 +7,7 @@ import {
   GraduationCap,
   HandHeart,
   House,
+  Landmark,
   ListOrdered,
   Megaphone,
   Phone,
@@ -51,6 +52,12 @@ export type NavItem = {
    * part's feature still sees the row — it takes them straight to that part.
    */
   sections?: { href: string; features: FeatureKey[] }[];
+  /**
+   * Hide this row when the member holds any of these: the row has been folded
+   * into a bigger section. Giving becomes part of Finance this way, so a church
+   * with Finance switched on sees one "Finance" row and Giving inside it.
+   */
+  hiddenWhenAny?: FeatureKey[];
 };
 
 /** Keeps nav in sync with route guards: hidden rows are also unreachable. */
@@ -59,6 +66,7 @@ export function filterNavByFeatures(
   allowed: FeatureKey[],
 ): NavItem[] {
   return items.flatMap((item) => {
+    if (item.hiddenWhenAny?.some((feature) => allowed.includes(feature))) return [];
     const own =
       !item.features?.length ||
       item.features.some((feature) => allowed.includes(feature));
@@ -205,6 +213,19 @@ export const navItems: NavItem[] = [
     href: "/dashboard/giving",
     icon: HandHeart,
     features: ["giving"],
+    hiddenWhenAny: ["finance"],
+    group: "online",
+  },
+  {
+    // Replaces the Giving row when Finance is on; Giving lives inside it.
+    label: "Finance",
+    shortLabel: "Finance",
+    href: "/dashboard/finance",
+    icon: Landmark,
+    features: ["finance"],
+    // Only for lighting the row on Giving's pages; Finance holders already
+    // see the row through `features`.
+    sections: [{ href: "/dashboard/giving", features: ["finance"] }],
     group: "online",
   },
   {

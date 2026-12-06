@@ -106,6 +106,7 @@ try {
       "tests/database/stream-start-claim.test.ts",
       "tests/database/operations-alerts.test.ts",
       "tests/database/service-plans.test.ts",
+      "tests/database/finance-ledger.test.ts",
     ],
     {
       stdio: "inherit",

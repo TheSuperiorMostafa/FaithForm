@@ -77,6 +77,9 @@
     },
     "app/api/sermon-media/clips/[clipId]/facebook/route.ts": {
       "maxDuration": 300
+    },
+    "app/api/webhooks/finance/daily/route.ts": {
+      "maxDuration": 300
     }
   },
   "crons": [
@@ -143,6 +146,10 @@
     {
       "path": "/api/sermon-media/dispatch",
       "schedule": "* * * * *"
+    },
+    {
+      "path": "/api/webhooks/finance/daily",
+      "schedule": "0 11 * * *"
     }
   ]
 }
