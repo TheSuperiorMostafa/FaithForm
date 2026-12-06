@@ -19,6 +19,7 @@ import {
   Printer,
   RefreshCw,
   Send,
+  Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -57,6 +58,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { useAutosavedField, usePlanRealtime } from "@/components/service-plans/editor/hooks";
 import { ItemPanel } from "@/components/service-plans/editor/item-panel";
+import { SwipeToDelete } from "@/components/service-plans/editor/swipe-to-delete";
 import { LeaderChips, LeadersDialog, type PositionOption } from "@/components/service-plans/editor/leaders-dialog";
 import { PlanTeam } from "@/components/service-plans/editor/plan-team";
 import { PlanTimesDialog, type DraftPlanTime } from "@/components/service-plans/editor/plan-times-dialog";
@@ -169,6 +171,11 @@ export function PlanEditor({
   const [shareOpen, setShareOpen] = useState(false);
   const [notesOpen, setNotesOpen] = useState(() => plan.notes.some((n) => n.itemId === null));
   const [renaming, setRenaming] = useState<string | null>(null);
+  /** The row slid open to show Delete, if any. */
+  const [swipedOpenId, setSwipedOpenId] = useState<string | null>(null);
+  /** Edit list: every row shows Delete, and rows can be ticked to delete together. */
+  const [editingList, setEditingList] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   const [remoteChange, setRemoteChange] = useState(false);
   const [announcement, setAnnouncement] = useState("");
   const [drag, setDrag] = useState<Drag | null>(null);
@@ -330,6 +337,81 @@ export function PlanEditor({
         { undoneMessage: `${item.title} is back.` },
       );
     });
+
+  const deleteSelected = () => {
+    const items = planRef.current.items.filter((i) => selectedIds.has(i.id));
+    if (items.length === 0) return;
+    if (items.length === 1) {
+      setSelectedIds(new Set());
+      return deleteItem(items[0]);
+    }
+    startTransition(async () => {
+      const before = planRef.current.items;
+      const ids = new Set(items.map((i) => i.id));
+      setPlan((p) => ({ ...p, items: p.items.filter((i) => !ids.has(i.id)) }));
+      setSelectedIds(new Set());
+      if (openItemId && ids.has(openItemId)) setItemParam(null);
+      const deleted: PlanItem[] = [];
+      for (const item of items) {
+        const result = await deleteItemAction(item.id);
+        if (!result.ok) {
+          if (deleted.length === 0) setPlan((p) => ({ ...p, items: before }));
+          else await refresh();
+          toast.error(
+            deleted.length === 0
+              ? result.error
+              : `${deleted.length} of ${items.length} items were deleted. ${result.error}`,
+          );
+          break;
+        }
+        deleted.push(item);
+      }
+      if (deleted.length === 0) return;
+      undoToast(
+        `${deleted.length === 1 ? deleted[0].title : `${deleted.length} items`} deleted.`,
+        async () => {
+          let error: string | undefined;
+          // In plan order, so each one finds its old neighbour already back.
+          for (const item of deleted) {
+            const undo = await restoreItemAction(item.id);
+            if (!undo.ok) error ??= undo.error;
+          }
+          await refresh();
+          return error;
+        },
+        { undoneMessage: deleted.length === 1 ? `${deleted[0].title} is back.` : "The items are back." },
+      );
+    });
+  };
+
+  const toggleSelected = (id: string) =>
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
+  const finishEditingList = () => {
+    setEditingList(false);
+    setSelectedIds(new Set());
+  };
+
+  // Items can vanish under us (Undo, another planner): keep the ticks honest,
+  // and leave Edit list once nothing is left to edit.
+  useEffect(() => {
+    if (!editingList) return;
+    if (plan.items.length === 0) {
+      setEditingList(false);
+      setSelectedIds(new Set());
+      return;
+    }
+    setSelectedIds((prev) => {
+      const live = new Set(plan.items.map((i) => i.id));
+      const next = new Set([...prev].filter((id) => live.has(id)));
+      return next.size === prev.size ? prev : next;
+    });
+  }, [editingList, plan.items]);
 
   const duplicateItem = (item: PlanItem) =>
     startTransition(async () => {
@@ -574,10 +656,24 @@ export function PlanEditor({
       >
         <section aria-labelledby="order-title" className="min-w-0 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 id="order-title" className="font-heading text-xl font-bold">
-              Order of service
-            </h2>
-            {serviceTimes.length > 1 && selectedTime && (
+            <div className="flex flex-wrap items-center gap-3">
+              <h2 id="order-title" className="font-heading text-xl font-bold">
+                Order of service
+              </h2>
+              {plan.items.length > 0 && (
+                <Button
+                  variant={editingList ? "default" : "outline"}
+                  onClick={() => {
+                    if (editingList) return finishEditingList();
+                    setSwipedOpenId(null);
+                    setEditingList(true);
+                  }}
+                >
+                  {editingList ? "Done" : "Edit list"}
+                </Button>
+              )}
+            </div>
+            {!editingList && serviceTimes.length > 1 && selectedTime && (
               <SegmentedControl
                 label="Show start times for"
                 value={selectedTime.id}
@@ -593,7 +689,97 @@ export function PlanEditor({
               <p className="mt-3 font-semibold">Nothing in this plan yet</p>
               <p className="text-[15px] text-muted-foreground">Add items, songs and section headers below.</p>
             </div>
+          ) : editingList ? (
+            <>
+            <div
+              role="group"
+              aria-label="Selected items"
+              className="flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-card px-4 py-2"
+            >
+              <label className="flex min-h-11 cursor-pointer items-center gap-3 text-[15px] font-semibold">
+                <input
+                  type="checkbox"
+                  className="size-5 accent-primary"
+                  checked={selectedIds.size === plan.items.length}
+                  ref={(el) => {
+                    if (el) el.indeterminate = selectedIds.size > 0 && selectedIds.size < plan.items.length;
+                  }}
+                  onChange={(e) =>
+                    setSelectedIds(e.target.checked ? new Set(plan.items.map((i) => i.id)) : new Set())
+                  }
+                />
+                Select all
+              </label>
+              <span className="text-[15px] text-muted-foreground" aria-live="polite">
+                {selectedIds.size === 0 ? "Tick items to delete several at once." : `${selectedIds.size} selected`}
+              </span>
+              <Button
+                variant="destructive"
+                className="ml-auto"
+                disabled={pending || selectedIds.size === 0}
+                onClick={deleteSelected}
+              >
+                <Trash2 aria-hidden />
+                {selectedIds.size > 1 ? `Delete ${selectedIds.size} items` : "Delete"}
+              </Button>
+            </div>
+            <ul
+              aria-label="Order of service, editing"
+              className="divide-y divide-border overflow-hidden rounded-3xl border border-border bg-card shadow-sm"
+            >
+              {plan.items.map((item) => {
+                const Icon = TYPE_ICONS[item.itemType];
+                const isHeader = item.itemType === "header";
+                const selected = selectedIds.has(item.id);
+                return (
+                  <li
+                    key={item.id}
+                    className={cn(
+                      "flex min-h-14 items-center gap-2 px-2 py-1.5 sm:gap-3",
+                      isHeader && "bg-primary/[0.06] dark:bg-accent/10",
+                      selected && "bg-accent/10",
+                    )}
+                  >
+                    <label className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-lg px-2">
+                      <input
+                        type="checkbox"
+                        className="size-5 shrink-0 accent-primary"
+                        checked={selected}
+                        onChange={() => toggleSelected(item.id)}
+                      />
+                      <Icon aria-hidden className="hidden size-5 shrink-0 text-muted-foreground sm:block" />
+                      <span
+                        className={cn(
+                          "truncate text-[15px] font-semibold",
+                          isHeader && "font-heading font-bold uppercase tracking-wide",
+                        )}
+                      >
+                        {item.title}
+                      </span>
+                    </label>
+                    <Button
+                      variant="destructive"
+                      disabled={pending}
+                      onClick={() => {
+                        setSelectedIds((prev) => {
+                          const next = new Set(prev);
+                          next.delete(item.id);
+                          return next;
+                        });
+                        deleteItem(item);
+                      }}
+                      aria-label={`Delete ${item.title}`}
+                    >
+                      <Trash2 aria-hidden />
+                      Delete
+                    </Button>
+                  </li>
+                );
+              })}
+            </ul>
+            </>
           ) : (
+            <>
             <ol
               ref={listRef}
               aria-label="Order of service"
@@ -613,14 +799,26 @@ export function PlanEditor({
                       transform: dragging ? `translateY(${drag.dy}px)` : shift ? `translateY(${shift}px)` : undefined,
                     }}
                     className={cn(
-                      "relative grid min-h-14 grid-cols-[44px_64px_minmax(0,1fr)_auto] items-center gap-x-2 bg-card px-2 py-1.5 sm:grid-cols-[44px_72px_28px_minmax(0,1fr)_auto_64px_16px] sm:gap-x-3",
-                      isHeader && "bg-primary/[0.06] dark:bg-accent/10",
-                      openItemId === item.id && "ring-2 ring-inset ring-accent",
+                      "relative bg-card",
                       dragging ? "z-10 shadow-card-hover" : drag && "transition-transform duration-150 motion-reduce:transition-none",
                     )}
                   >
+                    <SwipeToDelete
+                      open={swipedOpenId === item.id}
+                      onOpenChange={(open) => setSwipedOpenId(open ? item.id : null)}
+                      onDelete={() => deleteItem(item)}
+                      label={item.title}
+                      disabled={drag !== null || renaming === item.id}
+                      className={cn(
+                        "grid min-h-14 grid-cols-[44px_64px_minmax(0,1fr)_auto] items-center gap-x-2 bg-card px-2 py-1.5 sm:grid-cols-[44px_72px_28px_minmax(0,1fr)_auto_64px_16px] sm:gap-x-3",
+                        // Opaque, so the red Delete behind the row never shows through.
+                        isHeader && "bg-[color-mix(in_oklab,var(--primary)_6%,var(--card))] dark:bg-[color-mix(in_oklab,var(--accent)_10%,var(--card))]",
+                        openItemId === item.id && "ring-2 ring-inset ring-accent",
+                      )}
+                    >
                     <button
                       type="button"
+                      data-row-handle
                       aria-label={`Move ${item.title}. Use the up and down arrow keys.`}
                       className="flex size-11 cursor-grab touch-none items-center justify-center rounded-lg text-muted-foreground hover:bg-accent/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing"
                       onPointerDown={(e) => onHandlePointerDown(e, index, item.id)}
@@ -634,7 +832,7 @@ export function PlanEditor({
                           moveItem(index, target);
                           requestAnimationFrame(() =>
                             listRef.current
-                              ?.querySelectorAll<HTMLButtonElement>("[data-row] > button:first-child")
+                              ?.querySelectorAll<HTMLButtonElement>("[data-row-handle]")
                               [Math.max(0, Math.min(plan.items.length - 1, target))]?.focus(),
                           );
                         }
@@ -672,8 +870,13 @@ export function PlanEditor({
                           type="button"
                           onClick={() => openPanel(item.id)}
                           onDoubleClick={() => setRenaming(item.id)}
+                          aria-keyshortcuts="F2 Delete"
                           onKeyDown={(e) => {
                             if (e.key === "F2") setRenaming(item.id);
+                            if (e.key === "Delete" || e.key === "Backspace") {
+                              e.preventDefault();
+                              deleteItem(item);
+                            }
                           }}
                           className={cn(
                             "flex min-h-11 w-full min-w-0 flex-col justify-center rounded-lg px-2 text-left hover:bg-accent/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
@@ -723,10 +926,15 @@ export function PlanEditor({
                         </span>
                       </>
                     )}
+                    </SwipeToDelete>
                   </li>
                 );
               })}
             </ol>
+            <p className="-mt-2 px-1 text-sm text-muted-foreground">
+              To delete, swipe an item left or choose Edit list. You can undo.
+            </p>
+            </>
           )}
 
           <div className="flex flex-wrap gap-2" role="group" aria-label="Add to the plan">
