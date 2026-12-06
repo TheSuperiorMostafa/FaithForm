@@ -35,7 +35,7 @@ const PROVIDER_GENERATORS: Record<
  * Resolve the ordered list of image providers to attempt.
  *
  * `IMAGE_PROVIDER` may pin a single provider ("gemini" | "openai"). When unset
- * (or "auto") we prefer Gemini 2.5 Flash Image for its speed and fall back to
+ * (or "auto") we prefer Gemini (Nano Banana 2.1) for its speed and fall back to
  * OpenAI so a provider outage never blocks announcement graphics.
  */
 function resolveProviderOrder(): ImageProvider[] {
@@ -64,7 +64,7 @@ export function isAiImageConfigured(): boolean {
 /**
  * Generate an event background image, trying each configured provider in order
  * and returning the first success. `modelUsed` is prefixed with the provider
- * (e.g. "gemini:gemini-2.5-flash-image") for observability.
+ * (e.g. "gemini:gemini-nano-banana-2.1") for observability.
  */
 export async function generateEventBackgroundImage(
   input: GenerateEventBackgroundInput,

@@ -4,7 +4,10 @@ import {
   type GenerateEventBackgroundInput,
 } from "@/lib/ai/image/prompt";
 
-const IMAGE_MODELS = ["gpt-image-2", "gpt-image-1"] as const;
+// GPT-Image-2.6: Flare is the fast everyday model and fits the 45s budget;
+// Sunburst is the slower, more precise one. gpt-image-1 shut down Oct 2026 and
+// gpt-image-2 shuts down Feb 2027.
+const IMAGE_MODELS = ["gpt-image-2.6-flare", "gpt-image-2.6-sunburst"] as const;
 const DEFAULT_TIMEOUT_MS = 45_000;
 
 type OpenAIImageResponse = {

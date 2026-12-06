@@ -7,8 +7,9 @@ import {
   type GenerateEventBackgroundInput,
 } from "@/lib/ai/image/prompt";
 
-// Nano Banana — Google's fast, low-latency image generation model.
-const DEFAULT_GEMINI_IMAGE_MODEL = "gemini-2.5-flash-image";
+// Nano Banana 2.1: Google's current efficient image model (GA), with better
+// typography than the original Nano Banana it replaces for one-shot flyers.
+const DEFAULT_GEMINI_IMAGE_MODEL = "gemini-nano-banana-2.1";
 const DEFAULT_TIMEOUT_MS = 45_000;
 
 export function isGeminiImageConfigured(): boolean {
@@ -143,11 +144,12 @@ export type GeminiChatImageResult = {
  * and system instruction are built by lib/ai/image/chat-prompt.ts.
  */
 /**
- * The studio's first-choice model: Nano Banana Pro, which sets type and follows
- * layout instructions far better than the fast model. GEMINI_IMAGE_CHAT_MODEL
+ * The studio's first-choice model: Nano Banana Pro (stable), which sets type and
+ * follows layout instructions far better than the fast model. It replaces
+ * gemini-3-pro-image-preview, shut down June 2026. GEMINI_IMAGE_CHAT_MODEL
  * overrides it; if the key can't use it, the studio falls back to the fast one.
  */
-const DEFAULT_GEMINI_IMAGE_CHAT_MODEL = "gemini-3-pro-image-preview";
+const DEFAULT_GEMINI_IMAGE_CHAT_MODEL = "gemini-3-pro-image";
 
 /** Room for the Pro model, inside the route's 120s limit. */
 const DEFAULT_CHAT_TIMEOUT_MS = 100_000;

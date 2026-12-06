@@ -92,7 +92,7 @@
     "test:sermon-media-database": "node scripts/run-sermon-media-database-tests.mjs"
   },
   "dependencies": {
-    "@ai-sdk/anthropic": "^3.0.79",
+    "@ai-sdk/anthropic": "^3.0.146",
     "@ai-sdk/openai": "^3.0.65",
     "@base-ui/react": "^1.5.0",
     "@fontsource/montserrat": "5.2.8",

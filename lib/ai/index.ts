@@ -16,7 +16,7 @@ export type AIMessage = { role: "user" | "assistant" | "system"; content: string
 
 export async function resolveModelForChurch(
   churchId: string,
-  opts?: { fast?: boolean },
+  opts?: { fast?: boolean; preferredModel?: string },
 ) {
   const settings = await getChurchAISettings(churchId);
   const provider = (settings?.ai_provider ?? "anthropic") as AIProvider;
@@ -49,10 +49,13 @@ export async function aiGenerateObject<T extends z.ZodType>(opts: {
   maxOutputTokens?: number;
   /** Prefer the fast model when the church has no explicit model override. */
   fast?: boolean;
+  /** This feature's own Anthropic model when the church has no override. */
+  preferredModel?: string;
   abortSignal?: AbortSignal;
 }) {
   const { model, label } = await resolveModelForChurch(opts.churchId, {
     fast: opts.fast,
+    preferredModel: opts.preferredModel,
   });
   const result = await generateObject({
     model,

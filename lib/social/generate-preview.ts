@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { aiGenerateObject } from "@/lib/ai";
 import { eventSocialSystemPrompt } from "@/lib/ai/prompts";
+import { EVENT_CAPTION_MODEL } from "@/lib/ai/providers";
 import { eventSocialPreviewSchema } from "@/lib/ai/schemas";
 import {
   formatDateTimeRange,
@@ -165,6 +166,7 @@ export async function generateSocialPreview(
       "Write a Facebook caption and graphic headline for this church event. Return structured JSON only.",
     schema: eventSocialPreviewSchema,
     maxOutputTokens: 1500,
+    preferredModel: EVENT_CAPTION_MODEL,
   });
 
   const facebookCaption = ensureCaptionDetails(object.facebookCaption, {

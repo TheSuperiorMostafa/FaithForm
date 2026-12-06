@@ -12,6 +12,19 @@ const DEFAULT_OPENAI_MODEL = "gpt-4o";
  */
 const FAST_ANTHROPIC_MODEL = "claude-haiku-4-5-20251001";
 
+/**
+ * Event captions and the picture brief (lib/social/generate-preview.ts): Claude
+ * Opus 5.5, the current default Claude model. Used when the church has not
+ * chosen its own model, ahead of ANTHROPIC_MODEL.
+ */
+export const EVENT_CAPTION_MODEL = "claude-opus-5-5";
+
+type ModelOpts = {
+  fast?: boolean;
+  /** This feature's own Anthropic default, used when the church chose no model. */
+  preferredModel?: string;
+};
+
 /** Retired model id — remap so saved church overrides keep working. */
 const DEPRECATED_ANTHROPIC_MODELS: Record<string, string> = {
   "claude-sonnet-4-20250514": DEFAULT_ANTHROPIC_MODEL,
@@ -25,12 +38,15 @@ export function resolveAnthropicModelId(modelId?: string | null): string {
 export function getModel(
   provider: AIProvider,
   modelOverride?: string | null,
-  opts?: { fast?: boolean },
+  opts?: ModelOpts,
 ) {
   if (provider === "openai") {
     return openai(
       modelOverride ?? process.env.OPENAI_MODEL ?? DEFAULT_OPENAI_MODEL,
     );
+  }
+  if (opts?.preferredModel && !modelOverride?.trim()) {
+    return anthropic(opts.preferredModel);
   }
   if (opts?.fast && !modelOverride?.trim()) {
     return anthropic(FAST_ANTHROPIC_MODEL);
@@ -44,10 +60,13 @@ export function getModel(
 export function modelLabel(
   provider: AIProvider,
   modelOverride?: string | null,
-  opts?: { fast?: boolean },
+  opts?: ModelOpts,
 ) {
   if (provider === "openai") {
     return modelOverride ?? process.env.OPENAI_MODEL ?? DEFAULT_OPENAI_MODEL;
+  }
+  if (opts?.preferredModel && !modelOverride?.trim()) {
+    return opts.preferredModel;
   }
   if (opts?.fast && !modelOverride?.trim()) {
     return FAST_ANTHROPIC_MODEL;
