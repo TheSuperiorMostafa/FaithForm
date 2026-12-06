@@ -84,15 +84,17 @@ test("service dates reach the canonical website and app projections without chan
       assert.equal(await version(), before + 2);
     });
 
-    await t.test("website limits and series order use the chosen day while archive pagination retains its publication cursor", async () => {
+    await t.test("website limits, series order and the app archive all use the chosen day", async () => {
       await update("service_date='2026-01-04'");
       await db.query("update public.stream_recordings set service_date='2026-10-11' where id=$1", [second]);
       assert.equal((await db.query("select id from public.web_recordings($1,null,1)", [slug])).rows[0].id, second);
       assert.deepEqual((await db.query("select id from public.mobile_media_series_items($1,'joined','qa-series')", [slug])).rows.map(row => row.id), [recording, second]);
+      // Newest service first (0190): October's service leads although it was
+      // published before the January one.
       const first = (await db.query("select * from public.mobile_media_archive($1,'joined',null,null,null,1)", [slug])).rows[0];
-      assert.equal(first.id, recording);
+      assert.equal(first.id, second);
       const next = await db.query("select * from public.mobile_media_archive($1,'joined',null,$2,$3,1)", [slug, first.cursor_published, first.cursor_id]);
-      assert.equal(next.rows[0].id, second);
+      assert.equal(next.rows[0].id, recording);
     });
 
     await t.test("date edits cannot make drafts, unverified, deleted or other churches' recordings visible", async () => {
