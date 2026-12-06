@@ -6,18 +6,19 @@ import Link from "next/link";
 import { ArrowUpRight, Menu, X } from "lucide-react";
 import { contactHref, marketingConfig } from "./config";
 
-export function MarketingNav() {
+/** `onDark` swaps to light text and gold buttons for pages that open on navy. */
+export function MarketingNav({ onDark = false }: { onDark?: boolean } = {}) {
   const [open, setOpen] = useState(false);
 
   return (
-    <header className="marketing-nav-wrap">
+    <header className={`marketing-nav-wrap${onDark ? " is-on-dark" : ""}`}>
       <nav className="marketing-nav" aria-label="Main navigation">
         <Link className="marketing-logo" href="/" aria-label="FaithForm home" onClick={() => setOpen(false)}>
           <Image src="/faithform-logo.png" width={34} height={34} alt="" priority />
           <span>faithform</span>
         </Link>
         <div className="marketing-nav-links">
-          <a href="#how-it-works">The Dashboard</a>
+          <Link href="/#how-it-works">The Dashboard</Link>
           <Link href="/mission">Our Mission</Link>
         </div>
         <div className="marketing-nav-actions">
@@ -29,7 +30,7 @@ export function MarketingNav() {
         </button>
       </nav>
       <div id="marketing-mobile-menu" className={`marketing-mobile-menu ${open ? "is-open" : ""}`} inert={!open}>
-        <a href="#how-it-works" onClick={() => setOpen(false)}>The Dashboard</a>
+        <Link href="/#how-it-works" onClick={() => setOpen(false)}>The Dashboard</Link>
         <Link href="/mission" onClick={() => setOpen(false)}>Our Mission</Link>
         <Link href={marketingConfig.signIn} onClick={() => setOpen(false)}>Client Access</Link>
         <a className="marketing-mobile-cta" href={contactHref} onClick={() => setOpen(false)}>Click to Save Time <ArrowUpRight size={18} aria-hidden="true" /></a>

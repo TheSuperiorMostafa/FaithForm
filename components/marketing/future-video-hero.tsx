@@ -136,9 +136,9 @@ export function HeroVideoPreview({ src, mobileSrc, poster, captions }: HeroVideo
           {muted ? <VolumeX size={16} aria-hidden="true" /> : <Volume2 size={16} aria-hidden="true" />}{muted ? "Sound on" : "Mute"}
         </button>}
         {!ended && !mediaError && muted && <button className="marketing-hero-video-restart" type="button" onClick={replayWithSound}>
-          <RotateCcw size={16} aria-hidden="true" />Restart with sound
+          <RotateCcw size={26} aria-hidden="true" />Restart with sound
         </button>}
-        {blocked && !ended && !mediaError && <button className="marketing-hero-video-play" type="button" onClick={startPlayback}><Play size={20} aria-hidden="true" />Play the video</button>}
+        {blocked && !muted && !ended && !mediaError && <button className="marketing-hero-video-play" type="button" onClick={startPlayback}><Play size={20} aria-hidden="true" />Play the video</button>}
         {(ended || mediaError) && <div className="marketing-hero-video-end" aria-live="polite">
           {mediaError && <p>The video couldn’t load.</p>}
           <button className="marketing-hero-media-button is-primary" type="button" onClick={openDemo}>Try the demo <ArrowRight size={16} aria-hidden="true" /></button>
