@@ -1,3 +1,4 @@
+import { sortServiceTimes } from "@/lib/faithform/service-time-order";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   defaultOfficeHours,
@@ -315,7 +316,11 @@ export async function getChurchProfile(
   if (churchResult.error) throw new Error(`church profile: ${churchResult.error.message}`);
   if (!churchResult.data) return null;
 
-  const serviceTimes = serviceResult.map(mapServiceTime);
+  // Always Sunday to Saturday, earliest first, as the apps list them.
+  const serviceTimes = sortServiceTimes(serviceResult.map(mapServiceTime), (row) => ({
+    dayOfWeek: row.day_of_week,
+    startTime: row.start_time,
+  }));
   const staff = staffResult.map(mapStaff);
   const recurringEvents = recurringEventsResult.map(mapRecurringEvent);
 

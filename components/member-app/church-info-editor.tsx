@@ -36,6 +36,7 @@ import {
   normalizeWebUrl,
   type SocialPlatformKey,
 } from "@/lib/faithform/church-links";
+import { sortServiceTimes } from "@/lib/faithform/service-time-order";
 import type { ChurchAppInfo, ChurchAppInfoContext } from "@/lib/queries/church-app-info";
 import { cn } from "@/lib/utils";
 import { TimePicker } from "@/components/ui/date-picker";
@@ -66,6 +67,12 @@ const SHARED_NOTE = "Also shown in Settings → Church info.";
 let idCounter = 0;
 const newId = () => `new-${Date.now().toString(36)}-${(idCounter += 1)}`;
 
+/** Services always read Sunday to Saturday, earliest first, as in the app. */
+const inDateOrder = (info: ChurchAppInfo): ChurchAppInfo => ({
+  ...info,
+  serviceTimes: sortServiceTimes(info.serviceTimes),
+});
+
 /**
  * The church's page in the member app, edited in one place with a live phone
  * beside it.
@@ -87,8 +94,10 @@ export function ChurchInfoEditor({
   page: ChurchEditorPage;
   onPageChange: (page: ChurchEditorPage) => void;
 }) {
-  const [saved, setSaved] = useState(initial);
-  const [form, setForm] = useState(initial);
+  const [saved, setSaved] = useState(() => inDateOrder(initial));
+  const [form, setForm] = useState(() => inDateOrder(initial));
+  // A new service lands in its date slot, so its name box gets focus there.
+  const [focusServiceId, setFocusServiceId] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const [fieldError, setFieldError] = useState<{ field?: string; message: string } | null>(null);
   const formRef = useRef<HTMLFormElement | null>(null);
@@ -106,8 +115,8 @@ export function ChurchInfoEditor({
     startTransition(async () => {
       const result = await saveChurchAppInfo(form);
       if (result.ok) {
-        setSaved(result.info);
-        setForm(result.info);
+        setSaved(inDateOrder(result.info));
+        setForm(inDateOrder(result.info));
         setFieldError(null);
         toast.success("Your church page is updated in the app.");
       } else {
@@ -146,6 +155,14 @@ export function ChurchInfoEditor({
     window.addEventListener("beforeunload", onBeforeUnload);
     return () => window.removeEventListener("beforeunload", onBeforeUnload);
   }, [dirty]);
+
+  useEffect(() => {
+    if (!focusServiceId) return;
+    formRef.current
+      ?.querySelector<HTMLInputElement>(`[data-service-id="${CSS.escape(focusServiceId)}"]`)
+      ?.focus();
+    setFocusServiceId(null);
+  }, [focusServiceId]);
 
   async function removeService(index: number) {
     const row = form.serviceTimes[index];
@@ -299,6 +316,7 @@ export function ChurchInfoEditor({
                 <Input
                   aria-label="Service name"
                   data-field={`serviceTimes.${index}.label`}
+                  data-service-id={row.clientId}
                   value={row.label}
                   maxLength={120}
                   disabled={disabled}
@@ -318,8 +336,10 @@ export function ChurchInfoEditor({
                   onChange={(event) =>
                     set(
                       "serviceTimes",
-                      form.serviceTimes.map((r, i) =>
-                        i === index ? { ...r, dayOfWeek: Number(event.target.value) } : r,
+                      sortServiceTimes(
+                        form.serviceTimes.map((r, i) =>
+                          i === index ? { ...r, dayOfWeek: Number(event.target.value) } : r,
+                        ),
                       ),
                     )
                   }
@@ -338,8 +358,10 @@ export function ChurchInfoEditor({
                     onChange={(value) =>
                       set(
                         "serviceTimes",
-                        form.serviceTimes.map((r, i) =>
-                          i === index ? { ...r, startTime: value } : r,
+                        sortServiceTimes(
+                          form.serviceTimes.map((r, i) =>
+                            i === index ? { ...r, startTime: value } : r,
+                          ),
                         ),
                       )
                     }
@@ -361,12 +383,17 @@ export function ChurchInfoEditor({
                 type="button"
                 variant="outline"
                 disabled={disabled || form.serviceTimes.length >= 20}
-                onClick={() =>
-                  set("serviceTimes", [
-                    ...form.serviceTimes,
-                    { clientId: newId(), label: "", dayOfWeek: 0, startTime: "10:00" },
-                  ])
-                }
+                onClick={() => {
+                  const clientId = newId();
+                  set(
+                    "serviceTimes",
+                    sortServiceTimes([
+                      ...form.serviceTimes,
+                      { clientId, label: "", dayOfWeek: 0, startTime: "10:00" },
+                    ]),
+                  );
+                  setFocusServiceId(clientId);
+                }}
               >
                 <Plus aria-hidden /> Add a service
               </Button>

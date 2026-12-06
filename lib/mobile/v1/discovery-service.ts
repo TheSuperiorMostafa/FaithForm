@@ -1,3 +1,4 @@
+import { sortServiceTimes } from "@/lib/faithform/service-time-order";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { VisitorError } from "@/lib/faithform/errors";
 import { getVisitorAccount, ensureVisitorAccount } from "@/lib/faithform/account";
@@ -186,22 +187,7 @@ export async function resolvePublishedContentRelationshipState(
   );
 }
 
-/**
- * Service times in date order: Sunday to Saturday, earliest first. Times are
- * the church's wall-clock "HH:MM[:SS]" values, compared numerically so "9:00"
- * never sorts after "10:00". Unreadable times go last within their day.
- */
-export function sortServiceTimes<T extends { dayOfWeek: number; startTime: string }>(services: T[]): T[] {
-  const minutes = (value: string) => {
-    const match = /^(\d{1,2}):(\d{2})/.exec(value.trim());
-    return match ? Number(match[1]) * 60 + Number(match[2]) : Number.POSITIVE_INFINITY;
-  };
-  return [...services].sort((a, b) => {
-    if (a.dayOfWeek !== b.dayOfWeek) return a.dayOfWeek - b.dayOfWeek;
-    const diff = minutes(a.startTime) - minutes(b.startTime);
-    return Number.isNaN(diff) ? 0 : diff;
-  });
-}
+export { sortServiceTimes };
 
 /**
  * A church's page in the app.

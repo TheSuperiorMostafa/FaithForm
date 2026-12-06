@@ -61,3 +61,13 @@ test("service times run Sunday to Saturday, earliest first, comparing times nume
     ["0 08:00:00", "0 9:00", "0 10:30:00", "3 19:00:00"],
   );
 });
+
+test("the dashboard sorts stored service rows the same way the apps do", () => {
+  const rows = [
+    { day_of_week: 3, start_time: "19:00", label: "Wednesday" },
+    { day_of_week: 0, start_time: "11:00", label: "Late" },
+    { day_of_week: 0, start_time: "9:00", label: "Early" },
+  ];
+  const sorted = sortServiceTimes(rows, (row) => ({ dayOfWeek: row.day_of_week, startTime: row.start_time }));
+  assert.deepEqual(sorted.map((row) => row.label), ["Early", "Late", "Wednesday"]);
+});

@@ -27,6 +27,7 @@ import {
   type SocialPlatformKey,
 } from "@/lib/faithform/church-links";
 import { formatServiceTime, nextService } from "@/lib/faithform/next-service";
+import { sortServiceTimes } from "@/lib/faithform/service-time-order";
 import type { ChurchAppInfo, ChurchAppInfoContext } from "@/lib/queries/church-app-info";
 import { cn } from "@/lib/utils";
 
@@ -81,9 +82,9 @@ export function ChurchAppPreview({
 
   const services = useMemo(
     () =>
-      info.serviceTimes
-        .filter((row) => row.label.trim() && /^\d{2}:\d{2}/.test(row.startTime))
-        .sort((a, b) => a.dayOfWeek - b.dayOfWeek || a.startTime.localeCompare(b.startTime)),
+      sortServiceTimes(
+        info.serviceTimes.filter((row) => row.label.trim() && /^\d{2}:\d{2}/.test(row.startTime)),
+      ),
     [info.serviceTimes],
   );
   const next = useMemo(() => nextService(services, context.timezone), [services, context.timezone]);
