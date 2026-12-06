@@ -5,6 +5,7 @@ import {
   buildBackgroundPrompt,
   buildFullFlyerPrompt,
   NO_PEOPLE_RULE,
+  PEOPLE_WORDS,
   resolveScene,
   TAG_SCENE_HINTS,
 } from "@/lib/ai/image/prompt";
@@ -33,9 +34,16 @@ test("every tag has a fallback scene", () => {
   }
 });
 
-test("the one-shot prompts do not carry the image chat's no-people rule", () => {
-  assert.ok(!buildFullFlyerPrompt({ ...base, mode: "flyer" }).includes(NO_PEOPLE_RULE));
-  assert.ok(!buildBackgroundPrompt(base).includes(NO_PEOPLE_RULE));
+test("the photographic prompts carry the no-people rule", () => {
+  assert.ok(buildFullFlyerPrompt({ ...base, mode: "flyer" }).includes(NO_PEOPLE_RULE));
+  assert.ok(buildBackgroundPrompt(base).includes(NO_PEOPLE_RULE));
+  assert.doesNotMatch(buildBackgroundPrompt(base), /silhouettes, architecture|prefer symbolic objects, hands/);
+});
+
+test("no fallback scene asks for people", () => {
+  for (const [tag, hint] of Object.entries(TAG_SCENE_HINTS)) {
+    assert.doesNotMatch(hint, PEOPLE_WORDS, `${tag} scene shows no people`);
+  }
 });
 
 test("a writer's scene is used and given the cinematic treatment", () => {
@@ -87,6 +95,8 @@ test("the copywriter is asked for a photograph of this event", () => {
   });
   assert.match(system, /describing the photograph that should illustrate THIS event/);
   assert.match(system, /imageSubject is what actually gets photographed/);
+  assert.match(system, /Never people/);
+  assert.doesNotMatch(system, /what people are doing|teenagers together|Prefer hands, silhouettes/);
 });
 
 test("the caption brief asks for the real details, a call to action and hashtags", () => {

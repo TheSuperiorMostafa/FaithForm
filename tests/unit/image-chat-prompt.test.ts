@@ -185,13 +185,14 @@ test("event brief is the photographic flyer brief: title and church name, no dat
   assert.match(brief, /exactly once/);
   // None of the designer brief that lowered the picture quality.
   assert.doesNotMatch(brief, /no flat panel|3D render/i);
-  assert.ok(!brief.includes(NO_PEOPLE_RULE));
+  // No people, like every picture FaithForm makes.
+  assert.ok(brief.includes(NO_PEOPLE_RULE));
 });
 
 test("the first event picture uses the flyer system brief; every other turn the studio's", () => {
   const event = parsed({ mode: "event", event: { title: "Fall Potluck" } });
   assert.equal(imageChatSystemInstruction(event), IMAGE_CHAT_EVENT_SYSTEM_INSTRUCTION);
-  assert.ok(!IMAGE_CHAT_EVENT_SYSTEM_INSTRUCTION.includes(NO_PEOPLE_RULE));
+  assert.ok(IMAGE_CHAT_EVENT_SYSTEM_INSTRUCTION.includes(NO_PEOPLE_RULE));
   assert.doesNotMatch(IMAGE_CHAT_EVENT_SYSTEM_INSTRUCTION, /designer|3D render/i);
   assert.match(IMAGE_CHAT_EVENT_SYSTEM_INSTRUCTION, /never invent a logo/i);
   assert.equal(imageChatSystemInstruction(parsed({ instruction: "make it darker", previousImage: IMAGE })), IMAGE_CHAT_SYSTEM_INSTRUCTION);

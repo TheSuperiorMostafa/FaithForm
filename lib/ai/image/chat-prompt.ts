@@ -113,13 +113,15 @@ export const IMAGE_CHAT_SYSTEM_INSTRUCTION = [
  * The standing brief for the first picture made from the event ("Create image
  * for me"). That picture is briefed with the photographic flyer prompt the
  * one-step picture used before the studio (lib/ai/image/prompt.ts,
- * buildFullFlyerPrompt), so it gets none of the designer, 3D-render or
- * no-people rules above: those briefed it into flat, lower-quality pictures.
+ * buildFullFlyerPrompt), so it gets none of the designer or 3D-render rules
+ * above: those briefed it into flat, lower-quality pictures. The no-people rule
+ * stays: no picture FaithForm makes shows people.
  * Later turns in the chat use IMAGE_CHAT_SYSTEM_INSTRUCTION.
  */
 export const IMAGE_CHAT_EVENT_SYSTEM_INSTRUCTION = [
   "You make finished, ready-to-post church event flyers: one cinematic photograph with professionally designed type over it.",
   "Follow the brief exactly. Every word you set is copied character for character from the brief, and no other words appear.",
+  NO_PEOPLE_RULE,
   "LOGO: never invent a logo. When the church's logo is attached, use that exact mark once, small and unaltered.",
   "Always respond with one finished image, plus one short sentence saying what you made.",
 ].join("\n");

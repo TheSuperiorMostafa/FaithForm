@@ -1,16 +1,16 @@
 import type { SocialBackgroundTag } from "@/lib/social/constants";
 
 /**
- * The image chat's house rule (lib/ai/image/chat-prompt.ts): nobody appears in
- * a picture the studio makes. The one-shot flyer and background prompts below
- * do not use it; they keep the photographic scenes they had before September.
+ * Nobody appears in a picture FaithForm makes: AI-generated people look fake
+ * and stand in for a real congregation. Used by the photographic flyer and
+ * background prompts below and by the image chat (lib/ai/image/chat-prompt.ts).
  */
 export const NO_PEOPLE_RULE =
   "PEOPLE: none. Do not depict any people, faces, portraits, figures, silhouettes, crowds, hands, or body parts anywhere in the image, whether photographed, painted, or drawn. Show the place and the things in it, never a congregation.";
 
 /**
- * Words that mean a scene is about people. Used by the image chat to set aside
- * a description that would break its no-people rule.
+ * Words that mean a scene is about people. Used by the image chat to remind the
+ * model of the no-people rule, and by the tests to keep the fallback scenes clean.
  */
 export const PEOPLE_WORDS =
   /\b(people|person|persons|someone|everyone|anyone|men|women|man|woman|guys|girls|boys|kids?|children|child|teens?|teenagers?|youth group|students?|families|family|friends?|crowd|congregation|volunteers?|worshippers?|hands?|faces?|silhouettes?|figures?|portraits?|couple|parents?|mother|father|mom|dad|grandparents?|baby|babies|toddlers?|pastor|preacher|speaker|team|group of)\b/i;
@@ -28,27 +28,27 @@ export const PEOPLE_WORDS =
  */
 export const TAG_SCENE_HINTS: Record<SocialBackgroundTag, string> = {
   youth:
-    "cinematic youth worship night, silhouettes of teens with hands raised under warm amber stage haze and golden bokeh string lights, shallow depth of field, energetic and hopeful",
+    "cinematic youth worship night, an empty stage with guitars and a drum kit under warm amber haze and golden bokeh string lights, shallow depth of field, energetic and hopeful",
   worship:
     "dramatic sanctuary interior at golden hour, god-rays through tall stained-glass windows, empty wooden pews with soft atmospheric haze, reverent and awe-inspiring",
   outreach:
     "warm neighborhood outreach scene at sunset, open welcoming street with soft sun flare and long shadows, community and hope, cinematic street photography",
   community:
-    "long table set outdoors under string lights at dusk, mismatched chairs and shared plates, softly blurred people mid-conversation, shallow depth of field, genuine connection",
+    "long table set outdoors under string lights at dusk, mismatched chairs pulled out and shared plates half-passed, shallow depth of field, warm and welcoming",
   prayer:
-    "intimate close-up of weathered hands clasped in prayer over an open Bible on a rustic wooden table, warm rim light and deep chiaroscuro shadows, cross softly blurred in background",
+    "intimate close-up of an open Bible and a lit candle on a rustic wooden table, warm rim light and deep chiaroscuro shadows, cross softly blurred in background",
   "bible-study":
     "open Bible with annotated margins and a reading lamp on a weathered wooden table, notebook and pen alongside, warm lamplight, shallow depth of field, quiet and studious",
   fellowship:
-    "church fellowship hall in warm afternoon light, folding tables and shared food softly out of focus, people gathered mid-laughter in silhouette, documentary lifestyle photography",
+    "church fellowship hall in warm afternoon light, folding tables set with shared dishes and pitchers softly out of focus, documentary lifestyle photography",
   "seasonal-christmas":
     "elegant Christmas warmth, evergreen branches and softly glowing candlelight with creamy bokeh on dark wood, cozy and sacred",
   "seasonal-easter":
-    "hopeful Easter sunrise over rolling hills with an empty cross in soft silhouette, spring light breaking through clouds, cinematic landscape photography",
+    "hopeful Easter sunrise over rolling hills with an empty cross outlined against the sky, spring light breaking through clouds, cinematic landscape photography",
   family:
-    "warm multigenerational family moment in soft natural light, tender and inclusive, gentle bokeh background, lifestyle photography",
+    "a sunlit backyard picnic blanket with a basket, a well-loved picture book and wildflowers in soft natural light, tender and inviting, gentle bokeh background, lifestyle photography",
   missions:
-    "hands loading supply boxes into a van in warm afternoon light, compassion and purpose, documentary-style cinematic photography",
+    "packed supply boxes stacked beside an open van in warm afternoon light, a folded world map on top, compassion and purpose, documentary-style cinematic photography",
   default:
     "cinematic church event cover photo, warm golden-hour light streaming through large windows across an open interior, shallow depth of field, moody chiaroscuro, spiritual and inviting",
 };
@@ -118,7 +118,7 @@ export function buildImagePrompt(input: GenerateEventBackgroundInput): string {
  * connecting words the title really has (offered in the abstract, the model
  * wrote "with the" into "Ladies Bible Study"), the event's season sets the
  * light, and every word stays inside the central 80% because the image is
- * trimmed to 1200x630.
+ * trimmed to 1200x630. Nobody appears in it (NO_PEOPLE_RULE).
  */
 export function buildFullFlyerPrompt(input: GenerateEventBackgroundInput): string {
   const scene = resolveScene(input);
@@ -148,6 +148,8 @@ export function buildFullFlyerPrompt(input: GenerateEventBackgroundInput): strin
     "LAYOUT: Title and text on the left or lower portion over a darker, legible area of the photo; keep the main photographic subject on the opposite side. Add subtle dark gradient scrims behind text so every word is crisp and highly legible. Include a thin gold divider or small cross accent as a tasteful detail. Keep every word inside the central 80% of the frame so nothing is lost when the edges are cropped.",
     `TYPOGRAPHY: Use tasteful, real, correctly-spelled typography with excellent kerning. Mix one bold condensed/poster display font for the main title with ${connector ? "one elegant script for the connecting words" : "one clean secondary font for the details"}. Text must be sharp, clean, and perfectly readable — NOT warped, garbled, duplicated, mirrored, or nonsensical. If you cannot set a word perfectly, set it larger and simpler rather than inventing letters.`,
     "STYLE: Photorealistic background, polished graphic-design overlay. Looks like a real designer made it in Photoshop. No watermarks, no stock-photo logos, no extra signage or readable text in the scene itself, no UI chrome, no borders around the whole image, no page curl.",
+    NO_PEOPLE_RULE,
+    "If the scene above mentions people, photograph the setting and the objects that suggest them instead (a table laid for the meal, an empty room set up for the event, instruments on a stage).",
     "SUBJECT DISCIPLINE: Photograph the scene described above and nothing else. Do not add coffee cups, mugs, lattes or cafe tables unless that scene explicitly names them — they are not a default for church events.",
     "Output one cohesive finished flyer image.",
   ]
@@ -178,7 +180,8 @@ export function buildBackgroundPrompt(
     "Do NOT place bright busy detail in the lower-left corner.",
     "Absolutely NO text, letters, words, numbers, dates, times, captions, logos, watermarks, signatures, UI elements, borders, frames, collages, maps, or infographics anywhere in the image.",
     "Photograph the scene described above and nothing else. Do NOT add coffee cups, mugs, lattes or cafe tables unless that scene explicitly names them — they are not a default for church events.",
-    "Avoid identifiable staring faces; prefer symbolic objects, hands, silhouettes, architecture, or environments.",
+    NO_PEOPLE_RULE,
+    "If the scene above mentions people, photograph the setting and the objects that suggest them instead: symbolic objects, architecture, or environments.",
     "Must look like a real professional photograph, not illustrated, cartoon, or 3D-rendered.",
   ]
     .filter(Boolean)

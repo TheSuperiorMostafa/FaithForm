@@ -163,11 +163,11 @@ Rules:
   * Good examples: "Coffee with the Pastor", "Men's Prayer Breakfast", "Sunday Night Prayer Service", "Youth Worship Night".
   * Bad examples: "Coffee Pastor", "Prayer Event", "Church Meeting", "Community Gathering" (too vague).
   * Max 48 characters. Prefer 3-6 words when the event name supports it.
-- imageSubject: One sentence describing the photograph that should illustrate THIS event, and no other. Name concrete, visible things — the setting, the objects, the time of day, what people are doing.
-  * Read the event title literally and photograph what it says. "Men's Prayer Breakfast" is a breakfast table; "Summer Nights" is a warm evening outdoors; "Missions Team Day" is people packing and loading; "Youth Hangout" is teenagers together; "Communion Sunday" is bread and cup.
+- imageSubject: One sentence describing the photograph that should illustrate THIS event, and no other. Name concrete, visible things — the setting, the objects, the light, the time of day.
+  * Read the event title literally and photograph what it says. "Men's Prayer Breakfast" is a breakfast table; "Summer Nights" is a warm evening outdoors; "Missions Team Day" is packed supply boxes beside a van; "Youth Hangout" is a games room with couches and string lights; "Communion Sunday" is bread and cup.
   * Do NOT describe coffee cups, mugs, lattes, or cafe tables unless the event is genuinely about coffee — this is the single most common failure, and it makes every flyer look identical.
   * Do NOT describe any text, lettering, signage, or logos; the layout adds those separately.
-  * Avoid recognisable faces. Prefer hands, silhouettes, objects, tables, architecture, landscape, and light.
+  * Never people. No faces, figures, silhouettes, hands, crowds, or anyone doing anything; describe the place and the things in it, not who is there.
 - backgroundTag: Pick exactly one tag that best matches the event mood from: youth, worship, outreach, community, prayer, bible-study, fellowship, seasonal-christmas, seasonal-easter, family, missions, default. This is only a coarse fallback — imageSubject is what actually gets photographed.
 - templateKey: Pick one layout style from: general, youth, outreach, worship-night. Use "general" unless the event clearly fits a themed category.
 
