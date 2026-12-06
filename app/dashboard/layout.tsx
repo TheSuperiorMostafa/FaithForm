@@ -5,8 +5,10 @@ import { DashboardShell } from "@/components/dashboard/dashboard-shell";
 import { ImpersonationBanner } from "@/components/dashboard/impersonation-banner";
 import { WhatsNewGate } from "@/components/dashboard/whats-new-gate";
 import { ChurchSetupLauncherGate } from "@/components/onboarding/church-setup-launcher-gate";
+import { CloudImagePicker } from "@/components/uploads/cloud-image-picker";
 import { getChurchAuth } from "@/lib/auth/church";
 import { getFeatureAccess } from "@/lib/features/access";
+import { cloudPickConfigFromEnv } from "@/lib/uploads/cloud-pick";
 
 export const dynamic = "force-dynamic";
 
@@ -53,6 +55,8 @@ export default async function DashboardLayout({
       <Suspense fallback={null}>
         <ChurchSetupLauncherGate />
       </Suspense>
+      {/* "Add a picture": Your computer, Google Drive or Dropbox for every image upload. */}
+      <CloudImagePicker config={cloudPickConfigFromEnv()} />
       <Toaster richColors position="top-center" />
     </>
   );

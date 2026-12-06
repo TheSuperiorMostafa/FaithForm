@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
+import { CloudImagePicker } from "@/components/uploads/cloud-image-picker";
+import { cloudPickConfigFromEnv } from "@/lib/uploads/cloud-pick";
 
 export default function OnboardingLayout({
   children,
@@ -28,6 +30,7 @@ export default function OnboardingLayout({
       <main className="flex flex-1 flex-col items-center px-4 py-8 md:py-12">
         {children}
       </main>
+      <CloudImagePicker config={cloudPickConfigFromEnv()} />
     </div>
   );
 }
