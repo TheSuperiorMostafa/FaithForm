@@ -93,7 +93,7 @@
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^3.0.146",
-    "@ai-sdk/openai": "^3.0.65",
+    "@ai-sdk/openai": "^3.0.147",
     "@base-ui/react": "^1.5.0",
     "@fontsource/montserrat": "5.2.8",
     "@google/genai": "^2.10.0",
@@ -102,7 +102,7 @@
     "@stripe/stripe-js": "^9.7.0",
     "@supabase/ssr": "^0.10.3",
     "@supabase/supabase-js": "^2.106.1",
-    "ai": "^6.0.191",
+    "ai": "^6.0.343",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "googleapis": "^172.0.0",
@@ -146,7 +146,7 @@
   },
   "pnpm": {
     "overrides": {
-      "@ai-sdk/provider-utils": "4.0.33",
+      "@ai-sdk/provider-utils": "4.0.69",
       "nanoid": "3.3.18",
       "postcss": "8.5.26",
       "qs": "6.16.0",
