@@ -516,7 +516,7 @@ export async function createWeeklyAnnouncementGmailDraft(
     try {
       documentUrl = await createEmailGoogleDoc(churchId, rendered.subject, documentAttachment, supabase);
     } catch {
-      documentWarning = "The full message is attached as a Word document. To also create a Google Doc, reconnect Google in Settings. If it still fails, ask FaithForm support to check the Google Drive connection.";
+      documentWarning = "No Google Doc copy this time. The Word copy is attached. Reconnect Google in Settings to get the Google Doc.";
     }
   }
 

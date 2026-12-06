@@ -60,30 +60,28 @@ export function WeeklyEmailCard({
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [showDetails, setShowDetails] = useState(false);
-  const [message, setMessage] = useState<{ tone: "done" | "problem"; text: string } | null>(null);
+  // Only problems stay on the card; success is the toast plus the "made" badge.
+  const [problem, setProblem] = useState<string | null>(null);
+  const [docNote, setDocNote] = useState(false);
   const mailbox = draftLink?.provider === "icloud" ? "iCloud Mail" : "Gmail";
 
   const createDraft = (force: boolean) => {
-    setMessage(null);
+    setProblem(null);
+    setDocNote(false);
     startTransition(async () => {
       try {
         const result = await createWeeklyAnnouncementDraftAction({ force });
         if (result.error) {
-          setMessage({ tone: "problem", text: result.error });
+          setProblem(result.error);
           return;
         }
-        const text = `Monday's email is ready in ${mailbox} with ${countLabel(
-          result.eventCount ?? 0,
-          "announcement",
-        )}. The complete message is attached as a document.${result.documentWarning ? ` ${result.documentWarning}` : ""} Open it to check it and send it.`;
-        setMessage({ tone: "done", text });
-        toast.success(text);
+        toast.success(
+          `Draft ready in ${mailbox} with ${countLabel(result.eventCount ?? 0, "announcement")}. Open it to check and send.`,
+        );
+        setDocNote(Boolean(result.documentWarning));
         router.refresh();
       } catch {
-        setMessage({
-          tone: "problem",
-          text: "We couldn't reach FaithForm. Nothing was changed. Please try again.",
-        });
+        setProblem("We couldn't reach FaithForm. Nothing was changed. Please try again.");
       }
     });
   };
@@ -167,7 +165,7 @@ export function WeeklyEmailCard({
           )}
           {draftCreatedThisWeek && isAdmin && entries.length > 0 && (
             <p className="text-[15px] text-muted-foreground">
-              {`Added more since? Create draft again for a fresh copy, then delete the earlier draft in ${mailbox}.`}
+              {`Added more? Create draft again, then delete the older one in ${mailbox}.`}
             </p>
           )}
           {draftCreatedThisWeek && entries.length === 0 && (
@@ -176,17 +174,23 @@ export function WeeklyEmailCard({
             </p>
           )}
 
-          {message && (
+          {problem && (
             <p
-              role={message.tone === "problem" ? "alert" : "status"}
-              className={cn(
-                "rounded-xl px-4 py-3 text-[15px]",
-                message.tone === "problem"
-                  ? "border border-destructive/30 bg-destructive/5 text-destructive"
-                  : "border border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-100",
-              )}
+              role="alert"
+              className="rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-[15px] text-destructive"
             >
-              {message.text}
+              {problem}
+            </p>
+          )}
+          {docNote && (
+            <p role="status" className="text-[15px] text-muted-foreground">
+              No Google Doc copy this time; the Word copy is attached.{" "}
+              <Link
+                href="/dashboard/settings?tab=accounts"
+                className="font-semibold text-primary underline-offset-4 hover:underline dark:text-accent"
+              >
+                Reconnect Google
+              </Link>
             </p>
           )}
 
