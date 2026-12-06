@@ -29,6 +29,7 @@ const MATCH_LABELS: Record<string, string> = {
 
 const SOURCE_LABELS: Record<StaffClaimRow["source"], string> = {
   join: "Joined in the app",
+  follow: "Added your church in the app",
   self_request: "Asked in the app",
   invitation: "From your invitation",
 };
@@ -191,7 +192,7 @@ function ClaimRow({ claim }: { claim: StaffClaimRow }) {
       </div>
 
       <p className="text-sm text-muted-foreground">
-        {claim.source === "join"
+        {claim.source === "join" || claim.source === "follow"
           ? claim.claimedName
             ? "This is the name on their app account."
             : "Their app account has no name, so we couldn't match it."

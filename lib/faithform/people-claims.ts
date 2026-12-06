@@ -28,17 +28,30 @@ import {
  * someone who joined happens in the database too (see
  * `lib/faithform/app-people.ts`), never here.
  *
- * Email and phone appear only as text shown to authorized staff. There is no
- * code path — here or anywhere — that resolves a claim by matching them.
+ * Since migration 0187, adding (following) a church in the app does the same:
+ * a same-name person in People opens a `follow` claim. One automatic link
+ * exists, in the database only: a *verified sign-in email* that matches exactly
+ * one active, unconnected person links them (product decision; an account with
+ * a rejected claim is never auto-linked). Email and phone on a claim appear
+ * only as text shown to authorized staff; no code path resolves a claim by
+ * matching them.
  */
 
 export type ClaimStatus = "pending" | "approved" | "rejected" | "withdrawn" | "disputed";
 
-export type ClaimSource = "self_request" | "invitation" | "join";
+export type ClaimSource = "self_request" | "invitation" | "join" | "follow";
+
+/**
+ * What the app is told. The app contract predates `follow`; to the person it
+ * is the same "your church is checking who you are" as a join.
+ */
+type VisitorClaimSource = Exclude<ClaimSource, "follow">;
+const visitorSource = (source: unknown): VisitorClaimSource =>
+  source === "follow" ? "join" : (source as VisitorClaimSource);
 
 export type VisitorClaimView = {
   status: ClaimStatus;
-  source: ClaimSource;
+  source: VisitorClaimSource;
   createdAt: string;
   resolvedAt: string | null;
   isLinked: boolean;
@@ -146,7 +159,7 @@ export async function requestPeopleClaim(
 
     return {
       status: open.status as ClaimStatus,
-      source: open.source as VisitorClaimView["source"],
+      source: visitorSource(open.source),
       createdAt: open.created_at as string,
       resolvedAt: (open.resolved_at as string | null) ?? null,
       isLinked: false,
@@ -184,7 +197,7 @@ export async function requestPeopleClaim(
 
   return {
     status: data.status as ClaimStatus,
-    source: data.source as VisitorClaimView["source"],
+    source: visitorSource(data.source),
     createdAt: data.created_at as string,
     resolvedAt: null,
     isLinked: false,
@@ -357,7 +370,7 @@ export async function getClaimStatus(
 
   return {
     status: data.status as ClaimStatus,
-    source: data.source as VisitorClaimView["source"],
+    source: visitorSource(data.source),
     createdAt: data.created_at as string,
     resolvedAt: (data.resolved_at as string | null) ?? null,
     isLinked: Boolean(link),
