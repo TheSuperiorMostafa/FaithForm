@@ -52,10 +52,11 @@ type ExistingRow = ExistingPerson & {
   gender?: string | null;
   membership_status?: string | null;
   birthdate?: string | null;
+  anniversary?: string | null;
   notes?: string | null;
 };
 
-const OPTIONAL_COLUMNS = ["notes", "birthdate", "address", "gender", "membership_status"] as const;
+const OPTIONAL_COLUMNS = ["notes", "birthdate", "anniversary", "address", "gender", "membership_status"] as const;
 type OptionalColumn = (typeof OPTIONAL_COLUMNS)[number];
 
 function missingColumn(error: { message?: string } | null): OptionalColumn | null {
@@ -78,6 +79,7 @@ function sanitize(raw: unknown): ImportPersonInput | null {
     phone: text(value.phone, 200),
     address: text(value.address, 1000),
     birthdate: text(value.birthdate, 100),
+    anniversary: text(value.anniversary, 100),
     gender: text(value.gender, 100),
     status: text(value.status, 200),
     family: text(value.family, 300),
@@ -126,6 +128,7 @@ function memberFields(person: ImportPerson): Record<string, string | null> {
     address: person.address,
     gender: person.gender,
     birthdate: person.birthdate,
+    anniversary: person.anniversary,
     notes: person.notes,
     ...(person.status ? { membership_status: person.status } : {}),
   };
@@ -147,6 +150,7 @@ function fillPatch(existing: ExistingRow, person: ImportPerson, unavailable: Set
   if (!unavailable.has("address") && blank(existing.address) && person.address) patch.address = person.address;
   if (!unavailable.has("gender") && blank(existing.gender) && person.gender) patch.gender = person.gender;
   if (!unavailable.has("birthdate") && blank(existing.birthdate) && person.birthdate) patch.birthdate = person.birthdate;
+  if (!unavailable.has("anniversary") && blank(existing.anniversary) && person.anniversary) patch.anniversary = person.anniversary;
   if (!unavailable.has("notes") && blank(existing.notes) && person.notes) patch.notes = person.notes;
   if (
     !unavailable.has("membership_status") &&

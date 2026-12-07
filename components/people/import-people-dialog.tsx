@@ -56,6 +56,7 @@ const EMPTY_TOTALS: Totals = { added: 0, updated: 0, skipped: 0, familiesCreated
 const UNAVAILABLE_LABELS: Record<string, string> = {
   notes: "notes",
   birthdate: "birthdays",
+  anniversary: "anniversaries",
   address: "addresses",
   gender: "gender",
   membership_status: "church status",
@@ -300,7 +301,7 @@ export function ImportPeopleDialog({
                 </p>
               ) : null}
               <ul className="space-y-2 text-[15px] text-muted-foreground">
-                <li>Names, emails, phone numbers, addresses, birthdays, status, families and notes all come across.</li>
+                <li>Names, emails, phone numbers, addresses, birthdays, anniversaries, status, families and notes all come across.</li>
                 <li>Columns FaithForm has no place for are kept in each person&apos;s notes, so nothing is lost.</li>
                 <li>People already in FaithForm are recognised by email, phone or name, and are never added twice.</li>
               </ul>
@@ -391,7 +392,7 @@ export function ImportPeopleDialog({
                   </legend>
                   {([
                     { value: "skip", label: "Leave them as they are", hint: "Only new people are added." },
-                    { value: "fill", label: "Fill in what they're missing", hint: "Adds a phone, email, address, birthday or note only where theirs is blank. Nothing is overwritten." },
+                    { value: "fill", label: "Fill in what they're missing", hint: "Adds a phone, email, address, birthday, anniversary or note only where theirs is blank. Nothing is overwritten." },
                   ] as const).map((option) => (
                     <label key={option.value} className="flex min-h-11 cursor-pointer gap-3 rounded-xl px-2 py-2 hover:bg-accent/10">
                       <input
@@ -451,6 +452,7 @@ export function ImportPeopleDialog({
                             formatUsPhoneDisplay(result.person.phone),
                             result.person.address,
                             result.person.birthdate,
+                            result.person.anniversary ? `Anniversary ${result.person.anniversary}` : null,
                             result.person.status ? MEMBERSHIP_STATUSES.find((status) => status.value === result.person.status)?.label : null,
                             result.person.family ? `Family: ${result.person.family}` : null,
                           ]

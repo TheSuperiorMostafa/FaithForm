@@ -38,12 +38,14 @@ function mapMemberRow(row: {
   address?: string | null;
   gender?: string | null;
   birthdate?: string | null;
+  anniversary?: string | null;
 }): ChurchMember {
   return {
     ...row,
     address: row.address ?? null,
     gender: isMemberGender(row.gender) ? row.gender : null,
     birthdate: row.birthdate ?? null,
+    anniversary: row.anniversary ?? null,
     attendance_count: 0,
   };
 }
@@ -51,6 +53,7 @@ function mapMemberRow(row: {
 const MEMBER_RETURN_COLUMNS =
   "id, first_name, last_name, phone, email, photo_url, is_active, membership_status";
 const MEMBER_RETURN_COLUMNS_WITH_PROFILE = `${MEMBER_RETURN_COLUMNS}, address, gender, birthdate`;
+const MEMBER_RETURN_COLUMNS_WITH_ANNIVERSARY = `${MEMBER_RETURN_COLUMNS_WITH_PROFILE}, anniversary`;
 
 /**
  * Address and gender arrived with migration 0168, birthday with 0184; an older
@@ -60,11 +63,40 @@ function isMissingProfileColumn(error: { message?: string } | null): boolean {
   return Boolean(error?.message && /\b(address|gender|birthdate)\b/.test(error.message));
 }
 
+/** The anniversary arrived with 0189; without it, everything else still saves. */
+function isMissingAnniversaryColumn(error: { message?: string } | null): boolean {
+  return Boolean(error?.message && /\banniversary\b/.test(error.message));
+}
+
+/**
+ * Saves with every profile column, then without the anniversary, then with
+ * the basic columns only, so a database a migration behind never loses the
+ * whole edit.
+ */
+async function writeWithProfileFallback<T>(
+  write: (fields: Record<string, unknown>, columns: string) => PromiseLike<{ data: T | null; error: { message?: string } | null }>,
+  base: Record<string, unknown>,
+  profile: Record<string, unknown>,
+) {
+  let result = await write({ ...base, ...profile }, MEMBER_RETURN_COLUMNS_WITH_ANNIVERSARY);
+  if (isMissingAnniversaryColumn(result.error)) {
+    const withoutAnniversary = { ...profile };
+    delete withoutAnniversary.anniversary;
+    result = await write({ ...base, ...withoutAnniversary }, MEMBER_RETURN_COLUMNS_WITH_PROFILE);
+  }
+  if (isMissingProfileColumn(result.error)) {
+    result = await write(base, MEMBER_RETURN_COLUMNS);
+  }
+  return result;
+}
+
 type ProfileInput = {
   address?: string | null;
   gender?: MemberGender | "" | null;
   /** `YYYY-MM-DD`, or empty to clear. */
   birthdate?: string | null;
+  /** Wedding anniversary, `YYYY-MM-DD`, or empty to clear. */
+  anniversary?: string | null;
 };
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -81,6 +113,9 @@ function profileFields(input: ProfileInput): Record<string, string | null> {
   if (input.birthdate !== undefined) {
     fields.birthdate = input.birthdate ? input.birthdate : null;
   }
+  if (input.anniversary !== undefined) {
+    fields.anniversary = input.anniversary ? input.anniversary : null;
+  }
   return fields;
 }
 
@@ -90,6 +125,11 @@ function invalidProfile(input: ProfileInput): string | null {
     const today = new Date().toISOString().slice(0, 10);
     if (!ISO_DATE.test(input.birthdate) || Number.isNaN(Date.parse(input.birthdate))) return "Enter a valid birthday.";
     if (input.birthdate > today || input.birthdate < "1900-01-01") return "Enter a birthday between 1900 and today.";
+  }
+  if (input.anniversary) {
+    const today = new Date().toISOString().slice(0, 10);
+    if (!ISO_DATE.test(input.anniversary) || Number.isNaN(Date.parse(input.anniversary))) return "Enter a valid anniversary.";
+    if (input.anniversary > today || input.anniversary < "1900-01-01") return "Enter an anniversary between 1900 and today.";
   }
   return null;
 }
@@ -158,19 +198,11 @@ async function insertMember(
     ...(input.membershipStatus ? { membership_status: input.membershipStatus } : {}),
     is_active: true,
   };
-  const profile = profileFields(input);
-  let { data, error } = await context.supabase
-    .from("members")
-    .insert({ ...base, ...profile })
-    .select(MEMBER_RETURN_COLUMNS_WITH_PROFILE)
-    .single();
-  if (isMissingProfileColumn(error)) {
-    ({ data, error } = await context.supabase
-      .from("members")
-      .insert(base)
-      .select(MEMBER_RETURN_COLUMNS)
-      .single());
-  }
+  const { data, error } = await writeWithProfileFallback(
+    (fields, columns) => context.supabase.from("members").insert(fields).select(columns).single(),
+    base,
+    profileFields(input),
+  );
 
   if (error || !data) {
     return { ok: false, error: toUserError(error, "We couldn't add this person.") };
@@ -257,10 +289,7 @@ export async function updateMember(input: {
       .eq("church_id", context.churchId)
       .select(columns)
       .single();
-  let { data, error } = await update({ ...base, ...profileFields(input) }, MEMBER_RETURN_COLUMNS_WITH_PROFILE);
-  if (isMissingProfileColumn(error)) {
-    ({ data, error } = await update(base, MEMBER_RETURN_COLUMNS));
-  }
+  const { data, error } = await writeWithProfileFallback(update, base, profileFields(input));
 
   if (error || !data) {
     return { ok: false, error: toUserError(error, "We couldn't save this person's details.") };

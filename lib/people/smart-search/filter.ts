@@ -48,6 +48,8 @@ export type PeopleSmartFilter = {
   name: string | null;
   /** Birthday in any of these months, 1–12. */
   birthdayMonths: number[];
+  /** Wedding anniversary in any of these months, 1–12. */
+  anniversaryMonths: number[];
   /** Age in whole years, inclusive. */
   ageMin: number | null;
   ageMax: number | null;
@@ -71,6 +73,7 @@ export type PeopleSmartFilter = {
 export const EMPTY_SMART_FILTER: PeopleSmartFilter = {
   name: null,
   birthdayMonths: [],
+  anniversaryMonths: [],
   ageMin: null,
   ageMax: null,
   places: [],
@@ -104,6 +107,9 @@ export const smartSearchModelSchema = z.object({
     ),
   name: z.string().nullable().describe("Part of a first or last name, only if the question names someone."),
   birthdayMonths: z.array(z.number().int()).describe("Birthday months as numbers, January = 1."),
+  anniversaryMonths: z
+    .array(z.number().int())
+    .describe("Wedding anniversary months as numbers, January = 1."),
   ageMin: z.number().int().nullable().describe("Youngest age in whole years, inclusive."),
   ageMax: z.number().int().nullable().describe("Oldest age in whole years, inclusive."),
   places: z
@@ -218,6 +224,7 @@ export function normalizeSmartFilter(input: unknown): PeopleSmartFilter {
   return {
     name: name ? name.split(" ").slice(0, 3).join(" ") : null,
     birthdayMonths: uniqueOf(raw.birthdayMonths, isMonth).sort((a, b) => a - b),
+    anniversaryMonths: uniqueOf(raw.anniversaryMonths, isMonth).sort((a, b) => a - b),
     ageMin,
     ageMax,
     places: cleanTerms(raw.places),
@@ -243,6 +250,7 @@ export function isEmptySmartFilter(filter: PeopleSmartFilter): boolean {
 export type SmartFilterChipKey =
   | "name"
   | "birthdayMonths"
+  | "anniversaryMonths"
   | "age"
   | "places"
   | "statuses"
@@ -278,6 +286,12 @@ export function describeSmartFilter(filter: PeopleSmartFilter): SmartFilterChip[
     chips.push({
       key: "birthdayMonths",
       label: `Birthday: ${listWords(filter.birthdayMonths.map((month) => MONTH_NAMES[month - 1]))}`,
+    });
+  }
+  if (filter.anniversaryMonths.length > 0) {
+    chips.push({
+      key: "anniversaryMonths",
+      label: `Anniversary: ${listWords(filter.anniversaryMonths.map((month) => MONTH_NAMES[month - 1]))}`,
     });
   }
   if (filter.ageMin !== null || filter.ageMax !== null) {
@@ -323,6 +337,7 @@ export function withoutChip(filter: PeopleSmartFilter, key: SmartFilterChipKey):
     case "age":
       return { ...filter, ageMin: null, ageMax: null };
     case "birthdayMonths":
+    case "anniversaryMonths":
     case "places":
     case "statuses":
     case "groups":

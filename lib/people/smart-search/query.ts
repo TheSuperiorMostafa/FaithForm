@@ -30,6 +30,8 @@ export type SmartSearchRow = {
   email: string | null;
   address: string | null;
   birthdate: string | null;
+  /** Only read when the filter asks for anniversary months (migration 0189). */
+  anniversary?: string | null;
   membership_status: string | null;
   gender: string | null;
   is_active: boolean;
@@ -116,6 +118,8 @@ export function applySmartFilter<Q extends FilterableQuery<Q>>(
     if (range.after) q = q.gt("birthdate", range.after);
   }
 
+  if (filter.anniversaryMonths.length > 0) q = q.not("anniversary", "is", null);
+
   for (const field of filter.missing) {
     q = field === "birthdate" ? q.is("birthdate", null) : q.or(`${field}.is.null,${field}.eq.""`);
   }
@@ -146,6 +150,11 @@ export function matchesSmartFilter(
   if (filter.birthdayMonths.length > 0) {
     const month = row.birthdate ? Number(row.birthdate.slice(5, 7)) : NaN;
     if (!filter.birthdayMonths.includes(month)) return false;
+  }
+
+  if (filter.anniversaryMonths.length > 0) {
+    const month = row.anniversary ? Number(row.anniversary.slice(5, 7)) : NaN;
+    if (!filter.anniversaryMonths.includes(month)) return false;
   }
 
   if (filter.places.length > 0 && !filter.places.some((place) => addressHasPlace(row.address, place))) {
@@ -251,7 +260,10 @@ export async function searchPeople(
   }
 
   // Supabase's fully typed builder is too deep for the generic helper.
-  const members = supabase.from("members").select(SMART_SEARCH_COLUMNS) as unknown as MemberRead;
+  // The anniversary column is read only when asked for, so a database without
+  // 0189 still answers every other question.
+  const columns = filter.anniversaryMonths.length > 0 ? `${SMART_SEARCH_COLUMNS}, anniversary` : SMART_SEARCH_COLUMNS;
+  const members = supabase.from("members").select(columns) as unknown as MemberRead;
   const read = applySmartFilter(
     members,
     churchId,

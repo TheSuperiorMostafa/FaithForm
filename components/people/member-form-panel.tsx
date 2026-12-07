@@ -259,6 +259,7 @@ export function MemberFormPanel({
   const [address, setAddress] = useState(member?.address ?? "");
   const [gender, setGender] = useState<MemberGender | "">(member?.gender ?? "");
   const [birthdate, setBirthdate] = useState(member?.birthdate ?? "");
+  const [anniversary, setAnniversary] = useState(member?.anniversary ?? "");
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<PanelTab>("details");
 
@@ -283,6 +284,7 @@ export function MemberFormPanel({
         // Only when it changed: a database without the birthday column still
         // saves everything else.
         ...(birthdate !== (member?.birthdate ?? "") ? { birthdate } : {}),
+        ...(anniversary !== (member?.anniversary ?? "") ? { anniversary } : {}),
       };
 
       const result = isEdit && member
@@ -470,6 +472,20 @@ export function MemberFormPanel({
             onChange={event => setBirthdate(event.target.value)}
             disabled={readOnly}
           />
+        </div>
+        <div className="flex flex-col gap-2">
+          <label htmlFor="member-anniversary" className="text-base font-semibold">Anniversary</label>
+          <Input
+            id="member-anniversary"
+            type="date"
+            value={anniversary}
+            max={new Date().toISOString().slice(0, 10)}
+            min="1900-01-01"
+            onChange={event => setAnniversary(event.target.value)}
+            disabled={readOnly}
+            aria-describedby="member-anniversary-hint"
+          />
+          <p id="member-anniversary-hint" className="text-[15px] text-muted-foreground">Wedding anniversary, if they have one.</p>
         </div>
       </div>
 

@@ -64,6 +64,14 @@ export const RELEASES: readonly WhatsNewRelease[] = [
         links: [{ href: "/dashboard/people", label: "Ask about your people" }],
       },
       {
+        id: "update-17/people-anniversaries",
+        title: "Keep wedding anniversaries in People",
+        body:
+          "Add a wedding anniversary next to each person's birthday, or bring them in from your spreadsheet. Ask for “anniversaries in June” to see who to celebrate.",
+        feature: "people",
+        links: [{ href: "/dashboard/people", label: "Add an anniversary" }],
+      },
+      {
         id: "update-17/live-watch-page",
         title: "Pray, give and take notes during the service",
         body:

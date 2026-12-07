@@ -136,6 +136,12 @@ else {
       "0186_people_birthdate_read_grant.sql",
       "a9c4823fb093a0d24ce29c10a68a0347f20d9a5dd59f697ddc872e0b8965f337",
     ],
+    // 0189 adds the wedding anniversary with the same one-column, read-only
+    // grant to signed-in callers that 0186 gave the birthday. Nothing else.
+    [
+      "0189_people_anniversary.sql",
+      "bdf5a95578d77877d3ca78dfc7963361f45dd31da6b6681677daa50117989a9d",
+    ],
     [
       "0110_feature_scoped_sensitive_reads.sql",
       "68f5877a17de0eab91025e57cf719c2cec645909213cf65f302d4328d8049863",

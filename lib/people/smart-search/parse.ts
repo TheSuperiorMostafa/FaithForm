@@ -30,6 +30,7 @@ export function smartSearchSystemPrompt(today: string): string {
     "",
     "How to read common questions:",
     '- "birthdays in June" → birthdayMonths [6]. "birthdays this month" → the current month. "next month" → the month after.',
+    '- "anniversaries in June" or "married in June" → anniversaryMonths [6], the month of the wedding anniversary. Same rules for "this month" and "next month".',
     '- "kids under 10" → ageMax 9. "over 65" → ageMin 66. "65 and older" → ageMin 65. "teenagers" → ageMin 13, ageMax 19. "children" or "kids" alone → ageMax 17. "adults" → ageMin 18.',
     '- "people who live in Somerset" → places ["Somerset"]. A state may be written both ways: "in New Jersey" → places ["New Jersey", "NJ"]. A zip code goes in places as written.',
     '- "members" in the sense of membership → statuses ["member"]. "visitors" → ["visitor"]. "newcomers" or "new people" → ["newcomer"]. "regulars" or "regular attenders" → ["regular_attender"]. "former members" → ["former"].',
@@ -42,7 +43,7 @@ export function smartSearchSystemPrompt(today: string): string {
     '- "inactive people" → active "inactive". Only set active when the question says active or inactive.',
     "Combine everything the question asks for: every filled field must match.",
     "",
-    "Set partlyUnsupported when part of the question needs something not listed here (giving, notes, family roles, exact birthday days or weeks). Fill in the rest.",
+    "Set partlyUnsupported when part of the question needs something not listed here (giving, notes, family roles, exact birthday or anniversary days or weeks). Fill in the rest.",
     "Set understood to false when the question is not about finding people in the directory.",
   ].join("\n");
 }

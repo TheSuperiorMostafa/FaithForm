@@ -154,7 +154,7 @@ export function PeopleSmartSearch({ onResult, onClose, shownCount }: Props) {
       {phase.kind === "idle" ? (
         <div className="flex flex-col gap-3">
           <p className="text-[15px] text-muted-foreground">
-            Ask in your own words. You can search by birthday, age, where people live, membership status, groups and
+            Ask in your own words. You can search by birthday, anniversary, age, where people live, membership status, groups and
             when they last came. Only your question is sent to be understood; no one&apos;s details are.
           </p>
           <div role="group" aria-label="Example questions" className="flex flex-wrap gap-2">
@@ -513,6 +513,25 @@ function SmartFilterEditor({
                 set({ birthdayMonths: toggle(draft.birthdayMonths, index + 1).sort((a, b) => a - b) })
               }
               className={toggleClass(draft.birthdayMonths.includes(index + 1))}
+            >
+              {month.slice(0, 3)}
+            </button>
+          ))}
+        </div>
+      </Field>
+
+      <Field label="Anniversary in">
+        <div role="group" aria-label="Anniversary in" className="flex flex-wrap gap-2">
+          {MONTH_NAMES.map((month, index) => (
+            <button
+              key={month}
+              type="button"
+              aria-pressed={draft.anniversaryMonths.includes(index + 1)}
+              autoFocus={focus("anniversaryMonths") && index === 0}
+              onClick={() =>
+                set({ anniversaryMonths: toggle(draft.anniversaryMonths, index + 1).sort((a, b) => a - b) })
+              }
+              className={toggleClass(draft.anniversaryMonths.includes(index + 1))}
             >
               {month.slice(0, 3)}
             </button>

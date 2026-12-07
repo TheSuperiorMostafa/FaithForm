@@ -29,6 +29,7 @@ export const IMPORT_FIELDS = [
   { value: "state", label: "State" },
   { value: "zip", label: "ZIP code" },
   { value: "birthdate", label: "Birthday" },
+  { value: "anniversary", label: "Wedding anniversary" },
   { value: "gender", label: "Gender" },
   { value: "status", label: "Church status" },
   { value: "family", label: "Family name" },
@@ -41,7 +42,7 @@ export type ImportField = (typeof IMPORT_FIELDS)[number]["value"];
 /** Fields only one column can fill. Notes and phone/email may come from several. */
 const SINGLE_COLUMN_FIELDS: ImportField[] = [
   "fullName", "firstName", "lastName", "address", "street", "street2", "city", "state", "zip",
-  "birthdate", "gender", "status", "family", "familyRole",
+  "birthdate", "anniversary", "gender", "status", "family", "familyRole",
 ];
 
 export const MAX_IMPORT_PEOPLE = 5000;
@@ -60,6 +61,7 @@ export type ImportPersonInput = {
   phone: string;
   address: string;
   birthdate: string;
+  anniversary: string;
   gender: string;
   status: string;
   family: string;
@@ -75,6 +77,7 @@ export type ImportPerson = {
   phone: string | null;
   address: string | null;
   birthdate: string | null;
+  anniversary: string | null;
   gender: MemberGender | null;
   status: MembershipStatus | null;
   family: string | null;
@@ -96,8 +99,9 @@ function headerKey(header: string): string {
 
 const HEADER_PATTERNS: [ImportField, RegExp][] = [
   ["skip", /^(id|member id|person id|individual id|record id|#|no|number|row|photo|photo url|image|picture|avatar|created|created at|date created|updated|updated at|last modified|last updated)$/],
+  ["anniversary", /(anniversary|wedding|date married|married on|marriage date|date of marriage)/],
   // Details that look like a known field but are not one: kept in notes.
-  ["notes", /(marital|married|spouse|anniversary|occupation|employer|school|grade|allerg|emergency|opt in|opt out|unsubscribe|phone type|email type|preferred contact)/],
+  ["notes", /(marital|married|spouse|occupation|employer|school|grade|allerg|emergency|opt in|opt out|unsubscribe|phone type|email type|preferred contact)/],
   ["firstName", /^(first|first name|firstname|given name|given|fname|forename|preferred name|preferred first name|nickname|nick name|goes by)$/],
   ["lastName", /^(last|last name|lastname|surname|family name|lname)$/],
   ["fullName", /^(name|full name|fullname|member|member name|person|person name|display name|individual|individual name|contact|contact name|names)$/],
@@ -224,6 +228,7 @@ export function rowToImportInput(
     phone: phone.value,
     address,
     birthdate: pick("birthdate"),
+    anniversary: pick("anniversary"),
     gender: pick("gender"),
     status: pick("status"),
     family: pick("family"),
@@ -385,6 +390,13 @@ export function normalizeImportPerson(input: ImportPersonInput, today = new Date
   const birthdate = birthText ? parseBirthdate(birthText, today) : null;
   if (birthText && !birthdate) warnings.push(`“${birthText}” isn't a birthday FaithForm can read, so it was left out.`);
 
+  // Same formats and limits as a birthday: a real date, not in the future.
+  const anniversaryText = clean(input.anniversary);
+  const anniversary = anniversaryText ? parseBirthdate(anniversaryText, today) : null;
+  if (anniversaryText && !anniversary) {
+    warnings.push(`“${anniversaryText}” isn't an anniversary FaithForm can read, so it was left out.`);
+  }
+
   const genderText = clean(input.gender);
   const gender = genderText ? parseGender(genderText) : null;
   if (genderText && !gender) warnings.push(`Gender “${genderText}” was left blank.`);
@@ -413,6 +425,7 @@ export function normalizeImportPerson(input: ImportPersonInput, today = new Date
       phone,
       address,
       birthdate,
+      anniversary,
       gender,
       status,
       family,
@@ -489,10 +502,10 @@ export class DuplicateIndex<T extends ExistingPerson = ExistingPerson> {
 /** A template churches can download and fill in. */
 export const IMPORT_TEMPLATE_HEADERS = [
   "First Name", "Last Name", "Email", "Phone", "Street", "City", "State", "ZIP",
-  "Birthday", "Gender", "Status", "Family", "Family Role", "Notes",
+  "Birthday", "Anniversary", "Gender", "Status", "Family", "Family Role", "Notes",
 ];
 
 export const IMPORT_TEMPLATE_EXAMPLE = [
   "Jane", "Doe", "jane@example.com", "270-555-0100", "123 Main St", "Bowling Green", "KY", "42101",
-  "3/14/1985", "Female", "Member", "Doe Family", "Spouse", "Sings in the choir",
+  "3/14/1985", "6/21/2008", "Female", "Member", "Doe Family", "Spouse", "Sings in the choir",
 ];

@@ -40,6 +40,7 @@ const modelAnswer = {
   partlyUnsupported: false,
   name: null,
   birthdayMonths: [6],
+  anniversaryMonths: [],
   ageMin: null,
   ageMax: null,
   places: ["Somerset"],
@@ -240,6 +241,24 @@ test("birthday months match on the month of the stored birthday", () => {
   assert.equal(matchesSmartFilter(row({ birthdate: "1980-07-01" }), june), true);
   assert.equal(matchesSmartFilter(row({ birthdate: "1980-08-01" }), june), false);
   assert.equal(matchesSmartFilter(row({ birthdate: null }), june), false);
+});
+
+test("anniversary months match on the month of the stored anniversary", () => {
+  const june = filterOf({ anniversaryMonths: [6] });
+  assert.equal(matchesSmartFilter(row({ anniversary: "2008-06-21" }), june), true);
+  assert.equal(matchesSmartFilter(row({ anniversary: "2008-07-01", birthdate: "1980-06-01" }), june), false);
+  assert.equal(matchesSmartFilter(row({ anniversary: null }), june), false);
+  assert.deepEqual(
+    describeSmartFilter(filterOf({ anniversaryMonths: [6, 12] })).map((chip) => chip.label),
+    ["Anniversary: June or December"],
+  );
+  assert.deepEqual(normalizeSmartFilter({ anniversaryMonths: [12, 6, 13, "6"] }).anniversaryMonths, [6, 12]);
+  assert.deepEqual(withoutChip(filterOf({ anniversaryMonths: [6] }), "anniversaryMonths").anniversaryMonths, []);
+});
+
+test("an anniversary month needs an anniversary in the database read", () => {
+  const query = applySmartFilter(new RecordingQuery(), CHURCH, filterOf({ anniversaryMonths: [6] }), TODAY);
+  assert.deepEqual(query.calls.slice(1), [["not", "anniversary", "is", null]]);
 });
 
 test("places match whole words of the address", () => {

@@ -27,7 +27,7 @@ const TODAY = new Date("2026-12-01T12:00:00Z");
 
 function input(overrides: Partial<ImportPersonInput>): ImportPersonInput {
   return {
-    row: 2, firstName: "", lastName: "", email: "", phone: "", address: "", birthdate: "",
+    row: 2, firstName: "", lastName: "", email: "", phone: "", address: "", birthdate: "", anniversary: "",
     gender: "", status: "", family: "", familyRole: "", notes: "", ...overrides,
   };
 }
@@ -143,6 +143,28 @@ test("status words map to FaithForm's statuses", () => {
   assert.equal(parseStatus("Guest"), "visitor");
   assert.equal(parseStatus("First Time Guest"), "newcomer");
   assert.equal(parseStatus("Choir"), null);
+});
+
+test("a wedding anniversary column is recognised and read like a birthday", () => {
+  const headers = ["First Name", "Last Name", "Birthday", "Wedding Anniversary", "Marital Status"];
+  const mapping = guessImportMapping(headers);
+  assert.deepEqual(mapping, ["firstName", "lastName", "birthdate", "anniversary", "notes"]);
+  assert.deepEqual(guessImportMapping(["Name", "Date Married"]), ["fullName", "anniversary"]);
+  const value = rowToImportInput(headers, ["Ruth", "Boaz", "3/14/1985", "June 21, 2008", "Married"], mapping, 3);
+  assert.equal(value.anniversary, "June 21, 2008");
+  const result = normalizeImportPerson(value, TODAY);
+  assert.ok(result.ok);
+  assert.equal(result.person.anniversary, "2008-06-21");
+  assert.equal(result.person.birthdate, "1985-03-14");
+  assert.equal(value.notes, "Marital Status: Married");
+
+  const unreadable = normalizeImportPerson(input({ firstName: "Ana", anniversary: "next spring" }), TODAY);
+  assert.ok(unreadable.ok);
+  assert.equal(unreadable.person.anniversary, null);
+  assert.match(unreadable.warnings[0], /anniversary/);
+  const future = normalizeImportPerson(input({ firstName: "Ana", anniversary: "6/1/2030" }), TODAY);
+  assert.ok(future.ok);
+  assert.equal(future.person.anniversary, null);
 });
 
 test("family roles never grant pickup rights by guess", () => {
