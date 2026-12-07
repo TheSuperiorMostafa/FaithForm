@@ -14,6 +14,7 @@ import { isUuid } from "@/lib/finance/expense-input";
 import { getFinanceContext, isSetUp, loadBooks, loadVendors } from "@/lib/finance/server";
 import { loadExpenseDetail, loadSpendingOptions } from "@/lib/finance/spending-queries";
 import { PAYMENT_METHOD_LABELS } from "@/lib/finance/types";
+import { pageFeatureBlocked } from "@/lib/features/page-gate";
 
 export const dynamic = "force-dynamic";
 
@@ -22,6 +23,7 @@ function stamp(iso: string, timeZone: string): string {
 }
 
 export default async function ExpensePage({ params }: { params: Promise<{ expenseId: string }> }) {
+  if (await pageFeatureBlocked("finance")) return null;
   const { expenseId } = await params;
   const context = await getFinanceContext();
   if (!context) return <FinanceUnavailable reason="access" />;

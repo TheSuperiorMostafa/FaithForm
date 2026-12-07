@@ -34,6 +34,7 @@ import {
   type FinanceContext,
 } from "@/lib/finance/server";
 import { loadFinanceHistory, loadFinancePeople } from "@/lib/finance/settings-queries";
+import { pageFeatureBlocked } from "@/lib/features/page-gate";
 
 export const metadata = { title: "Finance settings" };
 
@@ -48,6 +49,7 @@ export default async function FinanceSettingsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  if (await pageFeatureBlocked("finance")) return null;
   const params = await searchParams;
   const section = resolveSettingsSection(params.section);
   const context = await getFinanceContext();

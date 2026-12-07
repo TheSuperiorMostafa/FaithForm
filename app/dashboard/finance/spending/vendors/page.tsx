@@ -4,10 +4,12 @@ import { VENDORS_DESCRIPTION } from "@/components/finance/spending/skeletons";
 import { VendorsManager } from "@/components/finance/spending/vendors-manager";
 import { getFinanceContext, isSetUp, loadBooks, loadVendors } from "@/lib/finance/server";
 import { loadVendorExpenseCounts } from "@/lib/finance/spending-queries";
+import { pageFeatureBlocked } from "@/lib/features/page-gate";
 
 export const dynamic = "force-dynamic";
 
 export default async function VendorsPage() {
+  if (await pageFeatureBlocked("finance")) return null;
   const context = await getFinanceContext();
   if (!context) return <FinanceUnavailable reason="access" />;
   const books = await loadBooks(context.churchId);

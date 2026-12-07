@@ -18,11 +18,13 @@ import { fiscalLabel, fiscalYearOf, fiscalYearRange, formatMonth, todayIn } from
 import { getFinanceContext, isSetUp, loadBooks } from "@/lib/finance/server";
 
 import { adoptedOn, loadBudgetLines, loadBudgets } from "./data";
+import { pageFeatureBlocked } from "@/lib/features/page-gate";
 
 export const dynamic = "force-dynamic";
 
 /** Budgets: every budget by year, newest first, and "Start a budget". */
 export default async function BudgetsPage() {
+  if (await pageFeatureBlocked("finance")) return null;
   const context = await getFinanceContext();
   if (!context) return null; // The Finance layout explains why.
 

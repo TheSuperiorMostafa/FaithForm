@@ -302,6 +302,8 @@ export const SIGN_IN_DEPENDENTS = [
   { table: "platform_admins", column: "user_id" },
   { table: "sermons", column: "created_by" },
   { table: "dashboard_usage_daily", column: "user_id" },
+  // A Finance role (0188): dashboard access, like church_users.
+  { table: "finance_members", column: "user_id" },
 ] as const;
 
 type SignInIdentity = {

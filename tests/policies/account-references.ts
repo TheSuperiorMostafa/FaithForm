@@ -83,6 +83,8 @@ export const AUTH_USER_CASCADES: readonly Reference[] = [
   { table: "platform_admins", column: "user_id", action: "cascade" },
   { table: "sermons", column: "created_by", action: "cascade" },
   { table: "dashboard_usage_daily", column: "user_id", action: "cascade" },
+  // A Finance role (0188) is dashboard access too.
+  { table: "finance_members", column: "user_id", action: "cascade" },
 ];
 
 /**

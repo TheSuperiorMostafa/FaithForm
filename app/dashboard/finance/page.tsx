@@ -8,10 +8,12 @@ import { syncGivingToLedger } from "@/lib/finance/giving-sync";
 import { loadOverview } from "@/lib/finance/overview";
 import { generalFund, getFinanceContext, isSetUp, loadBooks } from "@/lib/finance/server";
 import type { FundRestriction } from "@/lib/finance/types";
+import { pageFeatureBlocked } from "@/lib/features/page-gate";
 
 export const metadata = { title: "Finance" };
 
 export default async function FinancePage() {
+  if (await pageFeatureBlocked("finance")) return null;
   const context = await getFinanceContext();
   if (!context) {
     return (

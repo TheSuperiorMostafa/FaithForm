@@ -16,6 +16,7 @@ import {
 } from "@/lib/finance/board-packet";
 import { addMonths, endOfMonth, formatDay, formatMonth, todayIn, type Ymd } from "@/lib/finance/dates";
 import { getFinanceContext, isSetUp, loadBooks } from "@/lib/finance/server";
+import { pageFeatureBlocked } from "@/lib/features/page-gate";
 
 const STATUS_WORDS = { draft: "Draft", approved: "Approved", sent: "Sent" } as const;
 
@@ -33,6 +34,7 @@ export default async function BoardPacketPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  if (await pageFeatureBlocked("finance")) return null;
   const context = await getFinanceContext();
   if (!context) return null;
   const books = await loadBooks(context.churchId);

@@ -14,12 +14,14 @@ import { todayIn } from "@/lib/finance/dates";
 import { parseExpenseFilters } from "@/lib/finance/expense-input";
 import { getFinanceContext, isSetUp, loadBills, loadBooks, loadVendors } from "@/lib/finance/server";
 import { loadExpenseList, loadSpendingOptions } from "@/lib/finance/spending-queries";
+import { pageFeatureBlocked } from "@/lib/features/page-gate";
 
 export const dynamic = "force-dynamic";
 
 type PageProps = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 export default async function SpendingPage({ searchParams }: PageProps) {
+  if (await pageFeatureBlocked("finance")) return null;
   const context = await getFinanceContext();
   if (!context) return <FinanceUnavailable reason="access" />;
   const books = await loadBooks(context.churchId);

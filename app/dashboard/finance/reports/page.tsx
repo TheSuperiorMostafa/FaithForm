@@ -21,6 +21,7 @@ import {
   reportSubtitle,
 } from "@/lib/finance/report-data";
 import { getFinanceContext, isSetUp, loadBooks } from "@/lib/finance/server";
+import { pageFeatureBlocked } from "@/lib/features/page-gate";
 
 /** Month choices for "as of": newest first, back to when the books start (at most five years). */
 function monthOptions(today: Ymd, booksStart: Ymd | null): { value: string; label: string }[] {
@@ -39,6 +40,7 @@ export default async function FinanceReportsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  if (await pageFeatureBlocked("finance")) return null;
   const context = await getFinanceContext();
   if (!context) return null;
   const books = await loadBooks(context.churchId);

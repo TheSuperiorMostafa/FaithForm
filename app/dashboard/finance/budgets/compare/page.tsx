@@ -17,6 +17,7 @@ import { generalFund, getFinanceContext, isSetUp, loadBooks } from "@/lib/financ
 import type { BudgetStatus } from "@/lib/finance/types";
 
 import { loadBudgetLines, loadBudgets, type BudgetRecord } from "../data";
+import { pageFeatureBlocked } from "@/lib/features/page-gate";
 
 export const dynamic = "force-dynamic";
 
@@ -51,6 +52,7 @@ function BackLink() {
 
 /** Two budgets of the same year side by side. */
 export default async function CompareBudgetsPage({ searchParams }: PageProps) {
+  if (await pageFeatureBlocked("finance")) return null;
   const context = await getFinanceContext();
   if (!context) return null;
   const query = await searchParams;
