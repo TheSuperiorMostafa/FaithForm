@@ -583,3 +583,7 @@
 /* Contact section socials */
 .marketing-contact-socials { margin-top: 30px; padding-top: 30px; border-top: 1px solid rgba(0,45,95,.12); }
 .marketing-contact-socials > span { display: block; margin-bottom: 12px; color: #6e7783; font-size: 12px; font-weight: 700; letter-spacing: .02em; }
+/* The footer icons are white for the navy footer; on this light section they need navy. */
+.marketing-contact-socials .marketing-footer-socials a { width: 44px; height: 44px; border: 1px solid rgba(0,45,95,.18); background: white; color: var(--ink); box-shadow: 0 4px 12px rgba(0,29,66,.06); transition: background .2s ease, color .2s ease, border-color .2s ease, transform .2s ease; }
+.marketing-contact-socials .marketing-footer-socials a:hover { background: var(--ink); border-color: var(--ink); color: white; transform: translateY(-2px); }
+@media (prefers-reduced-motion: reduce) { .marketing-contact-socials .marketing-footer-socials a:hover { transform: none; } }
