@@ -17,11 +17,8 @@ export function MarketingNav({ onDark = false }: { onDark?: boolean } = {}) {
           <Image src="/faithform-logo.png" width={34} height={34} alt="" priority />
           <span>faithform</span>
         </Link>
-        <div className="marketing-nav-links">
-          <Link href="/#how-it-works">The Dashboard</Link>
-          <Link href="/mission">Our Mission</Link>
-        </div>
         <div className="marketing-nav-actions">
+          <Link className="marketing-sign-in" href="/mission">Our Mission</Link>
           <Link className="marketing-sign-in" href={marketingConfig.signIn}>Client Access</Link>
           <a className="marketing-nav-cta" href={contactHref}>Click to Save Time <ArrowUpRight size={16} aria-hidden="true" /></a>
         </div>
@@ -30,7 +27,6 @@ export function MarketingNav({ onDark = false }: { onDark?: boolean } = {}) {
         </button>
       </nav>
       <div id="marketing-mobile-menu" className={`marketing-mobile-menu ${open ? "is-open" : ""}`} inert={!open}>
-        <Link href="/#how-it-works" onClick={() => setOpen(false)}>The Dashboard</Link>
         <Link href="/mission" onClick={() => setOpen(false)}>Our Mission</Link>
         <Link href={marketingConfig.signIn} onClick={() => setOpen(false)}>Client Access</Link>
         <a className="marketing-mobile-cta" href={contactHref} onClick={() => setOpen(false)}>Click to Save Time <ArrowUpRight size={18} aria-hidden="true" /></a>
