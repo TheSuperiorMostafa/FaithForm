@@ -33,7 +33,9 @@ export function PrayTab({ data }: { data: WatchPageData }) {
   const [wantsContact, setWantsContact] = useState(false);
   const [website, setWebsite] = useState("");
   const [token, setToken] = useState<string | null>(null);
-  const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
+  const [state, setState] = useState<"idle" | "sending">("idle");
+  /** Who the last request went to. The form stays on screen for another one. */
+  const [sentTo, setSentTo] = useState<Visibility | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [field, setField] = useState<"body" | "contact" | null>(null);
   const turnstileRef = useRef<TurnstileHandle>(null);
@@ -46,6 +48,7 @@ export function PrayTab({ data }: { data: WatchPageData }) {
     event.preventDefault();
     setError(null);
     setField(null);
+    setSentTo(null);
     if (!body.trim()) {
       setField("body");
       setError("Please write your request.");
@@ -90,49 +93,34 @@ export function PrayTab({ data }: { data: WatchPageData }) {
         );
         return;
       }
-      setState("sent");
+      // Stay on the prayer page: clear the request, keep name and email.
+      setSentTo(visibility);
+      setBody("");
+      setWantsContact(false);
+      setPhone("");
+      setToken(null);
+      turnstileRef.current?.reset();
+      setState("idle");
     } catch {
       setState("idle");
       setError("We couldn't reach the church. Check your connection and try again.");
     }
   };
 
-  if (state === "sent") {
-    return (
-      <div className="flex flex-col items-center gap-4 rounded-2xl border border-border bg-card px-6 py-10 text-center">
-        <span
-          aria-hidden
-          className="flex size-12 items-center justify-center rounded-2xl bg-muted text-[var(--watch-accent-ink)]"
-        >
-          <HandHeart className="size-6" strokeWidth={1.75} />
-        </span>
-        <div className="space-y-1.5" role="status">
-          <h3 className="font-heading text-lg font-semibold">Thank you for sharing</h3>
-          <p className="text-[15px] leading-relaxed text-muted-foreground">
-            {visibility === "pastor_only"
+  return (
+    <form onSubmit={submit} noValidate className="flex flex-col gap-5">
+      {sentTo ? (
+        <div role="status" className="flex items-start gap-3 rounded-xl border border-border bg-muted/50 px-4 py-3">
+          <HandHeart aria-hidden className="mt-0.5 size-5 shrink-0 text-[var(--watch-accent-ink)]" strokeWidth={1.75} />
+          <p className="text-sm leading-relaxed">
+            <span className="font-semibold">Thank you for sharing.</span>{" "}
+            {sentTo === "pastor_only"
               ? `Your request was sent to the ${church.name} pastor.`
               : `Your request was sent to the ${church.name} prayer team.`}
           </p>
         </div>
-        <button
-          type="button"
-          className={secondaryButtonClass}
-          onClick={() => {
-            setBody("");
-            setWantsContact(false);
-            setPhone("");
-            setToken(null);
-            setState("idle");
-          }}
-        >
-          Send another
-        </button>
-      </div>
-    );
-  }
+      ) : null}
 
-  return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-5">
       <p className="text-[15px] leading-relaxed text-muted-foreground">
         Share what&apos;s on your heart. The {church.name} prayer team will pray for you this week.
       </p>
@@ -275,9 +263,12 @@ export function PrayTab({ data }: { data: WatchPageData }) {
         </p>
       ) : null}
 
-      <button type="submit" disabled={state === "sending"} className={primaryButtonClass}>
-        {state === "sending" ? "Sending…" : "Send prayer request"}
-      </button>
+      {/* Pinned to the bottom of the panel so it is never hidden below the fold. */}
+      <div className="sticky -bottom-5 z-10 -mx-4 border-t border-border bg-card px-4 py-3 sm:-mx-5 sm:px-5">
+        <button type="submit" disabled={state === "sending"} className={cn(primaryButtonClass, "w-full")}>
+          {state === "sending" ? "Sending…" : "Submit prayer request"}
+        </button>
+      </div>
     </form>
   );
 }

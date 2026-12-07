@@ -20,7 +20,6 @@ import {
 import { buildPlanView, presetDefaults, type PlanView, type PlanViewOptions } from "@/lib/service-plans/view";
 import { absoluteAppPath } from "@/lib/site-url";
 import { sendSms } from "@/lib/sms/send-sms";
-import { textAfterEmail } from "@/lib/sms/email-follow-up";
 import type { ChurchSmsSender } from "@/lib/sms/church-sender";
 
 /**
@@ -468,42 +467,4 @@ export async function textShareLink(input: {
     : `${input.churchName}: here is the ${input.plan.serviceTypeName} plan for ${when}. Let us know if you can make it: ${input.url}`;
   const result = await sendSms(input.sender, input.phone, body);
   return result.ok ? "sent" : "failed";
-}
-
-/**
- * After a plan email went out, texts the person the same link from FaithForm's
- * number when their church has "Text a link after we email someone" on. Keyed
- * by share and plan version, so a retried send never texts twice. Never throws.
- */
-export async function textAfterShareEmail(input: {
-  admin: SupabaseClient;
-  churchId: string;
-  churchName: string;
-  firstName: string | null;
-  phone: string | null;
-  plan: Pick<Plan, "date">;
-  url: string;
-  shareId: string;
-  version: number;
-  updated: boolean;
-}): Promise<void> {
-  const day = input.plan.date
-    ? (() => {
-        const [y, m, d] = input.plan.date.split("-").map(Number);
-        return new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "long", month: "short", day: "numeric" }).format(
-          new Date(Date.UTC(y, m - 1, d, 12)),
-        );
-      })()
-    : null;
-  const what = `the ${input.updated ? "updated " : ""}plan${day ? ` for ${day}` : ""}`;
-  await textAfterEmail({
-    client: input.admin,
-    churchId: input.churchId,
-    churchName: input.churchName,
-    firstName: input.firstName,
-    phone: input.phone,
-    what,
-    url: input.url,
-    dedupeKey: `plan-share:${input.shareId}:${input.version}`,
-  });
 }

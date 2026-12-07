@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { STAFF_NOTIFICATION_EVENTS, emptyStaffPreferences, staffPreferencesSchema, newlyAvailableAttendancePeriods, type StaffNotificationEvent } from "@/lib/notifications/staff-preferences";
 import { getFaithFormSmsSender } from "@/lib/sms/church-sender";
 import { sendSms } from "@/lib/sms/send-sms";
+import { textPastorAfterEmail } from "@/lib/sms/email-follow-up";
 import { renderEmail } from "@/lib/email/layout";
 import { resolveFromAddress } from "@/lib/email/sender";
 import { absoluteAppPath } from "@/lib/site-url";
@@ -81,6 +82,11 @@ export async function dispatchStaffNotifications(client?: SupabaseClient) {
             const result = await new Resend(key).emails.send({ from: `FaithForm <${resolveFromAddress()}>`, to: user.data.user.email, subject: definition.label, html: content.html, text: content.text }, { idempotencyKey: `staff-notice-${job.id}` });
             if (result.error) throw new Error("email_unavailable");
             status = "sent";
+            // A pastor who did not also pick a text for this notice gets the
+            // church's "text after we email you" follow-up, when it is on.
+            if (!current.data.events[job.event].phone) {
+              await textPastorAfterEmail({ client: admin, churchId: job.church_id, userId: job.user_id, what: `about ${definition.label.toLowerCase()}`, url: href, dedupeKey: `staff-notice:${job.id}` });
+            }
           }
         } else if (current.data.phone) {
           // Staff notices come from FaithForm's number, not the church's texting phone.

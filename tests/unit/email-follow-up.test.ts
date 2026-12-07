@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { ChurchSmsSender } from "@/lib/sms/church-sender";
-import { emailFollowUpText, textAfterEmail } from "@/lib/sms/email-follow-up";
+import { emailFollowUpText, textAfterEmail, textPastorAfterEmail } from "@/lib/sms/email-follow-up";
 
 type Row = Record<string, unknown>;
 
@@ -9,6 +9,10 @@ function database(enabled: boolean | null) {
   const tables: Record<string, Row[]> = {
     church_email_text_settings: enabled === null ? [] : [{ church_id: "church", enabled }],
     email_text_followups: [],
+    staff_notification_preferences: [
+      { church_id: "church", user_id: "pastor", phone: "555-123-4567" },
+      { church_id: "church", user_id: "no-phone", phone: "" },
+    ],
   };
   const client = {
     from(table: string) {
@@ -57,18 +61,17 @@ function fakeSend(ok = true) {
 
 const base = {
   churchId: "church",
-  churchName: "Grace Church",
   firstName: "Sam",
   phone: "555-123-4567",
-  what: "the plan for Sunday, Dec 14",
-  url: "https://faithform.example/plan/abc",
-  dedupeKey: "plan-share:share-1:3",
+  what: "our reply to your support request",
+  url: "https://faithform.example/dashboard/support",
+  dedupeKey: "support-reply:comment-1",
   sender,
 };
 
-test("the text names the church and the link", () => {
+test("the text comes from FaithForm and carries the link", () => {
   const body = emailFollowUpText(base);
-  assert.equal(body, "Hi Sam, it's Grace Church via FaithForm. We just emailed you the plan for Sunday, Dec 14: https://faithform.example/plan/abc");
+  assert.equal(body, "Hi Sam, it's FaithForm. We just emailed you our reply to your support request: https://faithform.example/dashboard/support");
   assert.ok(body.length - base.url.length <= 160);
   assert.match(emailFollowUpText({ ...base, firstName: null }), /^Hi there, /);
 });
@@ -99,7 +102,7 @@ test("sent path claims the email once and records the result", async () => {
   assert.equal(await textAfterEmail({ ...base, client: db.client, send }), "sent");
   assert.equal(sent.length, 1);
   assert.equal(sent[0].phone, "555-123-4567");
-  assert.deepEqual(db.tables.email_text_followups, [{ church_id: "church", dedupe_key: "plan-share:share-1:3", status: "sent" }]);
+  assert.deepEqual(db.tables.email_text_followups, [{ church_id: "church", dedupe_key: "support-reply:comment-1", status: "sent" }]);
   // No phone number or message body is stored.
   assert.ok(!JSON.stringify(db.tables.email_text_followups).includes("555"));
 });
@@ -124,5 +127,24 @@ test("a failed or uncertain send is recorded as failed and not retried", async (
   assert.equal(db.tables.email_text_followups[1].status, "failed");
   const { sent, send } = fakeSend();
   assert.equal(await textAfterEmail({ ...base, client: db.client, send }), "duplicate");
+  assert.equal(sent.length, 0);
+});
+
+test("a pastor is texted at the mobile number they saved", async () => {
+  const db = database(true);
+  const { sent, send } = fakeSend();
+  const input = { ...base, phone: undefined };
+  assert.equal(await textPastorAfterEmail({ ...input, userId: "pastor", client: db.client, send }), "sent");
+  assert.equal(sent[0].phone, "555-123-4567");
+  assert.equal(await textPastorAfterEmail({ ...input, userId: "no-phone", dedupeKey: "k2", client: db.client, send }), "no_phone");
+  assert.equal(await textPastorAfterEmail({ ...input, userId: "unknown", dedupeKey: "k3", client: db.client, send }), "no_phone");
+  assert.equal(sent.length, 1);
+});
+
+test("a pastor gets no text when their church has it off", async () => {
+  const db = database(false);
+  const { sent, send } = fakeSend();
+  const input = { ...base, phone: undefined };
+  assert.equal(await textPastorAfterEmail({ ...input, userId: "pastor", client: db.client, send }), "off");
   assert.equal(sent.length, 0);
 });

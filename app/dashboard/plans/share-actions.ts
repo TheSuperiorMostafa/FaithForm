@@ -17,7 +17,6 @@ import {
   shareShowsMaterials,
   shareUrl,
   signEmailAttachments,
-  textAfterShareEmail,
   textShareLink,
   tokenForShare,
   type Delivery,
@@ -188,21 +187,6 @@ export async function createShareAction(planId: string, input: ShareRecipientInp
             updated: false,
           });
         }
-        // Not texted in this send: a short follow-up text from FaithForm's number, if the church wants it.
-        if (delivery.email === "sent" && (delivery.sms === undefined || delivery.sms === "no_sender")) {
-          await textAfterShareEmail({
-            admin,
-            churchId: auth.churchId,
-            churchName: auth.churchName ?? "Your church",
-            firstName: (person.first_name as string | null) ?? null,
-            phone: (person.phone as string | null) ?? null,
-            plan,
-            url,
-            shareId,
-            version: plan.shareVersion,
-            updated: false,
-          });
-        }
         return { shareId, name, delivery };
       });
     }
@@ -302,11 +286,9 @@ export async function resendShareAction(planId: string): Promise<{ ok: true; sen
       const name = [person.first_name, person.last_name].filter(Boolean).join(" ") || "Someone";
       const channels = share.channels as string[];
       const outcomes: Delivery[] = [];
-      let emailed: Delivery | null = null;
-      let texted: Delivery | null = null;
       if (channels.includes("email") && emailsOn && person.email) {
         outcomes.push(
-          (emailed = await emailShareLink({
+          await emailShareLink({
             to: person.email as string,
             personName: name,
             churchName: auth.churchName ?? "Your church",
@@ -317,27 +299,13 @@ export async function resendShareAction(planId: string): Promise<{ ok: true; sen
             message: null,
             includesMaterials: shareShowsMaterials(share.preset as SharePreset) && planHasMaterials(plan),
             attachments: attachmentsFor(filesFor(share), signedFiles),
-          })),
+          }),
         );
       }
       if (channels.includes("sms")) {
         outcomes.push(
-          (texted = await textShareLink({ sender: smsSender, phone: (person.phone as string | null) ?? null, churchName: auth.churchName ?? "Your church", plan, url, updated: true })),
+          await textShareLink({ sender: smsSender, phone: (person.phone as string | null) ?? null, churchName: auth.churchName ?? "Your church", plan, url, updated: true }),
         );
-      }
-      if (emailed === "sent" && (texted === null || texted === "no_sender")) {
-        await textAfterShareEmail({
-          admin,
-          churchId: auth.churchId,
-          churchName: auth.churchName ?? "Your church",
-          firstName: (person.first_name as string | null) ?? null,
-          phone: (person.phone as string | null) ?? null,
-          plan,
-          url,
-          shareId: share.id as string,
-          version: plan.shareVersion,
-          updated: true,
-        });
       }
       if (outcomes.includes("sent")) sent += 1;
       await admin.from("plan_shares").update({ version_sent: plan.shareVersion }).eq("church_id", auth.churchId).eq("id", share.id);

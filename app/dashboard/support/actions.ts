@@ -9,6 +9,7 @@ import {
   sendSupportTicketNotification,
 } from "@/lib/email/support-ticket";
 import { absoluteAppPath } from "@/lib/site-url";
+import { textPastorAfterEmail } from "@/lib/sms/email-follow-up";
 import { SUPPORT_COMMENT_MAX_LENGTH } from "@/lib/support/comments";
 import { recordSupportEmailStatus } from "@/lib/support/email-status";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -104,6 +105,17 @@ export async function submitSupportTicket(params: {
     ]);
     notificationConfirmed = notification.emailed;
     acknowledgmentConfirmed = !submitterEmail || acknowledgment;
+    if (acknowledgment) {
+      // The pastor's text after our email, when their church has it on.
+      await textPastorAfterEmail({
+        client: admin,
+        churchId: auth.churchId,
+        userId: auth.userId,
+        what: "that we received your support request",
+        url: absoluteAppPath("/dashboard/support"),
+        dedupeKey: `support-ack:${ticket.id as string}`,
+      });
+    }
   } catch (notifyError) {
     console.error("submitSupportTicket notify:", notifyError);
   }

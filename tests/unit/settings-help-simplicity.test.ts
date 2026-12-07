@@ -268,7 +268,7 @@ test("a result is shown beside the account it belongs to", () => {
 
 test("connected accounts: one Google row, no relay, confirmed disconnects", () => {
   const card = read("components/settings/connected-accounts-card.tsx");
-  assert.match(card, /Google: Calendar and Gmail/);
+  assert.match(card, /Google: Calendar, Gmail and Drive/);
   assert.doesNotMatch(card, /Google email/);
   assert.doesNotMatch(card, /relay|RTMP/i);
   assert.match(card, /confirmAction\(/);

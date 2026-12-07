@@ -6,11 +6,11 @@ import { saveEmailTextSetting } from "@/app/dashboard/settings/notification-acti
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 
-const EMAIL_TEXT_SETTING_TITLE = "Text a link after we email someone";
+const EMAIL_TEXT_SETTING_TITLE = "Text pastors when FaithForm emails them";
 const EMAIL_TEXT_SETTING_DESCRIPTION =
-  "When FaithForm emails someone for your church, we also text them a short note with the link, from FaithForm's number. Only people with a mobile number on file.";
+  "Every email FaithForm sends one of your pastors is followed by a text to their cell with the link, from FaithForm's number. Each pastor's number is the one they saved under Your mobile number above.";
 
-/** Church-wide choice. Admins change it; everyone else sees whether it is on. */
+/** Church-wide choice for its pastors. Admins change it; everyone else sees whether it is on. */
 export function EmailTextSettingCard({ initial, canEdit, textsAvailable }: { initial: boolean; canEdit: boolean; textsAvailable: boolean }) {
   const [enabled, setEnabled] = useState(initial);
   const [pending, startTransition] = useTransition();
@@ -24,7 +24,7 @@ export function EmailTextSettingCard({ initial, canEdit, textsAvailable }: { ini
           return;
         }
         setEnabled(result.enabled);
-        toast.success(result.enabled ? "Follow-up texts are on. People we email will also get a text with the link." : "Follow-up texts are off. People we email won't get a text.");
+        toast.success(result.enabled ? "Texts are on. Pastors will get a text with the link when FaithForm emails them." : "Texts are off. Pastors will only get FaithForm's emails.");
       } catch {
         toast.error("We couldn't save your texting choice. Please try again.");
       }
@@ -34,8 +34,8 @@ export function EmailTextSettingCard({ initial, canEdit, textsAvailable }: { ini
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Texts for your church</CardTitle>
-        <CardDescription>These choices apply to everyone FaithForm contacts for your church.</CardDescription>
+        <CardTitle>Texts from FaithForm</CardTitle>
+        <CardDescription>Between FaithForm and your pastors. Your congregation and volunteers never get these.</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <div className="flex items-start justify-between gap-4 rounded-2xl border border-border p-5">

@@ -561,8 +561,11 @@ export function PlanEditor({
   const leadersItem = plan.items.find((i) => i.id === leadersFor) ?? null;
   const heading = plan.isTemplate ? plan.title : plan.date ? formatPlanDate(plan.date) : "Plan";
 
+  // The item panel is 460px wide. Beside it the order needs at least ~500px,
+  // which the dashboard only leaves from xl up; below that the panel sits over
+  // the right of the page instead of squeezing every row.
   return (
-    <div className={cn("flex w-full flex-col gap-6", openItem && "lg:pr-[460px]")}>
+    <div className={cn("flex w-full flex-col gap-6", openItem && "xl:pr-[460px]")}>
       <p className="sr-only" aria-live="polite">
         {announcement}
       </p>
@@ -646,14 +649,11 @@ export function PlanEditor({
         )}
       </div>
 
-      {/* With the item panel open it takes 460px from the right, so the side
-          column waits for a much wider screen before sitting beside the order. */}
-      <div
-        className={cn(
-          "grid gap-6",
-          openItem ? "min-[1760px]:grid-cols-[minmax(0,1fr)_320px]" : "xl:grid-cols-[minmax(0,1fr)_320px]",
-        )}
-      >
+      {/* With the item panel open, the side column moves under the order. The
+          page is capped at max-w-6xl, so no screen is wide enough for the order,
+          the side column and the 460px panel side by side: on wide screens the
+          order was squeezed to ~300px and its rows wrapped letter by letter. */}
+      <div className={cn("grid gap-6", !openItem && "xl:grid-cols-[minmax(0,1fr)_320px]")}>
         <section aria-labelledby="order-title" className="min-w-0 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-3">

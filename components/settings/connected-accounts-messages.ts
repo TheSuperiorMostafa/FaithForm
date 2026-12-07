@@ -17,7 +17,7 @@ export const ACCOUNT_NAMES: Record<AccountId, string> = {
 
 const CONNECTED: Record<AccountId, string> = {
   google:
-    "Google is connected. Announcements can fill in from your calendar, and the weekly email is drafted in Gmail.",
+    "Google is connected. Announcements can fill in from your calendar, the weekly email is drafted in Gmail, and a copy is saved to your Google Drive.",
   apple: "iCloud Calendar is connected. Announcements can fill in from it.",
   youtube: "YouTube is connected. Your services can stream to your channel.",
   facebook: "Your Facebook Page is connected.",
@@ -98,7 +98,7 @@ export function readAccountNotice(params: ParamReader): AccountNotice | null {
 /** What stops working, said before anyone disconnects. */
 export const DISCONNECT_CONSEQUENCES: Record<AccountId, string> = {
   google:
-    "Announcements stop filling in from your Google Calendar, and the weekly email is no longer drafted in Gmail. You can connect again at any time.",
+    "Announcements stop filling in from your Google Calendar, and the weekly email is no longer drafted in Gmail or saved to Google Drive. You can connect again at any time.",
   apple:
     "Announcements stop filling in from your iCloud calendar, and Apple Mail drafts stop too. You can connect again at any time.",
   youtube:

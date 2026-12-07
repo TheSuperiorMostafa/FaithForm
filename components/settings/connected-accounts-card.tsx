@@ -41,8 +41,8 @@ function ConnectLink({ account, label }: { account: OAuthAccount; label: string 
 }
 
 /**
- * The accounts FaithForm signs in to for the church: Google (calendar and
- * Gmail together, since it is one sign-in), iCloud Calendar, YouTube and
+ * The accounts FaithForm signs in to for the church: Google (calendar,
+ * Gmail and Drive together, since it is one sign-in), iCloud Calendar, YouTube and
  * Facebook. Each row says what the connection does, and any result lands
  * beside the row it is about.
  */
@@ -134,8 +134,8 @@ export function ConnectedAccountsCard({ status, allowedFeatures }: ConnectedAcco
         {show.google && (
           <AccountRow
             icon={<Calendar className="size-6" strokeWidth={1.75} />}
-            name="Google: Calendar and Gmail"
-            purpose="Fills in your announcements from Google Calendar and drafts the weekly email in Gmail. One sign-in covers both."
+            name="Google: Calendar, Gmail and Drive"
+            purpose="Fills in your announcements from Google Calendar, drafts the weekly email in Gmail and saves a copy of it as a Google Doc in your Drive. One sign-in covers all three."
             state={status.google}
             detail={googleDetail}
             notice={noticeFor("google")}

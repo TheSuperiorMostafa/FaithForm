@@ -1,25 +1,16 @@
 "use client";
 
-import { useEffect, useId, useMemo, useState } from "react";
-import { Bell, BellRing, CalendarDays, CalendarPlus, ChevronDown, Globe } from "lucide-react";
+import { useEffect, useId, useState } from "react";
+import { Bell, BellRing, CalendarDays, CalendarPlus, ChevronDown } from "lucide-react";
 
 import { EmptyState } from "@/components/ui/empty-state";
 import { postToApp } from "@/lib/watch/app-bridge";
 import type { WatchPageData, WatchServiceItem } from "@/lib/watch/types";
 import { cn } from "@/lib/utils";
 
-import { countdownParts, formatServiceDay, formatServiceTime, timeZoneCity } from "../format";
+import { countdownParts, formatServiceDay, formatServiceTime } from "../format";
 import { useNow } from "../hooks";
 import { WatchMenu, watchMenuItemClass } from "../menu";
-
-function supportedTimeZones(): string[] {
-  try {
-    const intl = Intl as typeof Intl & { supportedValuesOf?: (key: string) => string[] };
-    return intl.supportedValuesOf?.("timeZone") ?? [];
-  } catch {
-    return [];
-  }
-}
 
 export function ScheduleTab({
   data,
@@ -34,9 +25,8 @@ export function ScheduleTab({
   onRequestSignIn: () => void;
 }) {
   const { church, schedule } = data;
-  const [timeZone, setTimeZone] = useState(church.timeZone);
-  const [browserZone, setBrowserZone] = useState<string | null>(null);
-  const [allZones, setAllZones] = useState<string[]>([]);
+  // Service times always show in the church's own time zone.
+  const timeZone = church.timeZone;
   const [reminded, setReminded] = useState(() => new Set(data.remindedServiceIds));
   const [pending, setPending] = useState<string | null>(null);
   const [message, setMessage] = useState<{ id: string; text: string } | null>(null);
@@ -44,22 +34,8 @@ export function ScheduleTab({
   const zoneId = useId();
 
   useEffect(() => {
-    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    if (zone) {
-      setBrowserZone(zone);
-      setTimeZone(zone);
-    }
-    setAllZones(supportedTimeZones());
-  }, []);
-
-  useEffect(() => {
     setReminded(new Set(data.remindedServiceIds));
   }, [data.remindedServiceIds]);
-
-  const otherZones = useMemo(
-    () => allZones.filter((zone) => zone !== church.timeZone && zone !== browserZone),
-    [allZones, church.timeZone, browserZone],
-  );
 
   const toggleReminder = async (service: WatchServiceItem) => {
     if (!data.member) {
@@ -258,41 +234,6 @@ export function ScheduleTab({
         ) : null}
         <div className="mt-4">{renderActions(next)}</div>
       </section>
-
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor={zoneId} className="flex items-center gap-2 text-sm font-medium">
-          <Globe className="size-4 text-muted-foreground" aria-hidden />
-          Show times in
-        </label>
-        <select
-          id={zoneId}
-          value={timeZone}
-          onChange={(event) => setTimeZone(event.target.value)}
-          className="min-h-11 w-full rounded-[10px] border-[1.5px] border-border bg-background px-3 text-[15px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          {browserZone && browserZone !== church.timeZone ? (
-            <option value={browserZone}>Your time ({timeZoneCity(browserZone)})</option>
-          ) : null}
-          <option value={church.timeZone}>
-            {browserZone === church.timeZone ? "Your time and church time" : "Church time"} (
-            {timeZoneCity(church.timeZone)})
-          </option>
-          {otherZones.length > 0 ? (
-            <optgroup label="Other time zones">
-              {otherZones.map((zone) => (
-                <option key={zone} value={zone}>
-                  {zone.replace(/_/g, " ")}
-                </option>
-              ))}
-            </optgroup>
-          ) : null}
-        </select>
-        {browserZone && browserZone !== church.timeZone ? (
-          <p className="text-xs text-muted-foreground">
-            {church.name} is in {timeZoneCity(church.timeZone)} time.
-          </p>
-        ) : null}
-      </div>
 
       {rest.length > 0 ? (
         <section aria-label="Later services" className="flex flex-col gap-3">

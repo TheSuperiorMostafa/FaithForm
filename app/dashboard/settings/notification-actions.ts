@@ -27,7 +27,7 @@ export async function saveNotificationPreferences(input: StaffPreferences) {
   return { ok: true as const, preferences: { ...preferences, phone: phone ?? "" } };
 }
 
-/** Church-wide: "Text a link after we email someone". Admins only. */
+/** Church-wide: "Text pastors when FaithForm emails them". Admins only. */
 export async function saveEmailTextSetting(enabled: unknown): Promise<{ ok: true; enabled: boolean } | { ok: false; error: string }> {
   const auth = await getChurchAuth();
   if (!auth) return { ok: false, error: "Sign in to change this setting." };

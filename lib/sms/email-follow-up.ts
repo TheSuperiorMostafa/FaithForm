@@ -6,11 +6,13 @@ import { sendSms, type SendSmsResult } from "@/lib/sms/send-sms";
 import { createAdminClientOrNull } from "@/lib/supabase/admin";
 
 /**
- * "Text a link after we email someone" (Settings → Notifications).
+ * "Text pastors when FaithForm emails them" (Settings → Notifications).
  *
- * When a church turns this on and FaithForm emails a person for that church,
- * FaithForm's own number also texts them a short note with the same link.
- * Off by default (migration 0191).
+ * This is between FaithForm and a church's pastors, never the congregation:
+ * when a church turns it on, every email FaithForm sends one of its pastors
+ * (support replies, notices from Settings → Notifications) is followed by a
+ * short text with the link, from FaithForm's number, to the mobile number
+ * that pastor saved under "Your mobile number". Off by default (migration 0191).
  *
  * Each follow-up claims a row in `email_text_followups` before sending, keyed
  * by a stable `dedupeKey` for the email, so a retried email never sends a
@@ -25,13 +27,12 @@ type SendFn = (sender: ChurchSmsSender, phone: string, message: string) => Promi
 
 export type TextAfterEmailInput = {
   churchId: string;
-  churchName: string;
   firstName?: string | null;
   phone: string | null | undefined;
-  /** What the email held, read after "We just emailed you", e.g. "the plan for Sunday, Dec 14". */
+  /** What the email held, read after "We just emailed you", e.g. "a reply to your support request". */
   what: string;
   url: string;
-  /** Stable per email, e.g. `plan-share:<shareId>:<version>`. */
+  /** Stable per email, e.g. `support-reply:<commentId>`. */
   dedupeKey: string;
   client?: SupabaseClient;
   /** Tests only: the sender and send function. */
@@ -47,12 +48,11 @@ function clip(value: string, max: number): string {
   return clean.length > max ? clean.slice(0, max).trimEnd() : clean;
 }
 
-/** The text itself. Kept short: about 160 characters before the link. */
-export function emailFollowUpText(input: { churchName: string; firstName?: string | null; what: string; url: string }): string {
+/** The text itself, from FaithForm. Kept short: about 160 characters before the link. */
+export function emailFollowUpText(input: { firstName?: string | null; what: string; url: string }): string {
   const name = clip(input.firstName ?? "", 30);
-  const church = clip(input.churchName, 50) || "your church";
   const what = clip(input.what, 70) || "something";
-  return `Hi ${name || "there"}, it's ${church} via FaithForm. We just emailed you ${what}: ${input.url}`;
+  return `Hi ${name || "there"}, it's FaithForm. We just emailed you ${what}: ${input.url}`;
 }
 
 async function readEnabled(client: SupabaseClient, churchId: string): Promise<boolean> {
@@ -77,7 +77,7 @@ async function recordStatus(client: SupabaseClient, churchId: string, dedupeKey:
 }
 
 /**
- * Texts a person a short note after FaithForm emailed them, when their church
+ * Texts a pastor a short note after FaithForm emailed them, when their church
  * has the option on. Never throws: an email's own result must not depend on it.
  */
 export async function textAfterEmail(input: TextAfterEmailInput): Promise<EmailTextOutcome> {
@@ -110,6 +110,35 @@ export async function textAfterEmail(input: TextAfterEmailInput): Promise<EmailT
     }
     await recordStatus(client, input.churchId, dedupeKey, outcome);
     return outcome;
+  } catch {
+    console.error("[email follow-up] Text after email failed.");
+    return "failed";
+  }
+}
+
+export type TextPastorAfterEmailInput = Omit<TextAfterEmailInput, "phone"> & {
+  /** The pastor FaithForm emailed: a member of `churchId`. */
+  userId: string;
+};
+
+/**
+ * `textAfterEmail` for a pastor (a church team member) by user id. The number
+ * is the one they saved in Settings → Notifications; with none saved, nothing
+ * is sent. Never throws.
+ */
+export async function textPastorAfterEmail(input: TextPastorAfterEmailInput): Promise<EmailTextOutcome> {
+  try {
+    const client = input.client ?? createAdminClientOrNull();
+    if (!client) return "failed";
+    const { data, error } = await client
+      .from("staff_notification_preferences")
+      .select("phone")
+      .eq("church_id", input.churchId)
+      .eq("user_id", input.userId)
+      .maybeSingle();
+    if (error) return "failed";
+    const phone = typeof data?.phone === "string" ? data.phone : null;
+    return await textAfterEmail({ ...input, client, phone });
   } catch {
     console.error("[email follow-up] Text after email failed.");
     return "failed";

@@ -212,7 +212,7 @@ function NotesEditor({
         <div className="flex items-center gap-1">
           <Button size="sm" variant="ghost" onClick={emailToMe} aria-label="Email these notes to me">
             <Mail className="size-4" aria-hidden />
-            <span className="max-[380px]:sr-only">Email me</span>
+            <span className="max-[380px]:sr-only">Email me my notes</span>
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger className="min-h-11 gap-1.5 px-3 font-semibold text-foreground">

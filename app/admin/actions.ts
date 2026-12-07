@@ -12,6 +12,7 @@ import {
   sendSupportTicketReply,
 } from "@/lib/email/support-ticket";
 import { absoluteAppPath } from "@/lib/site-url";
+import { textPastorAfterEmail } from "@/lib/sms/email-follow-up";
 import type {
   AdminRole,
   SupportTicketPriority,
@@ -663,6 +664,17 @@ export async function postSupportTicketReply(formData: FormData) {
           message: body.trim(),
           statusLabel: supportStatusLabel(ticket.status as string),
         });
+        if (notificationConfirmed) {
+          // The pastor's text after our email, when their church has it on.
+          await textPastorAfterEmail({
+            client: admin,
+            churchId: ticket.church_id as string,
+            userId: submittedBy,
+            what: "our reply to your support request",
+            url: absoluteAppPath("/dashboard/support"),
+            dedupeKey: `support-reply:${posted.id}`,
+          });
+        }
       }
     }
   } catch (notifyError) {
