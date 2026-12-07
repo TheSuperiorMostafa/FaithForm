@@ -20,6 +20,7 @@ export const marketingConfig = {
   },
 } as const;
 
-export const contactHref = "#contact";
+// Absolute so it works from /mission too; on the home page it only scrolls.
+export const contactHref = "/#contact";
 export const contactEmailHref =
   `mailto:${marketingConfig.contactEmail}?subject=${encodeURIComponent("Let's talk about FaithForm")}`;
