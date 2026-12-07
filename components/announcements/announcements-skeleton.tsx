@@ -158,8 +158,21 @@ export function WeeklyEmailCardSkeleton() {
 /** Events, Groups, Services, Birthdays, Anniversaries: roughly each label's width. */
 const CALENDAR_CHIP_WIDTHS = ["w-[5.5rem]", "w-[5.75rem]", "w-[6.5rem]", "w-[7.25rem]", "w-[9rem]"] as const;
 
-/** "Church calendar": toolbar, weekday labels and day numbers are real. */
-export function CalendarSectionSkeleton({ calendarConnected = true }: { calendarConnected?: boolean } = {}) {
+const CALENDAR_DESCRIPTION_CONNECTED = "Pick any day to see its events, announce one, or add a new event.";
+const CALENDAR_DESCRIPTION_LAYERS_ONLY =
+  "Group meetings, service times and birthdays by day. Connect Google or Apple Calendar in Settings to see and announce your events here too.";
+
+/**
+ * "Church calendar": toolbar, weekday labels and day numbers are real.
+ *
+ * `calendarConnected` is known inside the page (its Suspense fallback) but not
+ * in `loading.tsx`, which runs before anything is read. Unknown, the parts
+ * that depend on it (description, New event, legend) shimmer rather than
+ * guess, so a church without Google or Apple Calendar never sees a New event
+ * button appear and vanish.
+ */
+export function CalendarSectionSkeleton({ calendarConnected }: { calendarConnected?: boolean } = {}) {
+  const known = calendarConnected !== undefined;
   const now = new Date();
   const year = now.getFullYear();
   const monthIndex = now.getMonth();
@@ -170,9 +183,13 @@ export function CalendarSectionSkeleton({ calendarConnected = true }: { calendar
       <SectionHeader
         title="Church calendar"
         description={
-          calendarConnected
-            ? "Pick any day to see its events, announce one, or add a new event."
-            : "Group meetings, service times and birthdays by day. Connect Google or Apple Calendar in Settings to see and announce your events here too."
+          !known ? (
+            <Skeleton className="mt-1 h-5 w-full max-w-md" />
+          ) : calendarConnected ? (
+            CALENDAR_DESCRIPTION_CONNECTED
+          ) : (
+            CALENDAR_DESCRIPTION_LAYERS_ONLY
+          )
         }
       />
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -191,12 +208,14 @@ export function CalendarSectionSkeleton({ calendarConnected = true }: { calendar
           <Button type="button" variant="outline" disabled>
             Today
           </Button>
-          {calendarConnected && (
+          {!known ? (
+            <Skeleton className="min-h-11 w-[8.25rem] rounded-[10px]" />
+          ) : calendarConnected ? (
             <Button type="button" variant="outline" disabled>
               <CalendarPlus className="size-4" strokeWidth={1.75} />
               New event
             </Button>
-          )}
+          ) : null}
         </div>
       </div>
 
@@ -253,7 +272,11 @@ export function CalendarSectionSkeleton({ calendarConnected = true }: { calendar
               ))}
             </div>
           </div>
-          <p className="text-sm text-muted-foreground">{calendarConnected ? "Not announced yet · Posted" : "\u00a0"}</p>
+          {calendarConnected ? (
+            <p className="text-sm text-muted-foreground">Not announced yet · Posted</p>
+          ) : (
+            <Skeleton className="h-5 w-56" />
+          )}
         </div>
 
         <div className="relative w-full">
