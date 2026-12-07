@@ -20,8 +20,8 @@ import {
   type PeopleSort,
 } from "@/components/people/people-format";
 import {
-  SmartSearchOffer,
   SmartSearchPanel,
+  SmartSearchSuggestions,
   useSmartSearch,
 } from "@/components/people/people-smart-search";
 import { PEOPLE_DESCRIPTION, PeopleTabs } from "@/components/people/people-tabs";
@@ -33,6 +33,7 @@ import { Select } from "@/components/ui/select";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { MEMBERSHIP_STATUSES, type MembershipStatus } from "@/lib/people/membership-status";
 import { SMART_SEARCH_QUESTION_MAX, shouldAskQuestion } from "@/lib/people/smart-search/filter";
+import { suggestSearches } from "@/lib/people/smart-search/suggest";
 import type { ChurchMember } from "@/lib/queries/members";
 import { cn } from "@/lib/utils";
 
@@ -124,6 +125,11 @@ export function PeopleManager({
   }, [smartOpen, instantMembers, smartIds, members, sortBy]);
 
   const offerSearch = !smartOpen && shouldAskQuestion(search, instantMembers.length);
+  const suggestions = useMemo(
+    () => (smartOpen ? [] : suggestSearches(search, new Date().toLocaleDateString("en-CA"))),
+    [smartOpen, search],
+  );
+  const showSuggestions = offerSearch || suggestions.length > 0;
 
   const openCreatePanel = useCallback(() => {
     returnFocus.current = document.activeElement as HTMLElement | null;
@@ -368,6 +374,19 @@ export function PeopleManager({
           </Button>
         </form>
 
+        {showSuggestions ? (
+          <SmartSearchSuggestions
+            text={search}
+            instantMatches={instantMembers.length}
+            suggestions={suggestions}
+            showAsk={offerSearch}
+            onAsk={() => smart.ask(search)}
+            onPick={(suggestion) =>
+              suggestion.filter ? smart.applyFilter(suggestion.filter) : smart.chooseFilters(suggestion.edit)
+            }
+          />
+        ) : null}
+
         <SmartSearchPanel search={smart} shownCount={filteredMembers.length} />
 
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
@@ -490,8 +509,9 @@ export function PeopleManager({
               ) : undefined
             }
           />
-        ) : offerSearch && filteredMembers.length === 0 ? (
-          <SmartSearchOffer text={search} instantMatches={0} onSearch={() => smart.ask(search)} />
+        ) : showSuggestions && filteredMembers.length === 0 ? (
+          // The suggestions above say what to do; "no one matches" would not.
+          null
         ) : smartOpen && filteredMembers.length === 0 ? (
           // The question's own states (waiting, unclear, failed, no one) are
           // drawn by the smart search above.
@@ -522,13 +542,6 @@ export function PeopleManager({
           />
         ) : (
           <>
-          {offerSearch ? (
-            <SmartSearchOffer
-              text={search}
-              instantMatches={filteredMembers.length}
-              onSearch={() => smart.ask(search)}
-            />
-          ) : null}
           <List label="People">
             {filteredMembers.map((member) => {
               const status = personStatus(member, isOnApp(member.id));

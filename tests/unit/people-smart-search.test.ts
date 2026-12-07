@@ -481,3 +481,9 @@ test("one search box: plain lookups stay instant, anything else is searched", ()
   assert.equal(shouldAskQuestion("   ", 0), false);
   assert.equal(shouldAskQuestion("x ".repeat(150), 0), false);
 });
+
+test("a phone filter edited on the page survives the strict check", () => {
+  const edited = filterOf({ phone: { match: "ends", digits: "1234" } });
+  assert.deepEqual(normalizeSmartFilter(edited).phone, { match: "ends", digits: "1234" });
+  assert.deepEqual(normalizeSmartFilter(JSON.parse(JSON.stringify(edited))), edited);
+});

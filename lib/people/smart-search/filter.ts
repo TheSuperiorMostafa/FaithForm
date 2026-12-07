@@ -265,10 +265,13 @@ export function normalizeSmartFilter(input: unknown): PeopleSmartFilter {
   const name = cleanTerm(raw.name);
   const nameStartsWith = cleanTerm(raw.nameStartsWith)?.split(" ")[0] ?? null;
 
-  const digits = typeof raw.phoneDigits === "string" ? raw.phoneDigits.replace(/\D/g, "").slice(0, 15) : "";
-  const phoneMatch = PHONE_MATCHES.some((match) => match.value === raw.phoneMatch)
-    ? (raw.phoneMatch as PhoneMatch)
-    : "contains";
+  // The model answers with phoneMatch/phoneDigits; a filter edited on the
+  // page sends phone: { match, digits }. Both mean the same thing.
+  const phoneRaw = (raw.phone && typeof raw.phone === "object" ? raw.phone : {}) as Record<string, unknown>;
+  const rawDigits = raw.phoneDigits ?? phoneRaw.digits;
+  const rawMatch = raw.phoneMatch ?? phoneRaw.match;
+  const digits = typeof rawDigits === "string" ? rawDigits.replace(/\D/g, "").slice(0, 15) : "";
+  const phoneMatch = PHONE_MATCHES.some((match) => match.value === rawMatch) ? (rawMatch as PhoneMatch) : "contains";
 
   const email = cleanTerm(raw.emailContains)?.replace(/\s/g, "").toLowerCase() ?? null;
 

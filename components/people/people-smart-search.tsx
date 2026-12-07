@@ -26,6 +26,7 @@ import {
   type PhoneMatch,
   type SmartFilterChipKey,
 } from "@/lib/people/smart-search/filter";
+import type { SearchSuggestion } from "@/lib/people/smart-search/suggest";
 import { cn } from "@/lib/utils";
 
 type Phase =
@@ -50,8 +51,8 @@ export type SmartSearch = {
   applyFilter: (filter: PeopleSmartFilter) => void;
   /** Back to the instant name, phone and email search. */
   reset: () => void;
-  /** Open the filter form with nothing chosen yet. */
-  chooseFilters: () => void;
+  /** Open the filter form with nothing chosen yet, at one part of it. */
+  chooseFilters: (focus?: SmartFilterChipKey | "all") => void;
 };
 
 export function useSmartSearch(onResult: (memberIds: string[] | null) => void): SmartSearch {
@@ -113,10 +114,10 @@ export function useSmartSearch(onResult: (memberIds: string[] | null) => void): 
     onResult(null);
   }, [onResult]);
 
-  const chooseFilters = useCallback(() => {
+  const chooseFilters = useCallback((focus: SmartFilterChipKey | "all" = "all") => {
     latest.current += 1;
     setPhase({ kind: "done", filter: EMPTY_SMART_FILTER, unknownGroups: [], partlyUnsupported: false });
-    setEditing("all");
+    setEditing(focus);
     onResult([]);
   }, [onResult]);
 
@@ -124,42 +125,58 @@ export function useSmartSearch(onResult: (memberIds: string[] | null) => void): 
 }
 
 /**
- * Under the box while typing: what Search will do with words the instant
- * search can't answer by itself.
+ * Under the box while typing, like Gmail's search chips: the ready-made
+ * searches the words are the start of ("birt" → birthdays this month), and a
+ * row that reads the whole text as a question. A half-typed question never
+ * looks like a dead end.
  */
-export function SmartSearchOffer({
+export function SmartSearchSuggestions({
   text,
   instantMatches,
-  onSearch,
+  suggestions,
+  showAsk,
+  onAsk,
+  onPick,
 }: {
   text: string;
   instantMatches: number;
-  onSearch: () => void;
+  suggestions: SearchSuggestion[];
+  showAsk: boolean;
+  onAsk: () => void;
+  onPick: (suggestion: SearchSuggestion) => void;
 }) {
   const trimmed = text.trim();
-  if (instantMatches === 0) {
-    return (
-      <EmptyState
-        compact
-        icon={Sparkles}
-        title={`Search for “${trimmed}”`}
-        description="No name, phone or email matches yet. Search looks at birthdays, ages, where people live, phone numbers, groups, attendance and more."
-        action={
-          <Button type="button" onClick={onSearch}>
-            <Search aria-hidden />
-            Search
-          </Button>
-        }
-      />
-    );
-  }
+  const shown = trimmed.length > 40 ? `${trimmed.slice(0, 40)}…` : trimmed;
   return (
-    <div className="flex flex-wrap items-center gap-2 text-[15px] text-muted-foreground">
-      <span>Showing names, phones and emails that match.</span>
-      <Button type="button" variant="ghost" onClick={onSearch}>
-        <Sparkles aria-hidden />
-        Search all details for “{trimmed.length > 40 ? `${trimmed.slice(0, 40)}…` : trimmed}”
-      </Button>
+    <div role="group" aria-label="Search suggestions" className="flex flex-col gap-2">
+      <p className="text-[15px] text-muted-foreground">
+        {instantMatches === 0
+          ? "No names, phones or emails match yet. Search by:"
+          : "Showing names, phones and emails that match. Or search by:"}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {suggestions.map((suggestion) => (
+          <button
+            key={suggestion.id}
+            type="button"
+            onClick={() => onPick(suggestion)}
+            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-accent/50 bg-accent/[0.06] px-4 text-[15px] font-semibold text-foreground transition-colors hover:border-accent hover:bg-accent/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {suggestion.edit ? <Pencil className="size-4 text-muted-foreground" aria-hidden /> : null}
+            {suggestion.label}
+          </button>
+        ))}
+        {showAsk ? (
+          <button
+            type="button"
+            onClick={onAsk}
+            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-dashed border-accent/70 bg-card px-4 text-[15px] font-semibold text-foreground transition-colors hover:border-accent hover:bg-accent/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Sparkles className="size-4 text-accent" aria-hidden />
+            Search for “{shown}”
+          </button>
+        ) : null}
+      </div>
     </div>
   );
 }
@@ -241,7 +258,7 @@ export function SmartSearchPanel({ search, shownCount }: { search: SmartSearch; 
           title={`We couldn't tell who “${phase.question}” means`}
           description="Try a name, a phone number, or something like “birthdays in June”, “people in Somerset” or “visitors who came since March”."
           action={
-            <Button type="button" variant="outline" onClick={search.chooseFilters}>
+            <Button type="button" variant="outline" onClick={() => search.chooseFilters()}>
               <Pencil aria-hidden />
               Choose filters instead
             </Button>
