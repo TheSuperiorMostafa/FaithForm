@@ -39,12 +39,17 @@ export function smartSearchSystemPrompt(today: string): string {
     '- "came last Sunday", "attended since March" → attendedSince. "never attended" or "never come" → neverAttended true.',
     '- "in the youth group", "choir members" → groups ["youth"], groups ["choir"]. Use the group\'s name only, without the word "group".',
     '- "men" or "boys" → gender male. "women" or "girls" → gender female.',
-    '- "no phone number", "missing email" → missing ["phone"], missing ["email"].',
+    '- "no phone number", "missing email" → missing ["phone"], missing ["email"]. "people with an email", "has a phone" → has ["email"], has ["phone"].',
+    '- "phone number starts with 1" → phoneMatch "starts", phoneDigits "1". "area code 502" → phoneMatch "starts", phoneDigits "502". "phone ending in 1234" → "ends". A bare number such as "555 12" → phoneMatch "contains", phoneDigits "55512".',
+    '- "gmail users", "emails at yahoo.com" → emailContains "gmail", "yahoo.com".',
+    '- "names starting with J", "last name begins with Mc" → nameStartsWith "J", "Mc".',
+    '- A bare name such as "John" or "mary smith" → name.',
     '- "inactive people" → active "inactive". Only set active when the question says active or inactive.',
     "Combine everything the question asks for: every filled field must match.",
     "",
     "Set partlyUnsupported when part of the question needs something not listed here (giving, notes, family roles, exact birthday or anniversary days or weeks). Fill in the rest.",
-    "Set understood to false when the question is not about finding people in the directory.",
+    "Be generous: short or loosely worded searches are still searches. Make your best reading of them.",
+    "Set understood to false only when the text has nothing to do with finding people in the directory.",
   ].join("\n");
 }
 

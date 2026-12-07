@@ -28,6 +28,21 @@ export const MISSING_FIELDS = [
 ] as const;
 export type MissingField = (typeof MISSING_FIELDS)[number]["value"];
 
+/** The same details, for people who have given them. */
+const HAS_LABELS: Record<MissingField, string> = {
+  phone: "Has phone",
+  email: "Has email",
+  address: "Has address",
+  birthdate: "Has birthday",
+};
+
+export const PHONE_MATCHES = [
+  { value: "starts", label: "starts with" },
+  { value: "ends", label: "ends with" },
+  { value: "contains", label: "contains" },
+] as const;
+export type PhoneMatch = (typeof PHONE_MATCHES)[number]["value"];
+
 export const MONTH_NAMES = [
   "January",
   "February",
@@ -46,6 +61,14 @@ export const MONTH_NAMES = [
 export type PeopleSmartFilter = {
   /** Words that must each appear in a first or last name. */
   name: string | null;
+  /** A first or last name starts with this. */
+  nameStartsWith: string | null;
+  /** Digits in the phone number, as stored or as People shows it. */
+  phone: { match: PhoneMatch; digits: string } | null;
+  /** Part of the email address, such as "gmail". */
+  emailContains: string | null;
+  /** Details the people have given. */
+  has: MissingField[];
   /** Birthday in any of these months, 1–12. */
   birthdayMonths: number[];
   /** Wedding anniversary in any of these months, 1–12. */
@@ -72,6 +95,10 @@ export type PeopleSmartFilter = {
 
 export const EMPTY_SMART_FILTER: PeopleSmartFilter = {
   name: null,
+  nameStartsWith: null,
+  phone: null,
+  emailContains: null,
+  has: [],
   birthdayMonths: [],
   anniversaryMonths: [],
   ageMin: null,
@@ -106,6 +133,22 @@ export const smartSearchModelSchema = z.object({
       "True when part of the question asks for something these fields cannot express (giving, notes, family roles, exact birthday days).",
     ),
   name: z.string().nullable().describe("Part of a first or last name, only if the question names someone."),
+  nameStartsWith: z
+    .string()
+    .nullable()
+    .describe("Letters a first or last name starts with, for questions like \"names starting with J\"."),
+  phoneMatch: z
+    .enum(PHONE_MATCHES.map((match) => match.value) as [PhoneMatch, ...PhoneMatch[]])
+    .nullable()
+    .describe("How phoneDigits must appear in the phone number."),
+  phoneDigits: z.string().nullable().describe("Digits only, for questions about phone numbers or area codes."),
+  emailContains: z
+    .string()
+    .nullable()
+    .describe("Part of an email address, such as a domain like \"gmail\" or \"yahoo.com\"."),
+  has: z
+    .array(z.enum(MISSING_FIELDS.map((field) => field.value) as [MissingField, ...MissingField[]]))
+    .describe("Details the people have given, for questions like \"people with an email\"."),
   birthdayMonths: z.array(z.number().int()).describe("Birthday months as numbers, January = 1."),
   anniversaryMonths: z
     .array(z.number().int())
@@ -220,9 +263,27 @@ export function normalizeSmartFilter(input: unknown): PeopleSmartFilter {
   const notAttendedSince = neverAttended ? null : cleanDate(raw.notAttendedSince);
 
   const name = cleanTerm(raw.name);
+  const nameStartsWith = cleanTerm(raw.nameStartsWith)?.split(" ")[0] ?? null;
+
+  const digits = typeof raw.phoneDigits === "string" ? raw.phoneDigits.replace(/\D/g, "").slice(0, 15) : "";
+  const phoneMatch = PHONE_MATCHES.some((match) => match.value === raw.phoneMatch)
+    ? (raw.phoneMatch as PhoneMatch)
+    : "contains";
+
+  const email = cleanTerm(raw.emailContains)?.replace(/\s/g, "").toLowerCase() ?? null;
+
+  // A detail cannot be both given and missing; asking for both means neither.
+  const missingRaw = uniqueOf(raw.missing, isMissingField);
+  const hasRaw = uniqueOf(raw.has, isMissingField);
+  const missing = missingRaw.filter((field) => !hasRaw.includes(field));
+  const has = hasRaw.filter((field) => !missingRaw.includes(field));
 
   return {
     name: name ? name.split(" ").slice(0, 3).join(" ") : null,
+    nameStartsWith,
+    phone: digits ? { match: phoneMatch, digits } : null,
+    emailContains: email || null,
+    has,
     birthdayMonths: uniqueOf(raw.birthdayMonths, isMonth).sort((a, b) => a - b),
     anniversaryMonths: uniqueOf(raw.anniversaryMonths, isMonth).sort((a, b) => a - b),
     ageMin,
@@ -235,8 +296,23 @@ export function normalizeSmartFilter(input: unknown): PeopleSmartFilter {
     notAttendedSince,
     neverAttended,
     groups: cleanTerms(raw.groups),
-    missing: uniqueOf(raw.missing, isMissingField),
+    missing,
   };
+}
+
+/**
+ * People has one search box. Typing filters names, phones and emails at
+ * once; Search (or Enter) also reads what was typed as a question, such as
+ * "birthdays in June" or "phone starts with 502", and shows that list.
+ *
+ * A single word or number that already matches someone is a plain lookup and
+ * stays one: nothing is sent anywhere for it.
+ */
+export function shouldAskQuestion(text: string, instantMatches: number): boolean {
+  const trimmed = text.trim();
+  if (trimmed.length < 2 || trimmed.length > SMART_SEARCH_QUESTION_MAX) return false;
+  const words = trimmed.split(/\s+/).length;
+  return words > 1 || instantMatches === 0;
 }
 
 export function isEmptySmartFilter(filter: PeopleSmartFilter): boolean {
@@ -249,6 +325,10 @@ export function isEmptySmartFilter(filter: PeopleSmartFilter): boolean {
 
 export type SmartFilterChipKey =
   | "name"
+  | "nameStartsWith"
+  | "phone"
+  | "emailContains"
+  | "has"
   | "birthdayMonths"
   | "anniversaryMonths"
   | "age"
@@ -282,6 +362,14 @@ export function formatSearchDate(value: string): string {
 export function describeSmartFilter(filter: PeopleSmartFilter): SmartFilterChip[] {
   const chips: SmartFilterChip[] = [];
   if (filter.name) chips.push({ key: "name", label: `Name: ${filter.name}` });
+  if (filter.nameStartsWith) {
+    chips.push({ key: "nameStartsWith", label: `Name starts with ${filter.nameStartsWith}` });
+  }
+  if (filter.phone) {
+    const how = PHONE_MATCHES.find((match) => match.value === filter.phone!.match)!.label;
+    chips.push({ key: "phone", label: `Phone ${how} ${filter.phone.digits}` });
+  }
+  if (filter.emailContains) chips.push({ key: "emailContains", label: `Email has ${filter.emailContains}` });
   if (filter.birthdayMonths.length > 0) {
     chips.push({
       key: "birthdayMonths",
@@ -328,6 +416,9 @@ export function describeSmartFilter(filter: PeopleSmartFilter): SmartFilterChip[
     const labels = filter.missing.map((value) => MISSING_FIELDS.find((field) => field.value === value)!.label);
     chips.push({ key: "missing", label: listWords(labels) });
   }
+  if (filter.has.length > 0) {
+    chips.push({ key: "has", label: listWords(filter.has.map((value) => HAS_LABELS[value])) });
+  }
   return chips;
 }
 
@@ -342,6 +433,7 @@ export function withoutChip(filter: PeopleSmartFilter, key: SmartFilterChipKey):
     case "statuses":
     case "groups":
     case "missing":
+    case "has":
       return { ...filter, [key]: [] };
     case "neverAttended":
       return { ...filter, neverAttended: false };

@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { getDaysPresentByMember } from "@/lib/attendance/presence";
 import { UserFacingError } from "@/lib/errors/user-error";
+import { formatUsPhoneDisplay } from "@/lib/sms/phone";
 import { cleanTerm, type PeopleSmartFilter } from "@/lib/people/smart-search/filter";
 
 /**
@@ -123,8 +124,40 @@ export function applySmartFilter<Q extends FilterableQuery<Q>>(
   for (const field of filter.missing) {
     q = field === "birthdate" ? q.is("birthdate", null) : q.or(`${field}.is.null,${field}.eq.""`);
   }
+  for (const field of filter.has) {
+    q = q.not(field, "is", null);
+    if (field !== "birthdate") q = q.neq(field, "");
+  }
+
+  if (filter.nameStartsWith) {
+    const start = cleanTerm(filter.nameStartsWith);
+    if (start) q = q.or(`first_name.ilike."${start}%",last_name.ilike."${start}%"`);
+  }
+  if (filter.emailContains) q = q.or(ilikeAny(["email"], filter.emailContains));
+  // The digits are checked below, against the number as stored and as shown.
+  if (filter.phone) q = q.not("phone", "is", null);
 
   return q;
+}
+
+/**
+ * Phone digits as People shows the number (502-555-1234) and as it is stored
+ * (+15025551234), so "starts with 502" and "starts with 1502" both work.
+ */
+export function phoneMatches(
+  phone: string | null,
+  wanted: NonNullable<PeopleSmartFilter["phone"]>,
+): boolean {
+  if (!phone?.trim()) return false;
+  const stored = phone.replace(/\D/g, "");
+  const shown = (formatUsPhoneDisplay(phone) ?? phone).replace(/\D/g, "");
+  return [stored, shown].some((digits) =>
+    wanted.match === "starts"
+      ? digits.startsWith(wanted.digits)
+      : wanted.match === "ends"
+        ? digits.endsWith(wanted.digits)
+        : digits.includes(wanted.digits),
+  );
 }
 
 /** Whole-word match, so "Bath" finds "Bath, ME" but not "Bathurst Rd". */
@@ -156,6 +189,8 @@ export function matchesSmartFilter(
     const month = row.anniversary ? Number(row.anniversary.slice(5, 7)) : NaN;
     if (!filter.anniversaryMonths.includes(month)) return false;
   }
+
+  if (filter.phone && !phoneMatches(row.phone, filter.phone)) return false;
 
   if (filter.places.length > 0 && !filter.places.some((place) => addressHasPlace(row.address, place))) {
     return false;

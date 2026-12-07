@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Check, CheckSquare, FileSpreadsheet, Plus, Search, Sparkles, UserPlus, Users } from "lucide-react";
+import { Check, CheckSquare, FileSpreadsheet, Plus, Search, UserPlus, Users } from "lucide-react";
 
 import { ProfileAvatar } from "@/components/dashboard/profile-avatar";
 import { ImportPeopleDialog } from "@/components/people/import-people-dialog";
@@ -19,7 +19,11 @@ import {
   type PeopleFilter,
   type PeopleSort,
 } from "@/components/people/people-format";
-import { PeopleSmartSearch } from "@/components/people/people-smart-search";
+import {
+  SmartSearchOffer,
+  SmartSearchPanel,
+  useSmartSearch,
+} from "@/components/people/people-smart-search";
 import { PEOPLE_DESCRIPTION, PeopleTabs } from "@/components/people/people-tabs";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -28,6 +32,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Select } from "@/components/ui/select";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { MEMBERSHIP_STATUSES, type MembershipStatus } from "@/lib/people/membership-status";
+import { SMART_SEARCH_QUESTION_MAX, shouldAskQuestion } from "@/lib/people/smart-search/filter";
 import type { ChurchMember } from "@/lib/queries/members";
 import { cn } from "@/lib/utils";
 
@@ -99,18 +104,26 @@ export function PeopleManager({
 
   const counts = useMemo(() => countPeople(members, isOnApp), [members, isOnApp]);
 
-  /** "Ask a question": open, and the people who fit once it is answered. */
-  const [smartOpen, setSmartOpen] = useState(false);
+  /** The people a searched question found, once it is answered. */
   const [smartIds, setSmartIds] = useState<Set<string> | null>(null);
+  const onSmartResult = useCallback((ids: string[] | null) => setSmartIds(ids ? new Set(ids) : null), []);
+  const smart = useSmartSearch(onSmartResult);
+  const smartOpen = smart.active;
+
+  /** As-you-type matches on name, phone and email. */
+  const instantMembers = useMemo(
+    () => filterPeople(members, { search, filter, sortBy, isOnApp, membershipStatus }),
+    [members, search, filter, sortBy, isOnApp, membershipStatus],
+  );
 
   const filteredMembers = useMemo(() => {
-    if (smartOpen) {
-      // The answer is a list of ids; the rows are the ones this page already
-      // shows, so edits made here appear in the results too.
-      return smartIds ? sortPeople(members.filter((member) => smartIds.has(member.id)), sortBy) : [];
-    }
-    return filterPeople(members, { search, filter, sortBy, isOnApp, membershipStatus });
-  }, [members, search, filter, sortBy, isOnApp, membershipStatus, smartOpen, smartIds]);
+    if (!smartOpen) return instantMembers;
+    // The answer is a list of ids; the rows are the ones this page already
+    // shows, so edits made here appear in the results too.
+    return smartIds ? sortPeople(members.filter((member) => smartIds.has(member.id)), sortBy) : [];
+  }, [smartOpen, instantMembers, smartIds, members, sortBy]);
+
+  const offerSearch = !smartOpen && shouldAskQuestion(search, instantMembers.length);
 
   const openCreatePanel = useCallback(() => {
     returnFocus.current = document.activeElement as HTMLElement | null;
@@ -311,43 +324,51 @@ export function PeopleManager({
       {attention}
 
       <section aria-label="Find a person" className="flex flex-col gap-5">
-        {smartOpen ? (
-          <PeopleSmartSearch
-            shownCount={filteredMembers.length}
-            onResult={(ids) => setSmartIds(ids ? new Set(ids) : null)}
-            onClose={() => {
-              setSmartOpen(false);
-              setSmartIds(null);
-            }}
-          />
-        ) : (
-        <div className="flex flex-col gap-3 sm:flex-row">
-        <div className="relative flex-1" data-coach="people-search">
-          <label htmlFor="people-search" className="sr-only">
-            Search people
-          </label>
-          <Search
-            className="pointer-events-none absolute left-5 top-1/2 size-6 -translate-y-1/2 text-muted-foreground"
-            aria-hidden
-          />
-          <input
-            id="people-search"
-            type="search"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search by name, phone or email"
-            autoComplete="off"
-            className="min-h-14 w-full rounded-2xl border-[1.5px] border-border bg-card pl-14 pr-5 text-lg text-foreground shadow-sm outline-none transition-colors placeholder:text-muted-foreground focus:border-accent focus:ring-2 focus:ring-accent/25"
-          />
-        </div>
-          {members.length > 0 ? (
-            <Button type="button" size="lg" variant="outline" className="min-h-14" onClick={() => setSmartOpen(true)}>
-              <Sparkles aria-hidden />
-              Ask a question
-            </Button>
-          ) : null}
-        </div>
-        )}
+        <form
+          role="search"
+          className="flex flex-col gap-3 sm:flex-row"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (shouldAskQuestion(search, instantMembers.length)) smart.ask(search);
+          }}
+        >
+          <div className="relative flex-1" data-coach="people-search">
+            <label htmlFor="people-search" className="sr-only">
+              Search people
+            </label>
+            <Search
+              className="pointer-events-none absolute left-5 top-1/2 size-6 -translate-y-1/2 text-muted-foreground"
+              aria-hidden
+            />
+            <input
+              id="people-search"
+              type="search"
+              value={search}
+              onChange={(event) => {
+                setSearch(event.target.value);
+                // Typing again goes back to as-you-type matches.
+                if (smart.active) smart.reset();
+              }}
+              maxLength={SMART_SEARCH_QUESTION_MAX}
+              placeholder="Search by name or phone, or try “birthdays in June”"
+              autoComplete="off"
+              className="min-h-14 w-full rounded-2xl border-[1.5px] border-border bg-card pl-14 pr-5 text-lg text-foreground shadow-sm outline-none transition-colors placeholder:text-muted-foreground focus:border-accent focus:ring-2 focus:ring-accent/25"
+            />
+          </div>
+          <Button
+            type="button"
+            size="lg"
+            variant="outline"
+            className="min-h-14"
+            onClick={() => smart.ask(search)}
+            disabled={smart.phase.kind === "pending" || search.trim().length < 2}
+          >
+            <Search aria-hidden />
+            {smart.phase.kind === "pending" ? "Searching…" : "Search"}
+          </Button>
+        </form>
+
+        <SmartSearchPanel search={smart} shownCount={filteredMembers.length} />
 
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
           {smartOpen ? null : (
@@ -469,6 +490,8 @@ export function PeopleManager({
               ) : undefined
             }
           />
+        ) : offerSearch && filteredMembers.length === 0 ? (
+          <SmartSearchOffer text={search} instantMatches={0} onSearch={() => smart.ask(search)} />
         ) : smartOpen && filteredMembers.length === 0 ? (
           // The question's own states (waiting, unclear, failed, no one) are
           // drawn by the smart search above.
@@ -498,6 +521,14 @@ export function PeopleManager({
             }
           />
         ) : (
+          <>
+          {offerSearch ? (
+            <SmartSearchOffer
+              text={search}
+              instantMatches={filteredMembers.length}
+              onSearch={() => smart.ask(search)}
+            />
+          ) : null}
           <List label="People">
             {filteredMembers.map((member) => {
               const status = personStatus(member, isOnApp(member.id));
@@ -547,6 +578,7 @@ export function PeopleManager({
               );
             })}
           </List>
+          </>
         )}
       </section>
 

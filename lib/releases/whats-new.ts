@@ -57,11 +57,11 @@ export const RELEASES: readonly WhatsNewRelease[] = [
     items: [
       {
         id: "update-17/people-ask-a-question",
-        title: "Find people by asking a question",
+        title: "Search People the way you’d say it",
         body:
-          "On People, tap Ask a question and type something like “birthdays in June” or “members who haven't come since September”. You see the list and exactly what was searched, and can change it.",
+          "Type “birthdays in June”, “phone starts with 502” or “members who haven't come since September” in the People search and press Search. You see the list and exactly what was searched, and can change it.",
         feature: "people",
-        links: [{ href: "/dashboard/people", label: "Ask about your people" }],
+        links: [{ href: "/dashboard/people", label: "Search your people" }],
       },
       {
         id: "update-17/people-anniversaries",

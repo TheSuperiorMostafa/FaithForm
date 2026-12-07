@@ -1,7 +1,7 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
-import { ArrowLeft, HelpCircle, Pencil, Search, Sparkles } from "lucide-react";
+import { useCallback, useId, useRef, useState } from "react";
+import { HelpCircle, Pencil, Search, Sparkles } from "lucide-react";
 
 import {
   askPeopleSmartSearch,
@@ -20,24 +20,18 @@ import {
   EMPTY_SMART_FILTER,
   MISSING_FIELDS,
   MONTH_NAMES,
-  SMART_SEARCH_QUESTION_MAX,
+  PHONE_MATCHES,
   describeSmartFilter,
   type PeopleSmartFilter,
+  type PhoneMatch,
   type SmartFilterChipKey,
 } from "@/lib/people/smart-search/filter";
 import { cn } from "@/lib/utils";
 
-const EXAMPLES = [
-  "Birthdays in June",
-  "Members who haven't come since September",
-  "Kids under 10",
-  "People who live in Somerset",
-];
-
 type Phase =
   | { kind: "idle" }
-  | { kind: "pending" }
-  | { kind: "unclear" }
+  | { kind: "pending"; question: string | null }
+  | { kind: "unclear"; question: string }
   | { kind: "error"; message: string; retry: () => void }
   | {
       kind: "done";
@@ -46,135 +40,137 @@ type Phase =
       partlyUnsupported: boolean;
     };
 
-type Props = {
-  /** The people who fit, by id, or null while there is no answer to show. */
-  onResult: (memberIds: string[] | null) => void;
-  onClose: () => void;
-  /** How many of the matches are in the list below. */
-  shownCount: number;
+export type SmartSearch = {
+  phase: Phase;
+  /** True while a question's answer, or an edited filter, decides the list. */
+  active: boolean;
+  editing: SmartFilterChipKey | "all" | null;
+  setEditing: (key: SmartFilterChipKey | "all" | null) => void;
+  ask: (question: string) => void;
+  applyFilter: (filter: PeopleSmartFilter) => void;
+  /** Back to the instant name, phone and email search. */
+  reset: () => void;
+  /** Open the filter form with nothing chosen yet. */
+  chooseFilters: () => void;
 };
 
-/**
- * "Ask a question" on People. The question becomes a filter shown as chips;
- * the people who fit appear in the usual list, with the usual actions.
- */
-export function PeopleSmartSearch({ onResult, onClose, shownCount }: Props) {
-  const [question, setQuestion] = useState("");
+export function useSmartSearch(onResult: (memberIds: string[] | null) => void): SmartSearch {
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
   const [editing, setEditing] = useState<SmartFilterChipKey | "all" | null>(null);
   const latest = useRef(0);
-  const inputId = useId();
 
-  async function run(request: () => Promise<SmartSearchResponse>, retry: () => void) {
-    const id = ++latest.current;
-    setPhase({ kind: "pending" });
+  const run = useCallback(
+    async (question: string | null, request: () => Promise<SmartSearchResponse>, retry: () => void) => {
+      const id = ++latest.current;
+      setPhase({ kind: "pending", question });
+      setEditing(null);
+      onResult(null);
+      let response: SmartSearchResponse;
+      try {
+        response = await request();
+      } catch {
+        response = { ok: false, error: "We couldn't search your people. Check your connection and try again." };
+      }
+      // A newer search started, or the box was cleared, while this one was out.
+      if (id !== latest.current) return;
+      if (!response.ok) {
+        setPhase({ kind: "error", message: response.error, retry });
+      } else if (!response.understood) {
+        setPhase({ kind: "unclear", question: question ?? "" });
+      } else {
+        setPhase({
+          kind: "done",
+          filter: response.filter,
+          unknownGroups: response.unknownGroups,
+          partlyUnsupported: response.partlyUnsupported,
+        });
+        onResult(response.memberIds);
+      }
+    },
+    [onResult],
+  );
+
+  const ask = useCallback(
+    function ask(question: string) {
+      const trimmed = question.trim();
+      if (trimmed.length < 2) return;
+      void run(trimmed, () => askPeopleSmartSearch(trimmed), () => ask(trimmed));
+    },
+    [run],
+  );
+
+  const applyFilter = useCallback(
+    function applyFilter(filter: PeopleSmartFilter) {
+      void run(null, () => runPeopleSmartFilter(filter), () => applyFilter(filter));
+    },
+    [run],
+  );
+
+  const reset = useCallback(() => {
+    latest.current += 1;
+    setPhase({ kind: "idle" });
     setEditing(null);
     onResult(null);
-    let response: SmartSearchResponse;
-    try {
-      response = await request();
-    } catch {
-      response = { ok: false, error: "We couldn't search your people. Check your connection and try again." };
-    }
-    // A newer question was asked while this one was out.
-    if (id !== latest.current) return;
-    if (!response.ok) {
-      setPhase({ kind: "error", message: response.error, retry });
-    } else if (!response.understood) {
-      setPhase({ kind: "unclear" });
-    } else {
-      setPhase({
-        kind: "done",
-        filter: response.filter,
-        unknownGroups: response.unknownGroups,
-        partlyUnsupported: response.partlyUnsupported,
-      });
-      onResult(response.memberIds);
-    }
-  }
+  }, [onResult]);
 
-  function ask(text: string) {
-    const trimmed = text.trim();
-    if (trimmed.length < 3) return;
-    void run(() => askPeopleSmartSearch(trimmed), () => ask(trimmed));
-  }
+  const chooseFilters = useCallback(() => {
+    latest.current += 1;
+    setPhase({ kind: "done", filter: EMPTY_SMART_FILTER, unknownGroups: [], partlyUnsupported: false });
+    setEditing("all");
+    onResult([]);
+  }, [onResult]);
 
-  function applyFilter(filter: PeopleSmartFilter) {
-    void run(() => runPeopleSmartFilter(filter), () => applyFilter(filter));
-  }
+  return { phase, active: phase.kind !== "idle", editing, setEditing, ask, applyFilter, reset, chooseFilters };
+}
 
+/**
+ * Under the box while typing: what Search will do with words the instant
+ * search can't answer by itself.
+ */
+export function SmartSearchOffer({
+  text,
+  instantMatches,
+  onSearch,
+}: {
+  text: string;
+  instantMatches: number;
+  onSearch: () => void;
+}) {
+  const trimmed = text.trim();
+  if (instantMatches === 0) {
+    return (
+      <EmptyState
+        compact
+        icon={Sparkles}
+        title={`Search for “${trimmed}”`}
+        description="No name, phone or email matches yet. Search looks at birthdays, ages, where people live, phone numbers, groups, attendance and more."
+        action={
+          <Button type="button" onClick={onSearch}>
+            <Search aria-hidden />
+            Search
+          </Button>
+        }
+      />
+    );
+  }
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-[15px] text-muted-foreground">
+      <span>Showing names, phones and emails that match.</span>
+      <Button type="button" variant="ghost" onClick={onSearch}>
+        <Sparkles aria-hidden />
+        Search all details for “{trimmed.length > 40 ? `${trimmed.slice(0, 40)}…` : trimmed}”
+      </Button>
+    </div>
+  );
+}
+
+/** What the search understood, as chips that open a form to change it. */
+export function SmartSearchPanel({ search, shownCount }: { search: SmartSearch; shownCount: number }) {
+  const { phase, editing, setEditing, applyFilter } = search;
   const chips = phase.kind === "done" ? describeSmartFilter(phase.filter) : [];
 
   return (
-    <div className="flex flex-col gap-5">
-      <form
-        className="flex flex-col gap-3 sm:flex-row"
-        onSubmit={(event) => {
-          event.preventDefault();
-          ask(question);
-        }}
-      >
-        <div className="relative flex-1">
-          <label htmlFor={inputId} className="sr-only">
-            Ask about your people
-          </label>
-          <Sparkles
-            className="pointer-events-none absolute left-5 top-1/2 size-6 -translate-y-1/2 text-accent"
-            aria-hidden
-          />
-          <input
-            id={inputId}
-            type="search"
-            value={question}
-            onChange={(event) => setQuestion(event.target.value)}
-            maxLength={SMART_SEARCH_QUESTION_MAX}
-            placeholder="Ask, for example “birthdays in June”"
-            autoComplete="off"
-            autoFocus
-            className="min-h-14 w-full rounded-2xl border-[1.5px] border-accent/60 bg-card pl-14 pr-5 text-lg text-foreground shadow-sm outline-none transition-colors placeholder:text-muted-foreground focus:border-accent focus:ring-2 focus:ring-accent/25"
-          />
-        </div>
-        <div className="flex gap-2">
-          <Button
-            type="submit"
-            size="lg"
-            className="min-h-14 flex-1 sm:flex-none"
-            disabled={phase.kind === "pending" || question.trim().length < 3}
-          >
-            <Search aria-hidden />
-            {phase.kind === "pending" ? "Searching…" : "Find people"}
-          </Button>
-          <Button type="button" size="lg" variant="outline" className="min-h-14" onClick={onClose}>
-            <ArrowLeft aria-hidden />
-            Back to all people
-          </Button>
-        </div>
-      </form>
-
-      {phase.kind === "idle" ? (
-        <div className="flex flex-col gap-3">
-          <p className="text-[15px] text-muted-foreground">
-            Ask in your own words. You can search by birthday, anniversary, age, where people live, membership status, groups and
-            when they last came. Only your question is sent to be understood; no one&apos;s details are.
-          </p>
-          <div role="group" aria-label="Example questions" className="flex flex-wrap gap-2">
-            {EXAMPLES.map((example) => (
-              <button
-                key={example}
-                type="button"
-                onClick={() => {
-                  setQuestion(example);
-                  ask(example);
-                }}
-                className="inline-flex min-h-11 items-center rounded-full border border-border bg-card px-5 text-[15px] font-semibold text-foreground/80 transition-colors hover:border-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                {example}
-              </button>
-            ))}
-          </div>
-        </div>
-      ) : null}
-
+    <>
       {phase.kind === "done" ? (
         <div className="flex flex-col gap-3" aria-live="polite">
           <div className="flex flex-wrap items-center gap-2">
@@ -192,7 +188,6 @@ export function PeopleSmartSearch({ onResult, onClose, shownCount }: Props) {
                   key={chip.key}
                   type="button"
                   aria-label={`Change ${chip.label}`}
-                  aria-expanded={editing !== null}
                   onClick={() => setEditing(chip.key)}
                   className="inline-flex min-h-11 items-center gap-2 rounded-full border border-primary/30 bg-primary/[0.06] px-4 text-[15px] font-semibold text-foreground transition-colors hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:bg-accent/10"
                 >
@@ -201,13 +196,18 @@ export function PeopleSmartSearch({ onResult, onClose, shownCount }: Props) {
                 </button>
               ))}
             </div>
-            <Button type="button" variant="ghost" onClick={() => setEditing(editing ? null : "all")}>
+            <Button
+              type="button"
+              variant="ghost"
+              aria-expanded={editing !== null}
+              onClick={() => setEditing(editing ? null : "all")}
+            >
               {editing ? "Close changes" : "Change search"}
             </Button>
           </div>
           {phase.partlyUnsupported ? (
             <p className="text-[15px] text-muted-foreground">
-              Part of your question can&apos;t be searched yet, so these people fit only what&apos;s shown above.
+              Part of your search can&apos;t be looked up yet, so these people fit only what&apos;s shown above.
             </p>
           ) : null}
           {phase.unknownGroups.length > 0 ? (
@@ -238,17 +238,11 @@ export function PeopleSmartSearch({ onResult, onClose, shownCount }: Props) {
         <EmptyState
           compact
           icon={HelpCircle}
-          title="We couldn't tell who to look for"
-          description="Try naming one thing to search by, such as “birthdays in June”, “people in Somerset” or “visitors who came since March”."
+          title={`We couldn't tell who “${phase.question}” means`}
+          description="Try a name, a phone number, or something like “birthdays in June”, “people in Somerset” or “visitors who came since March”."
           action={
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => {
-                setPhase({ kind: "done", filter: EMPTY_SMART_FILTER, unknownGroups: [], partlyUnsupported: false });
-                setEditing("all");
-              }}
-            >
+            <Button type="button" variant="outline" onClick={search.chooseFilters}>
+              <Pencil aria-hidden />
               Choose filters instead
             </Button>
           }
@@ -269,7 +263,7 @@ export function PeopleSmartSearch({ onResult, onClose, shownCount }: Props) {
           }
         />
       ) : null}
-    </div>
+    </>
   );
 }
 
@@ -360,6 +354,8 @@ function SmartFilterEditor({
   const [groups, setGroups] = useState(filter.groups.join(", "));
   const [ageMin, setAgeMin] = useState(filter.ageMin?.toString() ?? "");
   const [ageMax, setAgeMax] = useState(filter.ageMax?.toString() ?? "");
+  const [phoneMatch, setPhoneMatch] = useState<PhoneMatch>(filter.phone?.match ?? "starts");
+  const [phoneDigits, setPhoneDigits] = useState(filter.phone?.digits ?? "");
   const set = (patch: Partial<PeopleSmartFilter>) => setDraft((prev) => ({ ...prev, ...patch }));
   const focus = (key: SmartFilterChipKey) => focusKey === key;
 
@@ -375,6 +371,7 @@ function SmartFilterEditor({
           groups: splitList(groups),
           ageMin: numberOrNull(ageMin),
           ageMax: numberOrNull(ageMax),
+          phone: phoneDigits.replace(/\D/g, "") ? { match: phoneMatch, digits: phoneDigits.replace(/\D/g, "") } : null,
         });
       }}
     >
@@ -385,6 +382,47 @@ function SmartFilterEditor({
             value={draft.name ?? ""}
             autoFocus={focus("name")}
             onChange={(event) => set({ name: event.target.value || null })}
+          />
+        </Field>
+        <Field label="Name starts with" htmlFor={`${id}-name-start`}>
+          <Input
+            id={`${id}-name-start`}
+            value={draft.nameStartsWith ?? ""}
+            autoFocus={focus("nameStartsWith")}
+            onChange={(event) => set({ nameStartsWith: event.target.value || null })}
+          />
+        </Field>
+        <Field label="Phone number" htmlFor={`${id}-phone`}>
+          <div className="flex gap-2">
+            <Select
+              aria-label="How the phone number matches"
+              value={phoneMatch}
+              onChange={(event) => setPhoneMatch(event.target.value as PhoneMatch)}
+              className="min-h-11 w-auto"
+            >
+              {PHONE_MATCHES.map((match) => (
+                <option key={match.value} value={match.value}>
+                  {match.label[0].toUpperCase() + match.label.slice(1)}
+                </option>
+              ))}
+            </Select>
+            <Input
+              id={`${id}-phone`}
+              inputMode="numeric"
+              value={phoneDigits}
+              autoFocus={focus("phone")}
+              placeholder="502"
+              onChange={(event) => setPhoneDigits(event.target.value)}
+            />
+          </div>
+        </Field>
+        <Field label="Email includes" htmlFor={`${id}-email`}>
+          <Input
+            id={`${id}-email`}
+            value={draft.emailContains ?? ""}
+            autoFocus={focus("emailContains")}
+            placeholder="gmail"
+            onChange={(event) => set({ emailContains: event.target.value || null })}
           />
         </Field>
         <Field label="Lives in (city, state or zip)" htmlFor={`${id}-places`}>
@@ -564,10 +602,37 @@ function SmartFilterEditor({
               type="button"
               aria-pressed={draft.missing.includes(field.value)}
               autoFocus={focus("missing") && index === 0}
-              onClick={() => set({ missing: toggle(draft.missing, field.value) })}
+              onClick={() =>
+                set({
+                  missing: toggle(draft.missing, field.value),
+                  has: draft.has.filter((value) => value !== field.value),
+                })
+              }
               className={toggleClass(draft.missing.includes(field.value))}
             >
               {field.label}
+            </button>
+          ))}
+        </div>
+      </Field>
+
+      <Field label="Has">
+        <div role="group" aria-label="Has" className="flex flex-wrap gap-2">
+          {MISSING_FIELDS.map((field, index) => (
+            <button
+              key={field.value}
+              type="button"
+              aria-pressed={draft.has.includes(field.value)}
+              autoFocus={focus("has") && index === 0}
+              onClick={() =>
+                set({
+                  has: toggle(draft.has, field.value),
+                  missing: draft.missing.filter((value) => value !== field.value),
+                })
+              }
+              className={toggleClass(draft.has.includes(field.value))}
+            >
+              {field.label.replace(/^No (\w)/, (_, first: string) => first.toUpperCase())}
             </button>
           ))}
         </div>

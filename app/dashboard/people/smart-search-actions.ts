@@ -69,7 +69,7 @@ export async function askPeopleSmartSearch(question: unknown): Promise<SmartSear
     const { auth } = gate;
 
     const text = typeof question === "string" ? question.trim() : "";
-    if (text.length < 3) return { ok: false, error: "Type a question, such as “birthdays in June”." };
+    if (text.length < 2) return { ok: false, error: "Type a name, a phone number, or something like “birthdays in June”." };
     if (text.length > SMART_SEARCH_QUESTION_MAX) {
       return { ok: false, error: `Keep the question under ${SMART_SEARCH_QUESTION_MAX} characters.` };
     }

@@ -1,4 +1,4 @@
-import { Plus, Search, Sparkles } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 
 import { PEOPLE_DESCRIPTION, PeopleTabs } from "@/components/people/people-tabs";
 import { Button } from "@/components/ui/button";
@@ -42,12 +42,12 @@ export default async function PeopleLoading() {
               aria-hidden
             />
             <div className="flex min-h-14 w-full items-center rounded-2xl border-[1.5px] border-border bg-card pl-14 pr-5 text-lg text-muted-foreground shadow-sm">
-              Search by name, phone or email
+              Search by name or phone, or try “birthdays in June”
             </div>
           </div>
           <Button type="button" size="lg" variant="outline" className="min-h-14" disabled>
-            <Sparkles aria-hidden />
-            Ask a question
+            <Search aria-hidden />
+            Search
           </Button>
         </div>
 

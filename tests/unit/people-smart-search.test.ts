@@ -8,6 +8,7 @@ import {
   cleanTerm,
   describeSmartFilter,
   isEmptySmartFilter,
+  shouldAskQuestion,
   normalizeSmartFilter,
   smartSearchModelSchema,
   withoutChip,
@@ -18,6 +19,7 @@ import {
   applySmartFilter,
   birthdateRange,
   matchesSmartFilter,
+  phoneMatches,
   searchPeople,
   yearsBefore,
   type FilterableQuery,
@@ -41,6 +43,11 @@ const modelAnswer = {
   name: null,
   birthdayMonths: [6],
   anniversaryMonths: [],
+  nameStartsWith: null,
+  phoneMatch: null,
+  phoneDigits: null,
+  emailContains: null,
+  has: [],
   ageMin: null,
   ageMax: null,
   places: ["Somerset"],
@@ -58,7 +65,8 @@ test("the model schema accepts a full answer and rejects values outside its list
   assert.equal(smartSearchModelSchema.safeParse(modelAnswer).success, true);
   assert.equal(smartSearchModelSchema.safeParse({ ...modelAnswer, statuses: ["admin"] }).success, false);
   assert.equal(smartSearchModelSchema.safeParse({ ...modelAnswer, missing: ["notes"] }).success, false);
-  const { places: _places, ...withoutPlaces } = modelAnswer;
+  const withoutPlaces: Partial<typeof modelAnswer> = { ...modelAnswer };
+  delete withoutPlaces.places;
   assert.equal(smartSearchModelSchema.safeParse(withoutPlaces).success, false);
 });
 
@@ -395,4 +403,81 @@ test("searchPeople reads no attendance or groups when the filter doesn't need th
   assert.deepEqual(result.memberIds, ["a", "b", "c"]);
   assert.equal(presenceLoads, 0);
   assert.deepEqual(reads.map((read) => read.table), ["members"]);
+});
+
+// ---------------------------------------------------------------------------
+// Phone, email, names and given details
+// ---------------------------------------------------------------------------
+
+test("a phone question becomes digits and how they must match", () => {
+  const answer = smartSearchModelSchema.parse({ ...modelAnswer, birthdayMonths: [], places: [], statuses: [], notAttendedSince: null, phoneMatch: "starts", phoneDigits: "1" });
+  const filter = normalizeSmartFilter(answer);
+  assert.deepEqual(filter.phone, { match: "starts", digits: "1" });
+  assert.deepEqual(describeSmartFilter(filter).map((chip) => chip.label), ["Phone starts with 1"]);
+  assert.deepEqual(normalizeSmartFilter({ phoneDigits: "(502) 555-" }).phone, { match: "contains", digits: "502555" });
+  assert.equal(normalizeSmartFilter({ phoneMatch: "starts", phoneDigits: "abc" }).phone, null);
+  assert.equal(normalizeSmartFilter({ phoneMatch: "regex", phoneDigits: "5" }).phone?.match, "contains");
+  assert.equal(withoutChip(filter, "phone").phone, null);
+});
+
+test("phone digits match the number as stored and as People shows it", () => {
+  assert.equal(phoneMatches("+15025551234", { match: "starts", digits: "1" }), true);
+  assert.equal(phoneMatches("+15025551234", { match: "starts", digits: "502" }), true);
+  assert.equal(phoneMatches("+15025551234", { match: "starts", digits: "1502" }), true);
+  assert.equal(phoneMatches("+15025551234", { match: "starts", digits: "555" }), false);
+  assert.equal(phoneMatches("+15025551234", { match: "ends", digits: "1234" }), true);
+  assert.equal(phoneMatches("+15025551234", { match: "contains", digits: "5551" }), true);
+  assert.equal(phoneMatches("+441632960123", { match: "starts", digits: "44" }), true);
+  assert.equal(phoneMatches(null, { match: "contains", digits: "1" }), false);
+  assert.equal(phoneMatches("  ", { match: "contains", digits: "1" }), false);
+  const filter = filterOf({ phone: { match: "starts", digits: "1" } });
+  assert.equal(matchesSmartFilter(row({ phone: "+15025551234" }), filter), true);
+  assert.equal(matchesSmartFilter(row({ phone: null }), filter), false);
+});
+
+test("name starts, email and given details become database conditions", () => {
+  const query = applySmartFilter(
+    new RecordingQuery(),
+    CHURCH,
+    filterOf({ nameStartsWith: "Mc", emailContains: "gmail.com", has: ["email", "birthdate"], phone: { match: "starts", digits: "502" } }),
+    TODAY,
+  );
+  assert.deepEqual(query.calls, [
+    ["eq", "church_id", CHURCH],
+    ["not", "email", "is", null],
+    ["neq", "email", ""],
+    ["not", "birthdate", "is", null],
+    ["or", 'first_name.ilike."Mc%",last_name.ilike."Mc%"'],
+    ["or", 'email.ilike."%gmail.com%"'],
+    ["not", "phone", "is", null],
+  ]);
+});
+
+test("email, name start and given details are cleaned, and a detail can't be both given and missing", () => {
+  const filter = normalizeSmartFilter({
+    emailContains: " Gmail.COM, ",
+    nameStartsWith: "Mc Donald",
+    has: ["email", "phone", "notes"],
+    missing: ["phone", "address"],
+  });
+  assert.equal(filter.emailContains, "gmail.com");
+  assert.equal(filter.nameStartsWith, "Mc");
+  assert.deepEqual(filter.has, ["email"]);
+  assert.deepEqual(filter.missing, ["address"]);
+  assert.deepEqual(
+    describeSmartFilter(filter).map((chip) => chip.label),
+    ["Name starts with Mc", "Email has gmail.com", "No address", "Has email"],
+  );
+});
+
+test("one search box: plain lookups stay instant, anything else is searched", () => {
+  assert.equal(shouldAskQuestion("John", 3), false);
+  assert.equal(shouldAskQuestion("502", 2), false);
+  assert.equal(shouldAskQuestion("Somerset", 0), true);
+  assert.equal(shouldAskQuestion("birthdays in June", 0), true);
+  assert.equal(shouldAskQuestion("John Smith", 1), true);
+  assert.equal(shouldAskQuestion("phone starts with 1", 4), true);
+  assert.equal(shouldAskQuestion("J", 0), false);
+  assert.equal(shouldAskQuestion("   ", 0), false);
+  assert.equal(shouldAskQuestion("x ".repeat(150), 0), false);
 });
