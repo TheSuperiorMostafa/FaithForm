@@ -112,7 +112,8 @@ object LegalLinks {
  * Opens a web page in the person's browser.
  *
  * Never an in-app web view: a page inside the app is a page whose cookies and
- * history the app holds. Started directly rather than resolved first — no
+ * history the app holds. (The live watch page in `WatchWebScreen` is the one
+ * deliberate exception, and it sends every other site here.) Started directly rather than resolved first — no
  * package-visibility entry is needed — and a phone with no browser gets a
  * sentence instead of a crash.
  */

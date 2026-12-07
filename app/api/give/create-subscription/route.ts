@@ -3,6 +3,7 @@ import { recurringFirstChargeAt } from "@/lib/giving/recurring-schedule";
 import { NextResponse } from "next/server";
 import { isChurchFeatureEnabled } from "@/lib/features/access";
 import { z } from "zod";
+import { giftAttributionSchema } from "@/lib/giving/attribution";
 import { upsertGivingDonor } from "@/lib/giving/donors";
 import { getFundById } from "@/lib/giving/funds";
 import {
@@ -33,6 +34,7 @@ const bodySchema = z
     donorEmail: z.string().email(),
     donorName: z.string().min(1).max(200),
     fundId: z.string().uuid(),
+    attribution: giftAttributionSchema,
   })
   .superRefine((data, ctx) => {
     if (data.interval === "month" && data.billingDayOfMonth == null) {
@@ -153,6 +155,7 @@ export async function POST(request: Request) {
       fundId: fund.id,
       fundSlug: fund.slug,
       fundName: fund.name,
+      attribution: parsed.data.attribution ?? null,
     });
 
   await saveDonorStripeCustomer({

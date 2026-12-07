@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Strings for the in-app live watch page (the web page inside a web view).
+  Kept beside strings.xml, like strings_media_player.xml. The keys and wording
+  match iOS's WatchWebStrings.swift; Close, Try again and the connecting line
+  reuse the live player's media_* strings on both platforms.
+-->
+<resources>
+    <!-- Top bar title before the service's own title is known. -->
+    <string name="live_watch_title">Live service</string>
+    <string name="live_watch_failed_title">The service page didn\'t load</string>
+    <string name="live_watch_failed_body">Check your connection and try again, or watch in the app\'s player.</string>
+    <string name="live_watch_use_app_player">Watch in the app\'s player</string>
+</resources>

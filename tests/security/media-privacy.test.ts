@@ -485,6 +485,10 @@ test("no download, cast, chat or donation surface exists in the media path", () 
         "WKWebView", "StoreKit", "BillingClient",
       ],
       PRODUCTION_NATIVE,
+    ).filter(
+      // The live watch page's web view is the one allowed WKWebView; see
+      // "the live watch page is the only web view" in giving-privacy.test.ts.
+      (offender) => !(offender.symbol === "WKWebView" && offender.file === "apps/faithform-ios/App/LiveWatchWebScreen.swift"),
     ),
     [],
   );

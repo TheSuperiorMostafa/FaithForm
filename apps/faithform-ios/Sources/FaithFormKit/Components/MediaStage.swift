@@ -185,12 +185,21 @@ public enum ScreenOrientation {
         request(.landscapeRight)
     }
 
+    /// Lets the phone turn without turning it: for a screen whose content
+    /// can go full screen on its own (the live watch web page), so a video
+    /// there can be watched sideways. `enterPortrait()` closes it again.
+    public static func permitLandscape() {
+        allowsLandscape = true
+        request(nil)
+    }
+
     public static func enterPortrait() {
         allowsLandscape = false
         request(.portrait)
     }
 
-    private static func request(_ mask: UIInterfaceOrientationMask) {
+    /// A nil mask re-reads what is supported without asking for a rotation.
+    private static func request(_ mask: UIInterfaceOrientationMask?) {
         guard let scene = UIApplication.shared.connectedScenes
             .compactMap({ $0 as? UIWindowScene })
             .first(where: { $0.activationState == .foregroundActive })
@@ -198,6 +207,7 @@ public enum ScreenOrientation {
         for window in scene.windows {
             window.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
         }
+        guard let mask else { return }
         scene.requestGeometryUpdate(.iOS(interfaceOrientations: mask)) { _ in }
     }
 }

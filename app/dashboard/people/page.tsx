@@ -19,6 +19,7 @@ import { getMembersForChurch } from "@/lib/queries/members";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { pageFeatureBlocked } from "@/lib/features/page-gate";
+import { canReadPrayerRequests } from "@/lib/watch/prayer";
 
 export const dynamic = "force-dynamic";
 
@@ -75,6 +76,7 @@ export default async function PeoplePage() {
       isAdmin={auth.isAdmin}
       canEdit={true}
       showAppStatus={showAppStatus}
+      showPrayer={canReadPrayerRequests(auth)}
       appConnections={Object.fromEntries(connections)}
       appPhotos={Object.fromEntries(photos)}
       attention={

@@ -28,6 +28,8 @@ type Props = {
   householdByPersonName: { name: string; householdId: string }[];
   isAdmin: boolean;
   unassignedCount: number;
+  /** Pastors and admins also get the Prayer tab. */
+  showPrayer?: boolean;
 };
 
 /**
@@ -44,6 +46,7 @@ export function HouseholdsDirectory({
   householdByPersonName,
   isAdmin,
   unassignedCount,
+  showPrayer = false,
 }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -78,7 +81,7 @@ export function HouseholdsDirectory({
     <div className="flex w-full flex-col gap-8">
       <PageHeader title="Families" description={FAMILIES_DESCRIPTION} action={newFamilyButton} />
 
-      <PeopleTabs />
+      <PeopleTabs showPrayer={showPrayer} />
 
       {adding ? (
         <Card className="p-6">

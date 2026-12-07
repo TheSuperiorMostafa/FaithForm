@@ -107,4 +107,10 @@ export const AUTH_USER_OWNED: readonly Reference[] = [
   { table: "group_staff_reads", column: "user_id", action: "cascade" },
   // Which "What's new" items a staff member dismissed (0178): display state only.
   { table: "whats_new_reads", column: "user_id", action: "cascade" },
+  // A visitor's own sermon notes, service reminders and one-time app-to-web
+  // sign-in codes from the live watch page (0192). Personal, and nothing a
+  // church keeps; they go with the person.
+  { table: "watch_notes", column: "user_id", action: "cascade" },
+  { table: "watch_reminders", column: "user_id", action: "cascade" },
+  { table: "watch_session_codes", column: "user_id", action: "cascade" },
 ];

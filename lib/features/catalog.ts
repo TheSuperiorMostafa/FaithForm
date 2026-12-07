@@ -106,7 +106,7 @@ export const FEATURES: FeatureDefinition[] = [
     key: "attendance_follow_up",
     label: "Follow-up",
     description:
-      "Pastor-only. Pick which absentees get a check-in text after a service.",
+      "Pastor-only. Pick which absentees get a check-in text after a service, and read prayer requests from the watch page.",
     href: "/dashboard/attendance/follow-up",
     icon: HeartHandshake,
     routes: ["/dashboard/attendance/follow-up"],

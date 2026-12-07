@@ -949,6 +949,25 @@ export const liveMediaResponseSchema = z
   .meta({ id: "LiveMediaResponse" });
 
 /**
+ * Opens the church's watch page (notes, prayer, giving, schedule) inside the
+ * app's web view, already signed in. The app asks for a one-time address and
+ * loads it; the address carries a two-minute, single-use code, never a token.
+ */
+export const watchSessionRequestSchema = z
+  .object({
+    churchSlug: z.string().min(1).max(100),
+    tab: z.enum(["pray", "give", "schedule", "notes"]).nullable().optional(),
+  })
+  .meta({ id: "WatchSessionRequest" });
+
+export const watchSessionResponseSchema = z
+  .object({
+    url: z.string(),
+    expiresAt: z.string(),
+  })
+  .meta({ id: "WatchSessionResponse" });
+
+/**
  * One published recording, as it appears in a list.
  *
  * Deliberately absent: the storage path, the provider URL, the internal
@@ -2162,6 +2181,8 @@ export const CONTRACT_SCHEMAS = {
   LinkedService: linkedServiceSchema,
   LiveMedia: liveMediaSchema,
   LiveMediaResponse: liveMediaResponseSchema,
+  WatchSessionRequest: watchSessionRequestSchema,
+  WatchSessionResponse: watchSessionResponseSchema,
   ArchiveItem: archiveItemSchema,
   MediaPage: mediaPageSchema,
   MediaDetail: mediaDetailSchema,

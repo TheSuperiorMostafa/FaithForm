@@ -241,3 +241,48 @@
     flex-basis: 12rem;
   }
 }
+
+/*
+ * Sermon notes editor on the watch page (TipTap). Kept here rather than in a
+ * typography plugin: the editor needs only these few rules, and they follow
+ * the app's own tokens in light and dark.
+ */
+@layer components {
+  .watch-notes-editor > * + * {
+    margin-top: 0.6em;
+  }
+  .watch-notes-editor h2 {
+    font-family: var(--font-heading, inherit);
+    font-size: 1.125rem;
+    font-weight: 700;
+    line-height: 1.35;
+    margin-top: 1.1em;
+  }
+  .watch-notes-editor h3 {
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.4;
+    margin-top: 1em;
+  }
+  .watch-notes-editor ul,
+  .watch-notes-editor ol {
+    padding-left: 1.35rem;
+  }
+  .watch-notes-editor ul {
+    list-style: disc;
+  }
+  .watch-notes-editor ol {
+    list-style: decimal;
+  }
+  .watch-notes-editor li + li {
+    margin-top: 0.25em;
+  }
+  .watch-notes-editor li::marker {
+    color: var(--muted-foreground);
+  }
+  .watch-notes-editor hr {
+    border: 0;
+    border-top: 1px solid var(--border);
+    margin: 1.25em 0;
+  }
+}

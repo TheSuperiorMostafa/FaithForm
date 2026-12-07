@@ -5,9 +5,13 @@ import { Button } from "@/components/ui/button";
 import { List } from "@/components/ui/list-row";
 import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton, SkeletonContainer } from "@/components/ui/skeleton";
+import { getChurchAuth } from "@/lib/auth/church";
+import { canReadPrayerRequests } from "@/lib/watch/prayer";
 
 /** Mirrors `HouseholdsDirectory`: header, links, search, then family rows. */
-export default function HouseholdsLoading() {
+export default async function HouseholdsLoading() {
+  // Same tabs as the page: Prayer only for pastors and admins.
+  const auth = await getChurchAuth();
   return (
     <SkeletonContainer className="flex w-full flex-col gap-8" label="families">
       <PageHeader
@@ -21,7 +25,7 @@ export default function HouseholdsLoading() {
         }
       />
 
-      <PeopleTabs />
+      <PeopleTabs showPrayer={auth ? canReadPrayerRequests(auth) : false} />
 
       <div className="flex flex-col gap-5">
         <div className="relative">

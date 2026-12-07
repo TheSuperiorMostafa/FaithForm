@@ -1,0 +1,85 @@
+/*
+ * The watch page fills the window and never scrolls; only the side panel's
+ * body does. The app's global `html { scrollbar-gutter: stable }` would leave
+ * an empty gutter down the right edge here, so the page hands scrolling to the
+ * panel while the shell is mounted.
+ */
+html:has([data-watch-shell]) {
+  overflow: hidden;
+  scrollbar-gutter: auto;
+}
+
+html:has([data-watch-shell]) body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+[data-watch-shell] {
+  --watch-controls-h: 64px;
+  /* Accent used as text or a hairline on the panel. The raw brand colour can
+     be too dark to read on the dark theme, so it is lifted there. */
+  --watch-accent-ink: var(--watch-accent);
+}
+
+.dark [data-watch-shell] {
+  --watch-accent-ink: color-mix(in srgb, var(--watch-accent) 45%, #fff);
+}
+
+/* The panel body is the page's only scroll owner. */
+[data-watch-scroll] {
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+}
+
+@supports not (scrollbar-gutter: stable) {
+  [data-watch-scroll] {
+    overflow-y: scroll;
+  }
+}
+
+/* Volume and seek sliders: thin track, round thumb, brand-coloured fill. */
+[data-watch-range] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 44px;
+  background: transparent;
+  cursor: pointer;
+  --fill: 0%;
+}
+
+[data-watch-range]::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 9999px;
+  background: linear-gradient(to right, #fff var(--fill), rgba(255, 255, 255, 0.28) var(--fill));
+}
+
+[data-watch-range]::-moz-range-track {
+  height: 4px;
+  border-radius: 9999px;
+  background: linear-gradient(to right, #fff var(--fill), rgba(255, 255, 255, 0.28) var(--fill));
+}
+
+[data-watch-range]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  margin-top: -5px;
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: #fff;
+  border: 0;
+}
+
+[data-watch-range]::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: #fff;
+  border: 0;
+}
+
+[data-watch-range]:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+  border-radius: 6px;
+}

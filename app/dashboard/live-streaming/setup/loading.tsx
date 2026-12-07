@@ -1,7 +1,10 @@
 import { ChevronDown } from "lucide-react";
 
 import { STREAMING_TOOLS } from "@/components/live-streaming/encoder-docs-card";
+import { WatchPageSettingsCardSkeleton } from "@/components/live-streaming/watch-page-settings-card";
 import { Skeleton, SkeletonContainer } from "@/components/ui/skeleton";
+import { getChurchAuth } from "@/lib/auth/church";
+import { isChurchFeatureEnabled } from "@/lib/features/access";
 
 const STEPS = [
   {
@@ -14,7 +17,13 @@ const STEPS = [
   },
 ];
 
-export default function StreamSetupLoading() {
+export default async function StreamSetupLoading() {
+  // The watch page card is admin-only, and shows a giving count only when
+  // Giving is on, so the skeleton asks the same two questions.
+  const auth = await getChurchAuth();
+  const showWatchCard = Boolean(auth?.isAdmin && auth.churchId);
+  const showGiving = showWatchCard && auth ? await isChurchFeatureEnabled(auth.churchId, "giving") : false;
+
   return (
     <SkeletonContainer className="flex w-full flex-col gap-8" label="streaming setup">
       <div className="space-y-1">
@@ -80,6 +89,8 @@ export default function StreamSetupLoading() {
           </li>
         ))}
       </ol>
+
+      {showWatchCard ? <WatchPageSettingsCardSkeleton showGiving={showGiving} /> : null}
 
       <div className="flex min-h-12 items-center rounded-2xl border border-border bg-card/50 px-5 py-3">
         <span className="space-y-0.5">

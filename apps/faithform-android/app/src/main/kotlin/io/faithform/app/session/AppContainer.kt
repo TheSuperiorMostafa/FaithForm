@@ -168,6 +168,9 @@ class AppContainer(
     val presentationClient = PresentationClient(apiClient, projections)
     val givingClient = GivingClient(apiClient, projections)
 
+    /** The one-time sign-in hand-off for the in-app live watch page. Never cached. */
+    val watchWebClient = io.faithform.app.media.WatchWebClient(apiClient, apiOrigin)
+
     /**
      * Resume positions, for this process only. See `InMemoryResumePositionStore`
      * for why nothing about viewing is written to disk in v1.
@@ -197,7 +200,12 @@ class AppContainer(
     val push = io.faithform.app.notifications.PushRuntime(context.applicationContext, this)
 
     suspend fun beforeSignOut() { push.beforeSignOut(); attendanceRuntime.clear() }
-    suspend fun clearBackgroundFeatures() { attendanceRuntime.clear(); push.clearLocal() }
+    suspend fun clearBackgroundFeatures() {
+        attendanceRuntime.clear()
+        push.clearLocal()
+        // The live watch page's web session belongs to this account too.
+        io.faithform.app.ui.media.clearWatchWebData()
+    }
 
     companion object {
         /**

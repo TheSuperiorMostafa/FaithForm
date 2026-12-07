@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { loadStripe } from "@stripe/stripe-js";
 import {
@@ -61,6 +61,20 @@ type GiveFormProps = {
   initialAmountCents?: number;
   initialRecurring?: boolean;
   timeZone?: string;
+  /** Prefills for a signed-in member; unlike `locked*`, they stay editable. */
+  initialEmail?: string;
+  initialName?: string;
+  /**
+   * Inside another page (the watch page's Give tab): no page header, the gift
+   * is labelled with where it was made, and success stays on the page instead
+   * of navigating to the thank-you page. A wallet or bank redirect returns to
+   * `returnUrl`.
+   */
+  embedded?: {
+    attribution: { source: "watch"; streamEventId?: string | null; recordingId?: string | null };
+    returnUrl: string;
+    onSuccess: (gift: { email: string; scheduled: boolean; recurring: boolean }) => void;
+  };
 };
 
 function CheckoutForm({
@@ -69,12 +83,14 @@ function CheckoutForm({
   donorEmail,
   onSuccess,
   confirmationType = "payment",
+  returnUrl,
 }: {
   slug: string;
   isPortal?: boolean;
   donorEmail?: string;
   onSuccess: () => void;
   confirmationType?: "payment" | "setup";
+  returnUrl?: string;
 }) {
   const stripe = useStripe();
   const elements = useElements();
@@ -96,9 +112,11 @@ function CheckoutForm({
     const { error: submitError } = await confirm({
       elements,
       confirmParams: {
-        return_url: isPortal
-          ? `${window.location.origin}/give/${slug}/portal`
-          : thankYouUrl,
+        return_url: returnUrl
+          ? returnUrl
+          : isPortal
+            ? `${window.location.origin}/give/${slug}/portal`
+            : thankYouUrl,
       },
       redirect: "if_required",
     });
@@ -140,6 +158,9 @@ export function GiveForm({
   initialAmountCents,
   initialRecurring = false,
   timeZone = "America/New_York",
+  initialEmail,
+  initialName,
+  embedded,
 }: GiveFormProps) {
   const router = useRouter();
   const publishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY;
@@ -168,8 +189,8 @@ export function GiveForm({
   const [confirmationType, setConfirmationType] = useState<"payment" | "setup">("payment");
   const recurringAttemptRef = useRef<{ fingerprint: string; id: string } | null>(null);
   const [billingDayOfWeek, setBillingDayOfWeek] = useState(() => new Date().getDay());
-  const [donorName, setDonorName] = useState(lockedName ?? "");
-  const [donorEmail, setDonorEmail] = useState(lockedEmail ?? "");
+  const [donorName, setDonorName] = useState(lockedName ?? initialName ?? "");
+  const [donorEmail, setDonorEmail] = useState(lockedEmail ?? initialEmail ?? "");
   const [fundId, setFundId] = useState(defaultFund?.id ?? "");
   const [coverFees, setCoverFees] = useState(false);
   const [clientSecret, setClientSecret] = useState<string | null>(null);
@@ -184,15 +205,19 @@ export function GiveForm({
     if (defaultFund && !fundId) setFundId(defaultFund.id);
   }, [defaultFund, fundId]);
 
+  // One Stripe.js per connected account. Recreating it on every render
+  // remounted the payment form whenever a parent re-rendered (the watch page
+  // polls its live status), clearing what the donor had typed.
+  const stripePromise = useMemo(
+    () => (publishableKey ? loadStripe(publishableKey, { stripeAccount: chargeAccountId }) : null),
+    [publishableKey, chargeAccountId],
+  );
+
   if (!publishableKey) {
     return (
       <p className="text-sm text-muted-foreground">Giving is not configured.</p>
     );
   }
-
-  const stripePromise = loadStripe(publishableKey, {
-    stripeAccount: chargeAccountId,
-  });
 
   const resolvedAmount =
     amountMode === "custom" && customAmount
@@ -252,6 +277,7 @@ export function GiveForm({
                   donorName: donorName.trim(),
                 }),
             fundId,
+            ...(embedded ? { attribution: embedded.attribution } : {}),
           }
         : {
             slug,
@@ -269,6 +295,7 @@ export function GiveForm({
                   donorName: donorName.trim(),
                 }),
             fundId,
+            ...(embedded ? { attribution: embedded.attribution } : {}),
           };
 
     try {
@@ -311,6 +338,16 @@ export function GiveForm({
       try { sessionStorage.removeItem(`giving-recurring:${slug}`); } catch { /* Storage is optional. */ }
       recurringAttemptRef.current = null;
     }
+    if (embedded) {
+      setStep("amount");
+      setClientSecret(null);
+      embedded.onSuccess({
+        email: donorEmail.trim(),
+        scheduled: confirmationType === "setup",
+        recurring: giftType === "recurring",
+      });
+      return;
+    }
     if (isPortal && onPaymentSuccess) {
       setStep("amount");
       setClientSecret(null);
@@ -325,7 +362,7 @@ export function GiveForm({
   if (step === "pay" && clientSecret) {
     return (
       <div className="space-y-4">
-        {!isPortal && (
+        {!isPortal && !embedded && (
           <GivePageHeader churchName={churchName} logoUrl={logoUrl} titleAs="h2" />
         )}
         <Elements
@@ -341,6 +378,7 @@ export function GiveForm({
             donorEmail={donorEmail.trim() || undefined}
             onSuccess={handlePaymentSuccess}
             confirmationType={confirmationType}
+            returnUrl={embedded?.returnUrl}
           />
         </Elements>
         <Button variant="ghost" type="button" onClick={() => setStep("amount")}>
@@ -352,7 +390,7 @@ export function GiveForm({
 
   return (
     <div className="space-y-6">
-      {!isPortal && <GivePageHeader churchName={churchName} logoUrl={logoUrl} />}
+      {!isPortal && !embedded && <GivePageHeader churchName={churchName} logoUrl={logoUrl} />}
 
       <div className="flex gap-2">
         <button

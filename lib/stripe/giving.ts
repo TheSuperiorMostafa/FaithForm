@@ -24,6 +24,18 @@ function stripeReceiptsEnabled(churchId: string): Promise<boolean> {
   return isChurchFeatureEmailEnabled(churchId, "giving");
 }
 
+/**
+ * Where a gift was started, when it was not the give page. The watch page
+ * passes `{ source: "watch" }` with the service or recording on screen; the
+ * webhook copies it onto the donation so online-service giving shows as its
+ * own line. Nothing else about the payment changes.
+ */
+export type GiftAttribution = {
+  source: "watch";
+  streamEventId?: string | null;
+  recordingId?: string | null;
+};
+
 export type GivingPaymentMetadata = {
   churchId: string;
   donorId: string;
@@ -35,10 +47,21 @@ export type GivingPaymentMetadata = {
   giftType: "one_time" | "recurring";
   intendedAmountCents: number;
   coverFees: boolean;
+  attribution?: GiftAttribution | null;
 };
+
+function attributionMetadata(attribution: GiftAttribution | null | undefined): Record<string, string> {
+  if (attribution?.source !== "watch") return {};
+  return {
+    faithform_source: "watch",
+    ...(attribution.streamEventId ? { watch_stream_event_id: attribution.streamEventId } : {}),
+    ...(attribution.recordingId ? { watch_recording_id: attribution.recordingId } : {}),
+  };
+}
 
 function buildMetadata(meta: GivingPaymentMetadata): Record<string, string> {
   return {
+    ...attributionMetadata(meta.attribution),
     church_id: meta.churchId,
     donor_id: meta.donorId,
     donor_email: meta.donorEmail,
@@ -66,6 +89,7 @@ export type CreatePaymentIntentInput = {
   fundId: string;
   fundSlug: string;
   fundName: string;
+  attribution?: GiftAttribution | null;
 };
 
 export async function createConnectedPaymentIntent(
@@ -92,6 +116,7 @@ export async function createConnectedPaymentIntent(
     giftType: "one_time",
     intendedAmountCents,
     coverFees: input.coverFees,
+    attribution: input.attribution,
   });
 
   const stripeReceipt = await stripeReceiptsEnabled(input.churchId);
@@ -128,6 +153,7 @@ export type CreateSubscriptionInput = {
   fundName: string;
   billingDayOfMonth?: number;
   billingDayOfWeek?: number;
+  attribution?: GiftAttribution | null;
 };
 
 export async function createConnectedSubscription(
@@ -159,6 +185,7 @@ export async function createConnectedSubscription(
     giftType: "recurring",
     intendedAmountCents,
     coverFees: input.coverFees,
+    attribution: input.attribution,
   });
 
   const firstChargeAt = recurringFirstChargeAt(input);

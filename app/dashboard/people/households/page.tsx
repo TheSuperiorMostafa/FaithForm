@@ -5,6 +5,7 @@ import { getChurchAuth } from "@/lib/auth/church";
 import { listHouseholds } from "@/lib/queries/checkin";
 import { createClient } from "@/lib/supabase/server";
 import { pageFeatureBlocked } from "@/lib/features/page-gate";
+import { canReadPrayerRequests } from "@/lib/watch/prayer";
 
 export const dynamic = "force-dynamic";
 
@@ -49,6 +50,7 @@ export default async function HouseholdsPage() {
       households={households}
       householdByPersonName={householdByPersonName}
       isAdmin={auth.isAdmin}
+      showPrayer={canReadPrayerRequests(auth)}
       unassignedCount={Math.max(
         0,
         (memberCount ?? 0) - householdByPersonName.length,

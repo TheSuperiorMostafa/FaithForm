@@ -60,6 +60,7 @@ import io.faithform.app.ui.attendance.CheckInTab
 import io.faithform.app.ui.discovery.LocationProvider
 import io.faithform.app.ui.giving.GiveTab
 import io.faithform.app.ui.media.LivePlayerScreen
+import io.faithform.app.ui.media.WatchWebScreen
 import io.faithform.app.ui.media.WatchTab
 
 /**
@@ -117,21 +118,35 @@ fun SignedInHost(
     var recordingFullScreen by remember { mutableStateOf(false) }
     val hideChrome = recordingFullScreen && current == HostTab.WATCH
 
-    // "Watch live" from any tab opens here, over the tabs and the bar, and
-    // starts playing — the person asked to watch, not to be taken somewhere
-    // with another button on it.
+    // "Watch live" from any tab opens here, over the tabs and the bar: the web
+    // watch page (video with Pray, Give, Schedule and Notes), signed in. The
+    // app's own player remains, one tap away from the page's error state.
     val watchingLive by viewModel.watchingLive.collectAsStateWithLifecycle()
     val live = watchingLive
     if (live != null) {
         if (live.churchSlug == selectedSlug && partition != null) {
-            LivePlayerScreen(
-                watching = live,
-                client = container.mediaClient,
-                resumePositions = container.resumePositions,
-                partition = partition,
-                onClose = viewModel::closeLive,
-                presentationClient = container.presentationClient,
-            )
+            var nativePlayer by rememberSaveable(live.presentationId) { mutableStateOf(false) }
+            if (nativePlayer) {
+                LivePlayerScreen(
+                    watching = live,
+                    client = container.mediaClient,
+                    resumePositions = container.resumePositions,
+                    partition = partition,
+                    onClose = viewModel::closeLive,
+                    presentationClient = container.presentationClient,
+                )
+            } else {
+                WatchWebScreen(
+                    watching = live,
+                    client = container.watchWebClient,
+                    onClose = viewModel::closeLive,
+                    onGive = {
+                        viewModel.closeLive()
+                        if (HostTab.GIVE in tabs) viewModel.selectTab(HostTab.GIVE)
+                    },
+                    onOpenNativePlayer = { nativePlayer = true },
+                )
+            }
             return
         }
         // The church changed underneath it; nothing of the old one may play.

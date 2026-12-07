@@ -5,13 +5,17 @@ import { Button } from "@/components/ui/button";
 import { List } from "@/components/ui/list-row";
 import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton, SkeletonContainer } from "@/components/ui/skeleton";
+import { getChurchAuth } from "@/lib/auth/church";
+import { canReadPrayerRequests } from "@/lib/watch/prayer";
 
 /**
  * Mirrors `PeopleManager`: the same header, links, search, filter chips and
  * list rows. Words that never change are real text; only the people and the
  * counts shimmer.
  */
-export default function PeopleLoading() {
+export default async function PeopleLoading() {
+  // Same tabs as the page: Prayer only for pastors and admins.
+  const auth = await getChurchAuth();
   return (
     <SkeletonContainer
       className="flex w-full flex-col gap-8 pb-28 sm:pb-0"
@@ -28,7 +32,7 @@ export default function PeopleLoading() {
         }
       />
 
-      <PeopleTabs />
+      <PeopleTabs showPrayer={auth ? canReadPrayerRequests(auth) : false} />
 
       <div className="flex flex-col gap-5">
         <div className="flex flex-col gap-3 sm:flex-row">

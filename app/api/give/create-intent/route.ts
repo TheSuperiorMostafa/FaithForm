@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { isChurchFeatureEnabled } from "@/lib/features/access";
 import { z } from "zod";
+import { giftAttributionSchema } from "@/lib/giving/attribution";
 import { upsertGivingDonor } from "@/lib/giving/donors";
 import { getFundById } from "@/lib/giving/funds";
 import { resolveFundStripeAccount } from "@/lib/giving/stripe-accounts";
@@ -21,6 +22,7 @@ const bodySchema = z.object({
   donorEmail: z.string().email(),
   donorName: z.string().min(1).max(200),
   fundId: z.string().uuid(),
+  attribution: giftAttributionSchema,
 });
 
 export async function POST(request: Request) {
@@ -97,6 +99,7 @@ export async function POST(request: Request) {
     fundId: fund.id,
     fundSlug: fund.slug,
     fundName: fund.name,
+    attribution: parsed.data.attribution ?? null,
   });
 
   return NextResponse.json({

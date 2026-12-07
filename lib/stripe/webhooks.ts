@@ -83,6 +83,24 @@ const NEVER_CLEARED_ON_UPDATE = [
   "stripe_account_id",
 ] as const;
 
+/**
+ * The watch page tags its gifts (`faithform_source: "watch"`) so a church can
+ * see online-service giving on its own line. Ids are kept only when they are
+ * well-formed, since metadata is copied from Stripe as text.
+ */
+function watchAttribution(meta: Stripe.Metadata | null | undefined): Record<string, string> | null {
+  if (meta?.faithform_source !== "watch") return null;
+  const uuid = /^[0-9a-f-]{36}$/i;
+  const attribution: Record<string, string> = { source: "watch" };
+  if (meta.watch_stream_event_id && uuid.test(meta.watch_stream_event_id)) {
+    attribution.stream_event_id = meta.watch_stream_event_id;
+  }
+  if (meta.watch_recording_id && uuid.test(meta.watch_recording_id)) {
+    attribution.recording_id = meta.watch_recording_id;
+  }
+  return attribution;
+}
+
 async function upsertDonation(params: {
   churchId: string;
   amountCents: number;
@@ -105,6 +123,12 @@ async function upsertDonation(params: {
   /** The connected account that took the money. */
   stripeAccountId?: string | null;
   stripeEventCreatedAt: string;
+  /**
+   * Where the gift was made, when that is somewhere other than the give
+   * page: `{ source: "watch", ... }` for a gift from the watch page. Written
+   * only when known, so an event without it never erases it.
+   */
+  attribution?: Record<string, string> | null;
 }): Promise<string | null> {
   const admin = createAdminClient();
   const now = new Date().toISOString();
@@ -151,6 +175,7 @@ async function upsertDonation(params: {
     net_amount_cents: params.netAmountCents ?? null,
     stripe_account_id: params.stripeAccountId ?? null,
     stripe_event_created_at: params.stripeEventCreatedAt,
+    ...(params.attribution ? { metadata: params.attribution } : {}),
     stripe_object_key: params.stripePaymentIntentId
       ? `payment_intent:${params.stripePaymentIntentId}`
       : params.stripeInvoiceId
@@ -459,6 +484,7 @@ async function handlePaymentIntent(
     netAmountCents: fees?.net_amount_cents,
     stripeAccountId: connectedAccount ?? null,
     stripeEventCreatedAt: new Date(eventCreated * 1000).toISOString(),
+    attribution: watchAttribution(pi.metadata),
   });
 
   await maybeSendDonationReceipt(donationId, status);
@@ -652,6 +678,10 @@ async function handleInvoice(
   const invoiceSubscriptionMeta = invoice.parent?.subscription_details?.metadata ??
     (invoice as Stripe.Invoice & { subscription_details?: { metadata?: Stripe.Metadata | null } }).subscription_details?.metadata;
   let feeCovered = parseFeeCoverage(invoiceSubscriptionMeta);
+  // Only the gift that started a recurring plan counts as given during the
+  // service; later renewals are ordinary recurring gifts.
+  let attribution =
+    invoice.billing_reason === "subscription_create" ? watchAttribution(invoiceSubscriptionMeta) : null;
   let intendedAmountCents = invoiceSubscriptionMeta?.intended_amount_cents
     ? receiptAmountCents(invoiceSubscriptionMeta, invoice.amount_paid || invoice.amount_due)
     : null;
@@ -671,6 +701,9 @@ async function handleInvoice(
         sub.metadata?.fund_name || sub.metadata?.fund_designation || null;
       donorId = sub.metadata?.donor_id ?? null;
       feeCovered ??= parseFeeCoverage(sub.metadata);
+      if (invoice.billing_reason === "subscription_create") {
+        attribution ??= watchAttribution(sub.metadata);
+      }
       intendedAmountCents ??= receiptAmountCents(
         sub.metadata,
         invoice.amount_paid || invoice.amount_due,
@@ -713,6 +746,7 @@ async function handleInvoice(
     feeCovered,
     stripeAccountId: connectedAccount ?? null,
     stripeEventCreatedAt: new Date(eventCreated * 1000).toISOString(),
+    attribution,
   });
 
   await maybeSendDonationReceipt(donationId, status);

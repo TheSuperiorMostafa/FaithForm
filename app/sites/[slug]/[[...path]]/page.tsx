@@ -23,13 +23,14 @@ import { canPreviewDraftSite } from "@/lib/sites/preview-access";
 import { SECTION_REGISTRY } from "@/lib/sites/registry";
 import { resolvePage, resolveTokens } from "@/lib/sites/resolve";
 import { SiteLiveBanner } from "@/components/sites/live-banner";
-import { SiteLiveView } from "@/components/sites/site-live-view";
-import { siteHomeHref, siteLiveHref } from "@/lib/sites/live-banner";
+import { siteLiveHref } from "@/lib/sites/live-banner";
 import { getSiteLiveStatus } from "@/lib/sites/live-status";
+import { getChurchBySlug } from "@/lib/queries/giving";
+import { getWebRecording, listWebRecordings } from "@/lib/stream/web-recordings";
 
 type PageProps = {
   params: Promise<{ slug: string; path?: string[] }>;
-  searchParams: Promise<{ preview?: string }>;
+  searchParams: Promise<{ preview?: string; tab?: string; embed?: string }>;
 };
 
 /**
@@ -95,10 +96,21 @@ async function canReadPage(loaded: NonNullable<Awaited<ReturnType<typeof loadPag
 /** The site's own watch page. Served in both layout modes, gated like the home page. */
 const LIVE_PATH = "/live";
 
+/** `/live`, its past messages, and one past message. */
+type LiveRoute = { kind: "watch" } | { kind: "messages" } | { kind: "recording"; id: string };
+
+function parseLiveRoute(path: string): LiveRoute | null {
+  if (path === LIVE_PATH) return { kind: "watch" };
+  if (path === `${LIVE_PATH}/messages`) return { kind: "messages" };
+  const match = /^\/live\/watch\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.exec(path);
+  return match ? { kind: "recording", id: match[1].toLowerCase() } : null;
+}
+
 export async function generateMetadata({ params, searchParams }: PageProps): Promise<Metadata> {
   const { slug, path: pathSegments } = await params;
   const path = normalizeSitePath(pathSegments);
-  const loaded = await loadPage(slug, path === LIVE_PATH ? "/" : path);
+  const liveRoute = parseLiveRoute(path);
+  const loaded = await loadPage(slug, liveRoute ? "/" : path);
   if (!loaded) return { title: "Not found" };
 
   const { bundle } = loaded;
@@ -111,9 +123,23 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
     return { title: "Not found", robots: { index: false, follow: false } };
   }
 
+  let recordingTitle: string | null = null;
+  let recordingUnlisted = false;
+  if (liveRoute?.kind === "recording") {
+    const found = await getWebRecording(slug, liveRoute.id);
+    if (!found) return { title: "Not found", robots: { index: false, follow: false } };
+    recordingTitle = found.recording.title;
+    // Unlisted means "not advertised": reachable by link, but never indexed.
+    recordingUnlisted = !found.recording.listed;
+  }
+
   const title =
-    path === LIVE_PATH
+    liveRoute?.kind === "watch"
       ? `Watch live · ${bundle.profile.name}`
+      : liveRoute?.kind === "messages"
+      ? `Past messages · ${bundle.profile.name}`
+      : recordingTitle
+      ? `${recordingTitle} · ${bundle.profile.name}`
       : path === "/"
       ? bundle.page.title?.trim() || bundle.profile.name
       : [bundle.page.title?.trim(), bundle.profile.name].filter(Boolean).join(" · ") ||
@@ -140,15 +166,15 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
     },
     // An unpublished site is still reachable at its preview URL, so it has to
     // tell crawlers to stay away rather than relying on obscurity.
-    robots: query.preview === "1" || !bundle.settings?.isPublished ? { index: false, follow: false } : undefined,
+    robots: query.preview === "1" || !bundle.settings?.isPublished || recordingUnlisted ? { index: false, follow: false } : undefined,
   };
 }
 
 export default async function ChurchSitePage({ params, searchParams }: PageProps) {
   const [{ slug, path: pathSegments }, query] = await Promise.all([params, searchParams]);
   const path = normalizeSitePath(pathSegments);
-  const isLivePath = path === LIVE_PATH;
-  const loaded = await loadPage(slug, isLivePath ? "/" : path);
+  const liveRoute = parseLiveRoute(path);
+  const loaded = await loadPage(slug, liveRoute ? "/" : path);
   if (!loaded) notFound();
 
   const { bundle, sections } = loaded;
@@ -165,21 +191,46 @@ export default async function ChurchSitePage({ params, searchParams }: PageProps
   const isPreview = query.preview === "1";
   if (!(await canReadPage(loaded, isPreview))) notFound();
 
-  if (isLivePath) {
+  if (liveRoute) {
     // Live streaming switched off in the control center means no watch page.
     if (!(await isChurchFeatureEnabled(bundle.churchId, "live_stream"))) notFound();
     const liveHost = (await headers()).get("host") ?? new URL(DEFAULT_PRODUCTION_SITE_URL).host;
     const liveBasePath = isPlatformSiteHost(liveHost) ? `/sites/${encodeURIComponent(slug)}` : "";
-    return (
-      <SiteLiveView
-        slug={slug}
-        themeKey={bundle.theme.key}
-        tokens={resolveTokens(bundle.theme, bundle.settings, bundle.overrides.find((row) => row.scope === "church") ?? null)}
-        churchName={bundle.profile.name}
-        logoUrl={bundle.profile.logoUrl}
-        homeHref={siteHomeHref(liveBasePath, isPreview)}
-      />
-    );
+    const watchBasePath = `${liveBasePath}${LIVE_PATH}`;
+    const themeKey = bundle.theme.key;
+    const tokens = resolveTokens(bundle.theme, bundle.settings, bundle.overrides.find((row) => row.scope === "church") ?? null);
+    // Loaded only for /live paths: the watch page is server-only code that the
+    // rest of the site (and its route tests) never needs.
+    const { SiteLiveView } = await import("@/components/sites/site-live-view");
+
+    if (liveRoute.kind === "messages") {
+      const church = await getChurchBySlug(slug);
+      if (!church) notFound();
+      return (
+        <SiteLiveView
+          view="messages"
+          churchName={bundle.profile.name}
+          timeZone={church.timeZone ?? "America/New_York"}
+          watchBasePath={watchBasePath}
+          recordings={await listWebRecordings(church.slug, 60)}
+          themeKey={themeKey}
+          tokens={tokens}
+        />
+      );
+    }
+
+    const { getWatchPageData } = await import("@/lib/watch/page-data");
+    const data = await getWatchPageData({
+      slug,
+      recordingId: liveRoute.kind === "recording" ? liveRoute.id : null,
+      basePath: watchBasePath,
+      embed: query.embed === "app" ? "app" : null,
+      websiteHref: liveBasePath || "/",
+    });
+    if (!data) notFound();
+    // A one-page (landing) site has no /visit page to send newcomers to.
+    if (loaded.layoutMode !== "website") data.links.newHereHref = null;
+    return <SiteLiveView view="watch" data={data} tab={query.tab} themeKey={themeKey} tokens={tokens} />;
   }
 
   const page = resolvePage({

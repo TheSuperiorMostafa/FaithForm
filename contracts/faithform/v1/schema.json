@@ -4749,6 +4749,54 @@
         }
       }
     },
+    "WatchSessionRequest": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "churchSlug": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "tab": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "pray",
+                "give",
+                "schedule",
+                "notes"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "churchSlug"
+      ],
+      "additionalProperties": false
+    },
+    "WatchSessionResponse": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "url": {
+          "type": "string"
+        },
+        "expiresAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "url",
+        "expiresAt"
+      ],
+      "additionalProperties": false
+    },
     "ArchiveItem": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",

@@ -1,6 +1,10 @@
 import "@/app/sites/site.css";
 import "@/app/sites/themes/wood.css";
 import "@/app/sites/themes/light.css";
+// Watch page styles live with the routes that render the watch page, not the
+// components, so route tests that bundle the site page never meet a CSS import.
+import "@/components/watch/watch.css";
+import "@/app/give/[slug]/give-branding.css";
 import { getSiteBundle } from "@/lib/sites/queries";
 import { resolveTokens } from "@/lib/sites/resolve";
 import { SITE_FONTS_HREF } from "@/lib/sites/fonts";

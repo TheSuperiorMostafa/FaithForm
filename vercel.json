@@ -120,6 +120,10 @@
       "schedule": "30 5 * * *"
     },
     {
+      "path": "/api/webhooks/watch/maintenance",
+      "schedule": "*/5 * * * *"
+    },
+    {
       "path": "/api/webhooks/attendance-follow-up-status",
       "schedule": "*/2 * * * *"
     },

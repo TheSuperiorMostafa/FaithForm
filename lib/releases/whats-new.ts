@@ -63,6 +63,14 @@ export const RELEASES: readonly WhatsNewRelease[] = [
         feature: "people",
         links: [{ href: "/dashboard/people", label: "Ask about your people" }],
       },
+      {
+        id: "update-17/live-watch-page",
+        title: "Pray, give and take notes during the service",
+        body:
+          "Your watch page now has Pray, Give, Schedule and Notes beside the video. People keep notes for each sermon in their account, and prayer requests come to your email and to People.",
+        feature: "live_stream",
+        links: [{ href: "/dashboard/live-streaming/setup", label: "Set up your watch page" }],
+      },
     ],
   },
   {

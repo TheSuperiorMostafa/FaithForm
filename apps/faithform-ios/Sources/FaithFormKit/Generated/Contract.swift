@@ -2912,6 +2912,36 @@ public struct LiveMediaResponse: Codable, Hashable, Sendable {
 
 /// Unknown additive fields are ignored by Codable, which is what lets a
 /// released client keep working when the server adds one.
+public struct WatchSessionRequest: Codable, Hashable, Sendable {
+    public let churchSlug: String
+    public let tab: String?
+
+    public init(
+        churchSlug: String,
+        tab: String? = nil
+    ) {
+        self.churchSlug = churchSlug
+        self.tab = tab
+    }
+}
+
+/// Unknown additive fields are ignored by Codable, which is what lets a
+/// released client keep working when the server adds one.
+public struct WatchSessionResponse: Codable, Hashable, Sendable {
+    public let url: String
+    public let expiresAt: String
+
+    public init(
+        url: String,
+        expiresAt: String
+    ) {
+        self.url = url
+        self.expiresAt = expiresAt
+    }
+}
+
+/// Unknown additive fields are ignored by Codable, which is what lets a
+/// released client keep working when the server adds one.
 public struct ArchiveItem: Codable, Hashable, Sendable {
     public let mediaId: String
     public let kind: String

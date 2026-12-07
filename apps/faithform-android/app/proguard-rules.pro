@@ -55,3 +55,10 @@
 # manifest. The geofence receivers are not registered in v1 and are therefore
 # free to be removed from the release APK, which is correct: a component
 # nothing can start is dead code.
+
+# ---------------------------------------------------------------------------
+# Live watch page bridge
+# ---------------------------------------------------------------------------
+#
+# The page bridge is an androidx.webkit web message listener (a lambda), not a
+# reflective JavaScript interface, so it needs no keep rule.

@@ -270,12 +270,17 @@ struct RootView: View {
         .toolbarBackground(.visible, for: .tabBar)
         // "Watch live" from any tab opens here, over the tab bar, and starts
         // playing — the person asked to watch, not to be taken somewhere with
-        // another button on it.
+        // another button on it. The web watch page, with the native player
+        // one tap away if the page will not load.
         .fullScreenCover(item: $model.livePresentation) { presentation in
             if let features = model.features, features.key == presentation.featuresKey {
-                LivePlayerScreen(features: features, live: presentation.live) {
-                    model.closeLive()
-                }
+                LiveWatchWebScreen(
+                    dependencies: dependencies,
+                    features: features,
+                    live: presentation.live,
+                    onClose: { model.closeLive() },
+                    onGive: { model.giveFromLive() }
+                )
                 .faithformTheme(selectedAppTheme)
             } else {
                 // The church or the account changed underneath it.

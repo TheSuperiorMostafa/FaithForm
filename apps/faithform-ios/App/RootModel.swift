@@ -500,7 +500,8 @@ final class RootModel {
 
     func select(_ tab: RootTab) { selectedTab = tab }
 
-    /// Opens a live service full screen. Playback starts as it opens.
+    /// Opens a live service full screen: the web watch page, signed in, with
+    /// the native player as its fallback. Playback starts as it opens.
     func watchLive(_ live: LiveMedia) {
         guard let features, live.state == "live", live.churchSlug == features.churchSlug else {
             return
@@ -510,6 +511,14 @@ final class RootModel {
 
     func closeLive() {
         livePresentation = nil
+    }
+
+    /// The watch page's Give button: close the service and open the app's own
+    /// Give tab, where a gift goes through the native payment sheet. When this
+    /// church has no Give tab, closing is all that happens.
+    func giveFromLive() {
+        livePresentation = nil
+        if isAllowed(RootTab.give.destination) { selectedTab = .give }
     }
 
     /// Opens a `faithform://` link, or does nothing.

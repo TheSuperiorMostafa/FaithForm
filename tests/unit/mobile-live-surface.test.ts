@@ -80,7 +80,10 @@ test("iPhone Watch live opens the full-screen player from Home and Watch", () =>
   assert.doesNotMatch(watch, /LiveServiceScreen/);
 
   assert.match(root, /\.fullScreenCover\(item: \$model\.livePresentation\)/);
-  assert.match(root, /LivePlayerScreen\(/);
+  // The live watch page (Pray, Give, Schedule, Notes) in the app's web view,
+  // with the native full-screen player one tap away if the page won't load.
+  assert.match(root, /LiveWatchWebScreen\(/);
+  assert.match(read(`${IOS}/App/LiveWatchWebScreen.swift`), /LivePlayerScreen\(/);
   // Playback starts as it opens.
   assert.match(screen, /await made\.start\(\)/);
 });

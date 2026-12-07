@@ -46,6 +46,8 @@ type PeopleManagerProps = {
   appPhotos?: Record<string, string>;
   /** The "Needs your attention" card, drawn between the header and the list. */
   attention?: React.ReactNode;
+  /** Pastors and admins also get the Prayer tab. */
+  showPrayer?: boolean;
 };
 
 export function PeopleManager({
@@ -56,6 +58,7 @@ export function PeopleManager({
   appConnections = {},
   appPhotos = {},
   attention,
+  showPrayer = false,
 }: PeopleManagerProps) {
   const [members, setMembers] = useState(initialMembers);
   // The panels above the list change People too — confirming someone from the
@@ -303,7 +306,7 @@ export function PeopleManager({
         <ImportPeopleDialog open={importOpen} onOpenChange={setImportOpen} existingMembers={members} />
       ) : null}
 
-      <PeopleTabs />
+      <PeopleTabs showPrayer={showPrayer} />
 
       {attention}
 

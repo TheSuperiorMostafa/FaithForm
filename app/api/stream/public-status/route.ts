@@ -1,10 +1,6 @@
 import { NextResponse } from "next/server";
 import { getChurchBySlug } from "@/lib/queries/giving";
-import { getPublicStreamEventByChurchId } from "@/lib/stream/events";
-import { isPreviewIngestActive } from "@/lib/stream/preview-ingest";
-import { getActiveStreamSession } from "@/lib/stream/sessions";
-import { getHlsPlaybackUrl } from "@/lib/stream/playback";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { getPublicLiveStatus } from "@/lib/stream/public-status";
 
 export async function GET(request: Request) {
   const slug = new URL(request.url).searchParams.get("slug")?.trim();
@@ -17,57 +13,20 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
-  const admin = createAdminClient();
-  const [event, session, previewIngestActive] = await Promise.all([
-    getPublicStreamEventByChurchId(church.churchId, admin),
-    getActiveStreamSession(church.churchId, admin),
-    isPreviewIngestActive(church.churchId, admin),
-  ]);
-
-  const hasIngest =
-    previewIngestActive || Boolean(session?.ingestStartedAt);
-
-  let playerStatus: "countdown" | "offline" | "live" | "ended" = "offline";
-  if (
-    session &&
-    hasIngest &&
-    (session.status === "live" ||
-      session.status === "waiting_for_encoder" ||
-      session.status === "preparing")
-  ) {
-    playerStatus = "live";
-  } else if (event?.status === "ended") {
-    playerStatus = "ended";
-  } else if (
-    event?.status === "scheduled" &&
-    event.countdownEnabled &&
-    new Date(event.startsAt).getTime() > Date.now()
-  ) {
-    playerStatus = "countdown";
-  }
-
-  const playbackUrl =
-    playerStatus === "live" && hasIngest
-      ? event?.id
-        ? getHlsPlaybackUrl({
-            churchId: church.churchId,
-            eventId: event.id,
-            audience: "public",
-          })
-        : null
-      : null;
+  const live = await getPublicLiveStatus(church.churchId);
 
   return NextResponse.json({
     churchName: church.churchName,
     slug: church.slug,
-    eventTitle: event?.title ?? null,
-    startsAt: event?.startsAt ?? null,
-    countdownEnabled: event?.countdownEnabled ?? false,
-    chatEnabled: event?.chatEnabled ?? false,
-    status: playerStatus,
-    playbackUrl,
+    eventTitle: live.eventTitle,
+    startsAt: live.startsAt,
+    countdownEnabled: live.countdownEnabled,
+    chatEnabled: live.chatEnabled,
+    status: live.status,
+    playbackUrl: live.playbackUrl,
     logoUrl: church.logoUrl ?? null,
     givingColor: church.givingPrimaryColor ?? null,
-    streamEventId: event?.id ?? null,
+    streamEventId: live.streamEventId,
+    speaker: live.speaker,
   }, { headers: { "Cache-Control": "no-store" } });
 }

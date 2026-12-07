@@ -1750,6 +1750,26 @@ data class LiveMediaResponse(
  * which is what lets a released client keep working when the server adds one.
  */
 @Serializable
+data class WatchSessionRequest(
+    val churchSlug: String,
+    val tab: String? = null
+)
+
+/**
+ * Unknown additive fields are ignored by the configured Json instance,
+ * which is what lets a released client keep working when the server adds one.
+ */
+@Serializable
+data class WatchSessionResponse(
+    val url: String,
+    val expiresAt: String
+)
+
+/**
+ * Unknown additive fields are ignored by the configured Json instance,
+ * which is what lets a released client keep working when the server adds one.
+ */
+@Serializable
 data class ArchiveItem(
     val mediaId: String,
     val kind: String,

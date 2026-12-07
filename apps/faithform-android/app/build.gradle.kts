@@ -293,6 +293,7 @@ dependencies {
     implementation(libs.datastore.preferences)
     implementation(libs.security.crypto)
     implementation(libs.okhttp)
+    implementation(libs.androidx.webkit)
     implementation(libs.coil.compose)
     // Geofencing only. No Maps, no Ads, no Analytics, no Play Integrity.
     implementation(libs.play.services.location)

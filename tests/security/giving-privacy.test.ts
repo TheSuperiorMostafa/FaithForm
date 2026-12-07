@@ -208,15 +208,52 @@ test("no card number is collected anywhere in the app", () => {
   }
 });
 
+// The live watch page (Pray, Give, Schedule, Notes) opens in a web view. It is
+// the only one, and it never shows a giving page: the page's Give tab hands off
+// to the app's own Give tab, and any FaithForm giving address leaves the web
+// view for it too.
+const WATCH_WEB_VIEW = new Set([
+  "apps/faithform-ios/App/LiveWatchWebScreen.swift",
+  "apps/faithform-android/app/src/main/kotlin/io/faithform/app/ui/media/WatchWebScreen.kt",
+]);
+
 test("no WebView checkout exists", () => {
   // A payment inside a web view is a payment whose credentials end up in a URL,
   // a cookie jar and a page's history.
   for (const file of PRODUCTION_NATIVE) {
     const code = stripComments(read(file));
-    for (const symbol of ["WKWebView", "SFSafariViewController", "WebView", "checkout.stripe.com"]) {
+    const symbols = WATCH_WEB_VIEW.has(file)
+      ? ["SFSafariViewController", "checkout.stripe.com", "PaymentSheet", "/give"]
+      : ["WKWebView", "SFSafariViewController", "WebView", "checkout.stripe.com"];
+    for (const symbol of symbols) {
       assert.ok(!code.includes(symbol), `${file} uses ${symbol}`);
     }
   }
+});
+
+test("the live watch page is the only web view, and it never shows a giving page", () => {
+  for (const file of WATCH_WEB_VIEW) {
+    assert.ok(PRODUCTION_NATIVE.includes(file), `${file} is no longer walked`);
+  }
+
+  // Navigation: a FaithForm giving address never loads inside the web view.
+  const ios = stripComments(read("apps/faithform-ios/Sources/FaithFormKit/Media/LiveWatchWeb.swift"));
+  assert.match(ios, /isSameOrigin\(url, as: origin\), isGivingPath\(url\.path\) \{ return \.giveInApp \}/);
+  const android = stripComments(read("apps/faithform-android/app/src/main/kotlin/io/faithform/app/media/WatchWeb.kt"));
+  assert.match(android, /isSameOrigin\(url, apiOrigin\) && isGivingPath\(url\) -> Navigation\.GIVE_IN_APP/);
+
+  // Bridge: Android offers it only to frames on FaithForm's own origin, never
+  // as a JavaScript interface every frame (YouTube, Stripe) could call.
+  const androidScreen = stripComments(read("apps/faithform-android/app/src/main/kotlin/io/faithform/app/ui/media/WatchWebScreen.kt"));
+  assert.ok(!androidScreen.includes("addJavascriptInterface"), "Android watch page uses addJavascriptInterface");
+  assert.match(androidScreen, /WebViewCompat\.addWebMessageListener\(view, BRIDGE_NAME, setOf\(rule\)\)/);
+  const iosScreen = stripComments(read("apps/faithform-ios/App/LiveWatchWebScreen.swift"));
+  assert.ok(!iosScreen.includes("evaluateJavaScript") && !iosScreen.includes("WKUserScript"), "iOS watch page injects script");
+
+  // The page: inside the app, the Give tab never renders the card form.
+  const giveTab = stripComments(read("components/watch/panel/give-tab.tsx"));
+  assert.match(giveTab, /embed === "app"/);
+  assert.match(giveTab, /postToApp\(\{ type: "give" \}\)/);
 });
 
 test("FaithForm reuses the existing Stripe authority and creates no second one", () => {
