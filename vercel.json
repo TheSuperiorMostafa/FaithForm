@@ -60,6 +60,9 @@
     "app/api/webhooks/operations/monitor/route.ts": {
       "maxDuration": 60
     },
+    "app/api/webhooks/operations/failures/route.ts": {
+      "maxDuration": 60
+    },
     "app/api/sites/domains/reconcile/route.ts": {
       "maxDuration": 120
     },
@@ -154,6 +157,18 @@
     {
       "path": "/api/webhooks/finance/daily",
       "schedule": "0 11 * * *"
+    },
+    {
+      "path": "/api/webhooks/support/daily",
+      "schedule": "0 13 * * *"
+    },
+    {
+      "path": "/api/webhooks/operations/failures",
+      "schedule": "*/15 * * * *"
+    },
+    {
+      "path": "/api/webhooks/operations/livestream",
+      "schedule": "* * * * *"
     }
   ]
 }

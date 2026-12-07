@@ -7,7 +7,7 @@ import { logRecordingEvent } from "@/lib/stream/recording-lifecycle";
 import { RELAY_HEARTBEAT_TTL_MS } from "@/lib/stream/recording-model";
 import { productionLifecycleDeps } from "@/lib/stream/recording-runtime";
 import { getActiveStreamSession, type StreamSession } from "@/lib/stream/sessions";
-import { decideVideoStop, videoEvidence, type VideoStopDecision } from "@/lib/stream/video-stop";
+import { decideVideoStop, VIDEO_SILENCE_GRACE_MS, videoEvidence, type VideoStopDecision } from "@/lib/stream/video-stop";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 async function decide(
@@ -48,8 +48,10 @@ export async function endLiveServiceIfVideoStopped(
   if (!session || (options.expectedSessionId && session.id !== options.expectedSessionId)) return false;
   if ((await decide(churchId, session, client, Date.now())).action !== "end") return false;
 
+  let droppedAt = null as Date | null;
+  let ended = false;
   try {
-    return await withBroadcastOperation(churchId, client, async () => {
+    ended = await withBroadcastOperation(churchId, client, async () => {
       const current = await getActiveStreamSession(churchId, client);
       if (current?.id !== session.id) return false;
       const decision = await decide(churchId, current, client, Date.now());
@@ -66,6 +68,10 @@ export async function endLiveServiceIfVideoStopped(
           sessionId: current.id,
           reason: decision.reason,
         });
+        // Silence without a reported stop is a drop, not someone stopping.
+        if (decision.reason === "silent") {
+          droppedAt = new Date(Date.parse(decision.endsAt) - VIDEO_SILENCE_GRACE_MS);
+        }
       }
       return Boolean(ended);
     });
@@ -75,6 +81,13 @@ export async function endLiveServiceIfVideoStopped(
     console.error("Could not end a service whose video stopped", churchId, error instanceof Error ? error.message : error);
     return false;
   }
+
+  // Outside the lease: alert delivery must never hold up a start or stop.
+  if (droppedAt) {
+    const { reportLivestreamFailure } = await import("@/lib/operations/livestream-alerts");
+    await reportLivestreamFailure({ churchId, sessionId: session.id, reason: "video_lost", at: droppedAt });
+  }
+  return ended;
 }
 
 /** The cron's sweep: every live service whose video stopped. */

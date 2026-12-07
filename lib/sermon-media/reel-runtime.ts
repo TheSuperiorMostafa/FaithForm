@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createFacebookReelsClient, resolveReelsGraphVersion, type ReelProvider } from "@/lib/integrations/facebook-reels";
 import { getFacebookPageAccessToken, refreshFacebookPageToken } from "@/lib/integrations/facebook-token";
 import { markIntegrationNeedsReconnect } from "@/lib/integrations/tokens";
+import { tryRecordPlatformAlert } from "@/lib/operations/platform-alerts";
 import { CLIPS_BUCKET } from "@/lib/sermon-media/clips";
 import { logSermonMedia } from "@/lib/sermon-media/jobs";
 import {
@@ -40,6 +41,7 @@ export function supabaseReelRepo(db: SupabaseClient, churchId: string): ReelPost
         .eq("status", expectedStatus)
         .select(COLUMNS)
         .maybeSingle();
+      if (data && patch.status === "failed") await alertReelFailed(churchId);
       return (data as ReelPostRow | null) ?? null;
     },
     async acquireStepLock(postId, seconds) {
@@ -72,6 +74,18 @@ export function supabaseReelRepo(db: SupabaseClient, churchId: string): ReelPost
       return { row: existing as ReelPostRow, created: false };
     },
   };
+}
+
+/** One open alert per church for failed Reels; later failures bump it. Never throws. */
+async function alertReelFailed(churchId: string): Promise<void> {
+  await tryRecordPlatformAlert({
+    churchId,
+    kind: "social_post_failed",
+    dedupeKey: `${churchId}:facebook-reel`,
+    title: "A sermon clip didn't post to Facebook",
+    detail: "A Reel FaithForm was posting to the church's Facebook Page failed. Staff can see the reason on the clip in Media Studio.",
+    href: `/admin/churches/${churchId}?tab=integrations`,
+  });
 }
 
 class PageChangedError extends Error {}
@@ -117,7 +131,7 @@ async function renderFor(db: SupabaseClient, renderId: string): Promise<{ path: 
 }
 
 async function failPageChanged(db: SupabaseClient, churchId: string, postId: string): Promise<void> {
-  await db
+  const { data } = await db
     .from("facebook_reel_posts")
     .update({
       status: "failed",
@@ -127,7 +141,9 @@ async function failPageChanged(db: SupabaseClient, churchId: string, postId: str
     })
     .eq("id", postId)
     .eq("church_id", churchId)
-    .in("status", ["starting"]);
+    .in("status", ["starting"])
+    .select("id");
+  if (data?.length) await alertReelFailed(churchId);
 }
 
 export async function publishReel(db: SupabaseClient, input: ReelPostInsert, render: { path: string; size: number }) {

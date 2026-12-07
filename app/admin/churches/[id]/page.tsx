@@ -29,6 +29,7 @@ import {
 import { getDomainProvider } from "@/lib/sites/domains";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getChurchSmsStatus } from "@/lib/sms/church-sender";
+import { listPlatformAlerts } from "@/lib/operations/platform-alerts";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -67,6 +68,7 @@ const TABS = [
   "billing",
   "activity",
   "support",
+  "alerts",
 ];
 
 function parseTab(value: string | undefined): string {
@@ -100,6 +102,8 @@ export default async function AdminChurchDetailPage({
   const smsStatusPromise = getChurchSmsStatus(id, createAdminClient());
   // Same pattern. Never rejects: a failed read shows every Emails switch on.
   const featureEmailsPromise = getChurchFeatureEmailFlags(id, createAdminClient());
+  // Never rejects: a database without 0191 simply shows no alerts.
+  const alertsPromise = listPlatformAlerts({ churchId: id, status: "open", limit: 50 });
 
   const [
     detail,
@@ -179,6 +183,7 @@ export default async function AdminChurchDetailPage({
         retellAgents={retellAgents.agents}
         retellAgentsError={retellAgents.error}
         smsStatus={await smsStatusPromise}
+        alerts={await alertsPromise}
         billingPanel={<ChurchBillingSection churchId={detail.church.id} timeZone={detail.church.timezone} />}
       />
     </div>

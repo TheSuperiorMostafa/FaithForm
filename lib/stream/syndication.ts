@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { tryRecordPlatformAlert } from "@/lib/operations/platform-alerts";
 import { provisionFacebookLiveForChurch } from "@/lib/integrations/facebook-live";
 import { updateFacebookLiveTitle } from "@/lib/integrations/facebook-live";
 import { getIntegration, saveIntegration } from "@/lib/integrations/tokens";
@@ -298,6 +299,34 @@ export async function recordSyndicationAttempt(
     status,
     error_message: errorMessage ?? null,
   });
+  if (status === "failed") await alertSyndicationFailed(streamEventId, platform, client);
+}
+
+/** Tells the FaithForm team; one open alert per church and platform. Never throws. */
+async function alertSyndicationFailed(
+  streamEventId: string,
+  platform: SyndicationPlatform,
+  client: SupabaseClient,
+): Promise<void> {
+  try {
+    const { data } = await client.from("stream_events").select("church_id").eq("id", streamEventId).maybeSingle();
+    const churchId = data?.church_id as string | undefined;
+    if (!churchId) return;
+    const name = platform === "youtube" ? "YouTube" : "Facebook";
+    await tryRecordPlatformAlert(
+      {
+        churchId,
+        kind: "social_post_failed",
+        dedupeKey: `${churchId}:live-${platform}`,
+        title: `Live stream didn't reach ${name}`,
+        detail: `FaithForm could not send the church's live stream to ${name}. Viewers on ${name} may not have seen the service.`,
+        href: `/admin/churches/${churchId}?tab=integrations`,
+      },
+      client,
+    );
+  } catch {
+    // Alerts never break the broadcast.
+  }
 }
 
 export type SyndicationStatus = {

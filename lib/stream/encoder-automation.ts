@@ -150,6 +150,7 @@ export async function endDisconnectedEncoderBroadcasts(client = createAdminClien
   if (error) throw error;
 
   for (const { church_id: churchId } of data ?? []) {
+    let dropped = null as { sessionId: string; at: Date } | null;
     try {
       await withBroadcastOperation(churchId, client, async () => {
         const state = await readState(churchId, client);
@@ -164,12 +165,20 @@ export async function endDisconnectedEncoderBroadcasts(client = createAdminClien
           // The existing relay heartbeat is independent of the signed callbacks.
           // Keep the service on air while the relay still sees a video source.
           if (await isPreviewIngestActive(churchId, client)) return;
-          await endLiveBroadcastLocked(churchId, client, { stopPairedEncoder: false });
+          const ended = await endLiveBroadcastLocked(churchId, client, { stopPairedEncoder: false });
+          // No stop was reported: the heartbeats simply ran out.
+          if (ended && !state.source_stopped && session?.status === "live") {
+            dropped = { sessionId: session.id, at: new Date(Date.parse(state.stop_after) - HEARTBEAT_TIMEOUT_MS) };
+          }
         }
         await updateState(churchId, client, { stop_after: null, source_stopped: true });
       });
     } catch (error) {
       console.error("Could not reconcile encoder disconnect", churchId, error);
+    }
+    if (dropped) {
+      const { reportLivestreamFailure } = await import("@/lib/operations/livestream-alerts");
+      await reportLivestreamFailure({ churchId, sessionId: dropped.sessionId, reason: "encoder_lost", at: dropped.at });
     }
   }
 }

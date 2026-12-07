@@ -16,6 +16,7 @@ import {
 } from "@/lib/integrations/facebook-token";
 import { markIntegrationNeedsReconnect, saveIntegration } from "@/lib/integrations/tokens";
 import type { FacebookIntegrationMetadata } from "@/lib/integrations/types";
+import { tryRecordPlatformAlert } from "@/lib/operations/platform-alerts";
 import { setStreamRelayDestination } from "@/lib/stream/relay";
 
 export {
@@ -306,6 +307,15 @@ export async function postAnnouncementToFacebookPage(
 
   const postId = data.id ?? data.post_id;
   if (!res.ok || !postId) {
+    // For the FaithForm team; service role, whatever client the caller holds.
+    await tryRecordPlatformAlert({
+      churchId,
+      kind: "social_post_failed",
+      dedupeKey: `${churchId}:facebook-post`,
+      title: "An announcement didn't post to Facebook",
+      detail: "Facebook refused an announcement post from FaithForm. The church may need to check its Facebook Page or reconnect Facebook in Settings.",
+      href: `/admin/churches/${churchId}?tab=integrations`,
+    });
     throw new Error(data.error?.message ?? "Facebook post failed");
   }
 

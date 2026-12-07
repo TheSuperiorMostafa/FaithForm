@@ -1,4 +1,6 @@
 import { NotificationPreferencesForm } from "@/components/settings/notification-preferences-form";
+import { EmailTextSettingCard } from "@/components/settings/email-text-setting-card";
+import { getEmailTextSetting } from "@/lib/sms/email-follow-up";
 import { emptyStaffPreferences, staffPreferencesSchema } from "@/lib/notifications/staff-preferences";
 import { DocumentsPanel } from "@/components/settings/documents-panel";
 import { SettingsBillingPanel } from "@/components/billing/settings-billing-panel";
@@ -225,7 +227,22 @@ async function GivingPanel() {
 }
 
 
-async function NotificationsPanel({ auth, allowedFeatures }: SettingsPanelContext) {
+async function NotificationsPanel(context: SettingsPanelContext) {
+  const { auth } = context;
+  // The church-wide card is left out if its setting can't be read; personal choices still load.
+  const [personal, emailTexts] = await Promise.all([
+    PersonalNotificationsCard(context),
+    getEmailTextSetting(auth.churchId, createAdminClient()).catch(() => null),
+  ]);
+  return (
+    <div className="flex flex-col gap-8">
+      {personal}
+      {emailTexts !== null && <EmailTextSettingCard initial={emailTexts} canEdit={auth.isAdmin} textsAvailable={Boolean(getFaithFormSmsSender())} />}
+    </div>
+  );
+}
+
+async function PersonalNotificationsCard({ auth, allowedFeatures }: SettingsPanelContext) {
   if (auth.impersonation) return <Card><CardHeader><CardTitle>Your notifications</CardTitle><CardDescription>Sign in with your church account to manage personal notification choices.</CardDescription></CardHeader></Card>;
   const { data, error } = await createClient().from("staff_notification_preferences").select("phone, events").eq("church_id", auth.churchId).eq("user_id", auth.userId).maybeSingle();
   if (error) throw new Error("notification_preferences_unavailable");

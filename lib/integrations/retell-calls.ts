@@ -4,6 +4,7 @@ import { logPhoneCallActivity } from "@/lib/activity/log";
 import { retellRequest } from "@/lib/integrations/retell-client";
 import { isRealRetellPhoneCall, type RetellCallEvent } from "@/lib/integrations/retell-call-model";
 import { scorePhoneCallIfNeeded } from "@/lib/integrations/score-phone-call";
+import { tryRecordPlatformAlert } from "@/lib/operations/platform-alerts";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { phoneCallMinutesSaved } from "@/lib/utils/phone-call-time-saved";
 
@@ -151,6 +152,17 @@ export async function resolveChurchIdFromRetellCall(
   return churchFromCallNumber(call, client);
 }
 
+/**
+ * Retell's disconnection reasons that mean the receptionist failed, not that
+ * someone hung up or the call was transferred. Returned as Retell's own code.
+ */
+export function retellCallErrorReason(call: Pick<RetellCallPayload, "disconnection_reason">): string | null {
+  const reason = call.disconnection_reason?.trim();
+  if (!reason || !/^[a-z_]{1,60}$/.test(reason)) return null;
+  if (reason.startsWith("error_") || reason === "concurrency_limit_reached" || reason === "no_valid_payment") return reason;
+  return null;
+}
+
 function formatOutcome(call: RetellCallPayload): string | null {
   const summary = call.call_analysis?.call_summary?.trim();
   if (summary) return summary;
@@ -209,7 +221,7 @@ export async function upsertPhoneCallFromRetell(
   // number — into its own account.
   const { data: existing } = await client
     .from("phone_calls")
-    .select("id")
+    .select("id, call_status")
     .eq("retail_ai_call_id", call.call_id)
     .eq("church_id", churchId)
     .maybeSingle();
@@ -242,6 +254,19 @@ export async function upsertPhoneCallFromRetell(
       if (error) throw error;
       phoneCallId = inserted.id as string;
     }
+  }
+
+  // Once per call: the first time it is seen ending, not on analysis or re-import.
+  const receptionistError = retellCallErrorReason(call);
+  if (event !== "call_started" && receptionistError && (!existing || existing.call_status === "ongoing")) {
+    await tryRecordPlatformAlert({
+      churchId,
+      kind: "receptionist_error",
+      dedupeKey: `${churchId}:receptionist`,
+      title: "The phone receptionist dropped a call",
+      detail: `A caller was cut off by a receptionist error (${receptionistError}). Repeat calls add to this alert.`,
+      href: `/admin/churches/${churchId}?tab=ai`,
+    }, client);
   }
 
   if (event !== "call_started") await logPhoneCallActivity({

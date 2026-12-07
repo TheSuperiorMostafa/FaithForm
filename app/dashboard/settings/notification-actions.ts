@@ -7,6 +7,7 @@ import { staffPreferencesSchema, STAFF_NOTIFICATION_EVENTS, type StaffPreference
 import { createAdminClient } from "@/lib/supabase/admin";
 import { toE164 } from "@/lib/sms/phone";
 import { toUserError } from "@/lib/errors/user-error";
+import { setEmailTextSetting } from "@/lib/sms/email-follow-up";
 
 export async function saveNotificationPreferences(input: StaffPreferences) {
   const [auth, access] = await Promise.all([getChurchAuth(), getFeatureAccess()]);
@@ -24,4 +25,19 @@ export async function saveNotificationPreferences(input: StaffPreferences) {
   if (error) return { ok: false, error: toUserError(error, "We couldn't save your notification choices") };
   revalidatePath("/dashboard/settings");
   return { ok: true as const, preferences: { ...preferences, phone: phone ?? "" } };
+}
+
+/** Church-wide: "Text a link after we email someone". Admins only. */
+export async function saveEmailTextSetting(enabled: unknown): Promise<{ ok: true; enabled: boolean } | { ok: false; error: string }> {
+  const auth = await getChurchAuth();
+  if (!auth) return { ok: false, error: "Sign in to change this setting." };
+  if (!auth.isAdmin) return { ok: false, error: "Only church admins can change this setting." };
+  if (typeof enabled !== "boolean") return { ok: false, error: "Refresh the page and try again." };
+  try {
+    await setEmailTextSetting(auth.churchId, enabled, auth.userId, createAdminClient());
+  } catch (error) {
+    return { ok: false, error: toUserError(error, "We couldn't save your texting choice") };
+  }
+  revalidatePath("/dashboard/settings");
+  return { ok: true, enabled };
 }

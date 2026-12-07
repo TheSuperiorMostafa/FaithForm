@@ -45,6 +45,8 @@ import type { ChurchProfileFormState } from "@/types/church-profile";
 import type { RetellAgentSummary } from "@/lib/integrations/retell-client";
 import type { ChurchSmsStatus } from "@/lib/sms/church-sender";
 import type { VoiceAssistantSettings } from "@/types/voice-assistant";
+import { PlatformAlertsList } from "@/components/admin/platform-alerts-list";
+import type { PlatformAlert } from "@/lib/operations/platform-alert-kinds";
 
 type ChurchDetailTabsProps = {
   detail: AdminChurchDetail;
@@ -76,6 +78,8 @@ type ChurchDetailTabsProps = {
   smsStatus: ChurchSmsStatus;
   /** Billing tab body: a server component that loads its own data. */
   billingPanel?: React.ReactNode;
+  /** Open failure alerts for this church (failed posts, expiring tokens, stream drops…). */
+  alerts?: PlatformAlert[];
 };
 
 function MemberAccessCell({
@@ -126,6 +130,7 @@ export function ChurchDetailTabs({
   retellAgentsError,
   smsStatus,
   billingPanel,
+  alerts = [],
 }: ChurchDetailTabsProps) {
   const openDomainRequests = domainRequests.filter((request) =>
     ["submitted", "in_review", "awaiting_church", "in_progress"].includes(
@@ -154,6 +159,14 @@ export function ChurchDetailTabs({
         <TabsTrigger value="billing">Billing</TabsTrigger>
         <TabsTrigger value="activity">Activity</TabsTrigger>
         <TabsTrigger value="support">Support</TabsTrigger>
+        <TabsTrigger value="alerts">
+          Alerts
+          {alerts.length > 0 ? (
+            <span className="ml-1.5 rounded-full bg-amber-100 px-1.5 py-0.5 text-[11px] font-bold text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">
+              {alerts.length}
+            </span>
+          ) : null}
+        </TabsTrigger>
       </TabsList>
 
       <TabsContent value="overview" className="grid gap-4 xl:grid-cols-2">
@@ -532,6 +545,14 @@ export function ChurchDetailTabs({
             </div>
           )}
         </Card>
+      </TabsContent>
+
+      <TabsContent value="alerts">
+        <PlatformAlertsList
+          alerts={alerts}
+          showChurch={false}
+          description="Problems FaithForm noticed for this church: expiring connections, failed posts, payout issues, undelivered texts, stopped calendar syncs, receptionist errors and live stream drops."
+        />
       </TabsContent>
     </Tabs>
   );
