@@ -41,9 +41,14 @@ function tokens(text: string): string[] {
  */
 function mentions(words: string[], ...keywords: string[]): boolean {
   return words.some((word) =>
-    keywords.some((keyword) => word === keyword || (word.length >= 3 && keyword.startsWith(word))),
+    keywords.some(
+      (keyword) => word === keyword || (word.length >= 3 && !EXACT_ONLY.has(keyword) && keyword.startsWith(word)),
+    ),
   );
 }
+
+/** Keywords whose starts are ordinary words: "have" is not "haven't". */
+const EXACT_ONLY = new Set(["havent", "hasnt", "new", "since", "come", "came", "man", "men", "mail"]);
 
 function monthIn(words: string[]): number | null {
   for (const word of words) {

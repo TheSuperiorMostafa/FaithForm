@@ -1,10 +1,11 @@
-import { Plus, Search } from "lucide-react";
+import { Plus, Search, Sparkles } from "lucide-react";
 
 import { PEOPLE_DESCRIPTION, PeopleTabs } from "@/components/people/people-tabs";
 import { Button } from "@/components/ui/button";
 import { List } from "@/components/ui/list-row";
 import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton, SkeletonContainer } from "@/components/ui/skeleton";
+import { SMART_SEARCH_EXAMPLES } from "@/lib/people/smart-search/filter";
 import { getChurchAuth } from "@/lib/auth/church";
 import { canReadPrayerRequests } from "@/lib/watch/prayer";
 
@@ -49,6 +50,22 @@ export default async function PeopleLoading() {
             <Search aria-hidden />
             Search
           </Button>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 text-[15px] font-semibold text-foreground">
+            <Sparkles className="size-5 text-accent" aria-hidden />
+            Smart search
+          </span>
+          <span className="text-[15px] text-muted-foreground">understands sentences. Try:</span>
+          {SMART_SEARCH_EXAMPLES.map((example) => (
+            <span
+              key={example}
+              className="inline-flex min-h-11 items-center rounded-full border border-accent/50 bg-accent/[0.06] px-4 text-[15px] font-semibold text-foreground"
+            >
+              {example}
+            </span>
+          ))}
         </div>
 
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">

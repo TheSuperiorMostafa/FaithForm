@@ -20,8 +20,9 @@ import {
   type PeopleSort,
 } from "@/components/people/people-format";
 import {
+  SmartSearchHint,
   SmartSearchPanel,
-  SmartSearchSuggestions,
+  SmartSearchTyping,
   useSmartSearch,
 } from "@/components/people/people-smart-search";
 import { PEOPLE_DESCRIPTION, PeopleTabs } from "@/components/people/people-tabs";
@@ -109,6 +110,7 @@ export function PeopleManager({
   const [smartIds, setSmartIds] = useState<Set<string> | null>(null);
   const onSmartResult = useCallback((ids: string[] | null) => setSmartIds(ids ? new Set(ids) : null), []);
   const smart = useSmartSearch(onSmartResult);
+  const { ask: smartAsk, reset: smartReset } = smart;
   const smartOpen = smart.active;
 
   /** As-you-type matches on name, phone and email. */
@@ -130,6 +132,19 @@ export function PeopleManager({
     [smartOpen, search],
   );
   const showSuggestions = offerSearch || suggestions.length > 0;
+
+  /** Put words in the box and run them, for the examples Smart search offers. */
+  const runExample = useCallback(
+    (example: string) => {
+      setSearch(example);
+      smartAsk(example);
+    },
+    [smartAsk],
+  );
+  const clearSearch = useCallback(() => {
+    setSearch("");
+    smartReset();
+  }, [smartReset]);
 
   const openCreatePanel = useCallback(() => {
     returnFocus.current = document.activeElement as HTMLElement | null;
@@ -374,8 +389,12 @@ export function PeopleManager({
           </Button>
         </form>
 
+        {!smartOpen && search.trim() === "" && members.length > 0 ? (
+          <SmartSearchHint onExample={runExample} />
+        ) : null}
+
         {showSuggestions ? (
-          <SmartSearchSuggestions
+          <SmartSearchTyping
             text={search}
             instantMatches={instantMembers.length}
             suggestions={suggestions}
@@ -387,7 +406,12 @@ export function PeopleManager({
           />
         ) : null}
 
-        <SmartSearchPanel search={smart} shownCount={filteredMembers.length} />
+        <SmartSearchPanel
+          search={smart}
+          shownCount={filteredMembers.length}
+          onClear={clearSearch}
+          onExample={runExample}
+        />
 
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
           {smartOpen ? null : (

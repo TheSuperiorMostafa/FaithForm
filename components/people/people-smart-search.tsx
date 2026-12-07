@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useId, useRef, useState } from "react";
-import { HelpCircle, Pencil, Search, Sparkles } from "lucide-react";
+import { ArrowLeft, HelpCircle, Pencil, Search, Sparkles } from "lucide-react";
 
 import {
   askPeopleSmartSearch,
@@ -20,6 +20,7 @@ import {
   EMPTY_SMART_FILTER,
   MISSING_FIELDS,
   MONTH_NAMES,
+  SMART_SEARCH_EXAMPLES,
   PHONE_MATCHES,
   describeSmartFilter,
   type PeopleSmartFilter,
@@ -36,6 +37,8 @@ type Phase =
   | { kind: "error"; message: string; retry: () => void }
   | {
       kind: "done";
+      /** The words that were searched, when it came from the box. */
+      question: string | null;
       filter: PeopleSmartFilter;
       unknownGroups: string[];
       partlyUnsupported: boolean;
@@ -81,6 +84,7 @@ export function useSmartSearch(onResult: (memberIds: string[] | null) => void): 
       } else {
         setPhase({
           kind: "done",
+          question,
           filter: response.filter,
           unknownGroups: response.unknownGroups,
           partlyUnsupported: response.partlyUnsupported,
@@ -116,7 +120,7 @@ export function useSmartSearch(onResult: (memberIds: string[] | null) => void): 
 
   const chooseFilters = useCallback((focus: SmartFilterChipKey | "all" = "all") => {
     latest.current += 1;
-    setPhase({ kind: "done", filter: EMPTY_SMART_FILTER, unknownGroups: [], partlyUnsupported: false });
+    setPhase({ kind: "done", question: null, filter: EMPTY_SMART_FILTER, unknownGroups: [], partlyUnsupported: false });
     setEditing(focus);
     onResult([]);
   }, [onResult]);
@@ -124,13 +128,48 @@ export function useSmartSearch(onResult: (memberIds: string[] | null) => void): 
   return { phase, active: phase.kind !== "idle", editing, setEditing, ask, applyFilter, reset, chooseFilters };
 }
 
+const pillClass =
+  "inline-flex min-h-11 items-center gap-2 rounded-full border border-accent/50 bg-accent/[0.06] px-4 text-[15px] font-semibold text-foreground transition-colors hover:border-accent hover:bg-accent/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+
+function SmartSearchLabel() {
+  return (
+    <span className="inline-flex items-center gap-1.5 text-[15px] font-semibold text-foreground">
+      <Sparkles className="size-5 text-accent" aria-hidden />
+      Smart search
+    </span>
+  );
+}
+
+function quoted(text: string): string {
+  const trimmed = text.trim();
+  return `“${trimmed.length > 60 ? `${trimmed.slice(0, 60)}…` : trimmed}”`;
+}
+
 /**
- * Under the box while typing, like Gmail's search chips: the ready-made
- * searches the words are the start of ("birt" → birthdays this month), and a
- * row that reads the whole text as a question. A half-typed question never
- * looks like a dead end.
+ * Under the empty box: the search takes whole sentences, with examples to
+ * tap. Without it, nothing on the page says so until someone guesses.
  */
-export function SmartSearchSuggestions({
+export function SmartSearchHint({ onExample }: { onExample: (example: string) => void }) {
+  return (
+    <div role="group" aria-label="Smart search examples" className="flex flex-wrap items-center gap-2">
+      <SmartSearchLabel />
+      <span className="text-[15px] text-muted-foreground">understands sentences. Try:</span>
+      {SMART_SEARCH_EXAMPLES.map((example) => (
+        <button key={example} type="button" onClick={() => onExample(example)} className={pillClass}>
+          {example}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * While typing words that aren't just a name or number: Smart search is
+ * waiting for the end of the sentence, and says so, with the one button that
+ * runs it and the ready-made searches the words are the start of (like
+ * Gmail's search chips: "birt" → birthdays this month).
+ */
+export function SmartSearchTyping({
   text,
   instantMatches,
   suggestions,
@@ -145,68 +184,90 @@ export function SmartSearchSuggestions({
   onAsk: () => void;
   onPick: (suggestion: SearchSuggestion) => void;
 }) {
-  const trimmed = text.trim();
-  const shown = trimmed.length > 40 ? `${trimmed.slice(0, 40)}…` : trimmed;
   return (
-    <div role="group" aria-label="Search suggestions" className="flex flex-col gap-2">
-      <p className="text-[15px] text-muted-foreground">
-        {instantMatches === 0
-          ? "No names, phones or emails match yet. Search by:"
-          : "Showing names, phones and emails that match. Or search by:"}
-      </p>
-      <div className="flex flex-wrap gap-2">
-        {suggestions.map((suggestion) => (
-          <button
-            key={suggestion.id}
-            type="button"
-            onClick={() => onPick(suggestion)}
-            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-accent/50 bg-accent/[0.06] px-4 text-[15px] font-semibold text-foreground transition-colors hover:border-accent hover:bg-accent/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            {suggestion.edit ? <Pencil className="size-4 text-muted-foreground" aria-hidden /> : null}
-            {suggestion.label}
-          </button>
-        ))}
+    <div className="flex flex-col gap-3 rounded-2xl border border-accent/40 bg-accent/[0.05] p-4 sm:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 flex-col gap-1">
+          <SmartSearchLabel />
+          <p className="text-[15px] text-muted-foreground">
+            {instantMatches > 0
+              ? "Names that match are below. For anything else, finish your sentence and press Enter."
+              : "Finish your sentence, then press Enter or Search."}
+          </p>
+        </div>
         {showAsk ? (
-          <button
-            type="button"
-            onClick={onAsk}
-            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-dashed border-accent/70 bg-card px-4 text-[15px] font-semibold text-foreground transition-colors hover:border-accent hover:bg-accent/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <Sparkles className="size-4 text-accent" aria-hidden />
-            Search for “{shown}”
-          </button>
+          <Button type="button" onClick={onAsk} className="max-w-full">
+            <Search aria-hidden />
+            <span className="truncate">Search for {quoted(text)}</span>
+          </Button>
         ) : null}
       </div>
+      {suggestions.length > 0 ? (
+        <div role="group" aria-label="Quick searches" className="flex flex-wrap items-center gap-2">
+          <span className="text-[15px] text-muted-foreground">Or pick:</span>
+          {suggestions.map((suggestion) => (
+            <button key={suggestion.id} type="button" onClick={() => onPick(suggestion)} className={pillClass}>
+              {suggestion.edit ? <Pencil className="size-4 text-muted-foreground" aria-hidden /> : null}
+              {suggestion.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }
 
-/** What the search understood, as chips that open a form to change it. */
-export function SmartSearchPanel({ search, shownCount }: { search: SmartSearch; shownCount: number }) {
+/** What Smart search is doing or found: reading, the people, or why not. */
+export function SmartSearchPanel({
+  search,
+  shownCount,
+  onClear,
+  onExample,
+}: {
+  search: SmartSearch;
+  shownCount: number;
+  /** Empty the box and go back to everyone. */
+  onClear: () => void;
+  onExample: (example: string) => void;
+}) {
   const { phase, editing, setEditing, applyFilter } = search;
   const chips = phase.kind === "done" ? describeSmartFilter(phase.filter) : [];
 
   return (
     <>
       {phase.kind === "done" ? (
-        <div className="flex flex-col gap-3" aria-live="polite">
-          <div className="flex flex-wrap items-center gap-2">
-            {chips.length > 0 ? (
+        <div className="flex flex-col gap-3 rounded-2xl border border-accent/40 bg-accent/[0.05] p-4 sm:p-5" aria-live="polite">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex min-w-0 flex-col gap-1">
+              <SmartSearchLabel />
               <p className="text-[15px] text-muted-foreground">
-                <span className="font-semibold text-foreground">
-                  {shownCount === 1 ? "1 person" : `${shownCount} people`}
-                </span>{" "}
-                {shownCount === 1 ? "fits" : "fit"}
+                {chips.length === 0 ? (
+                  "Choose what to search by below."
+                ) : (
+                  <>
+                    Found{" "}
+                    <span className="font-semibold text-foreground">
+                      {shownCount === 1 ? "1 person" : `${shownCount} people`}
+                    </span>
+                    {phase.question ? ` for ${quoted(phase.question)}` : ""}. Tap a part to change it.
+                  </>
+                )}
               </p>
-            ) : null}
-            <div role="group" aria-label="What we searched for" className="flex flex-wrap gap-2">
+            </div>
+            <Button type="button" variant="outline" onClick={onClear}>
+              <ArrowLeft aria-hidden />
+              Show everyone
+            </Button>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <div role="group" aria-label="What Smart search looked for" className="flex flex-wrap gap-2">
               {chips.map((chip) => (
                 <button
                   key={chip.key}
                   type="button"
                   aria-label={`Change ${chip.label}`}
                   onClick={() => setEditing(chip.key)}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-full border border-primary/30 bg-primary/[0.06] px-4 text-[15px] font-semibold text-foreground transition-colors hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:bg-accent/10"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-full border border-primary/30 bg-card px-4 text-[15px] font-semibold text-foreground transition-colors hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   {chip.label}
                   <Pencil className="size-4 text-muted-foreground" aria-hidden />
@@ -245,23 +306,38 @@ export function SmartSearchPanel({ search, shownCount }: { search: SmartSearch; 
         </div>
       ) : null}
 
-      {phase.kind === "pending" ? <SmartSearchSkeleton /> : null}
+      {phase.kind === "pending" ? (
+        <div className="flex flex-col gap-3">
+          <p role="status" className="flex items-center gap-2 text-[15px] font-semibold text-foreground">
+            <Sparkles className="size-5 text-accent motion-safe:animate-pulse" aria-hidden />
+            {phase.question ? `Smart search is reading ${quoted(phase.question)}…` : "Smart search is finding people…"}
+          </p>
+          <SmartSearchSkeleton />
+        </div>
+      ) : null}
 
       {phase.kind === "error" ? (
-        <ErrorState compact title="We couldn't search just now" description={phase.message} onRetry={phase.retry} />
+        <ErrorState compact title="Smart search didn't work just now" description={phase.message} onRetry={phase.retry} />
       ) : null}
 
       {phase.kind === "unclear" ? (
         <EmptyState
           compact
           icon={HelpCircle}
-          title={`We couldn't tell who “${phase.question}” means`}
-          description="Try a name, a phone number, or something like “birthdays in June”, “people in Somerset” or “visitors who came since March”."
+          title={`Smart search couldn't tell who ${quoted(phase.question)} means`}
+          description="Try one of these, or a name or phone number."
           action={
-            <Button type="button" variant="outline" onClick={() => search.chooseFilters()}>
-              <Pencil aria-hidden />
-              Choose filters instead
-            </Button>
+            <div className="flex flex-wrap justify-center gap-2">
+              {SMART_SEARCH_EXAMPLES.map((example) => (
+                <button key={example} type="button" onClick={() => onExample(example)} className={pillClass}>
+                  {example}
+                </button>
+              ))}
+              <Button type="button" variant="outline" onClick={() => search.chooseFilters()}>
+                <Pencil aria-hidden />
+                Choose filters instead
+              </Button>
+            </div>
           }
         />
       ) : null}
@@ -415,7 +491,7 @@ function SmartFilterEditor({
               aria-label="How the phone number matches"
               value={phoneMatch}
               onChange={(event) => setPhoneMatch(event.target.value as PhoneMatch)}
-              className="min-h-11 w-auto"
+              className="min-h-11 w-auto min-w-40 shrink-0"
             >
               {PHONE_MATCHES.map((match) => (
                 <option key={match.value} value={match.value}>

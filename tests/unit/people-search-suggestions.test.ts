@@ -82,3 +82,16 @@ test("months before today clamp to the end of shorter months", () => {
   assert.equal(monthsBefore("2026-03-31", 1), "2026-02-28");
   assert.equal(monthsBefore("2026-01-15", 1), "2025-12-15");
 });
+
+test("ordinary words don't trigger searches they only start like", () => {
+  assert.deepEqual(labels("people who have birt"), [
+    "Birthdays this month (December)",
+    "Birthdays next month (January)",
+    "Choose a month for birthdays",
+  ]);
+  assert.deepEqual(labels("people who havent come"), [
+    "Haven't come in a month",
+    "Haven't come in 3 months",
+    "Came in the last month",
+  ]);
+});

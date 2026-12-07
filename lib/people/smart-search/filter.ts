@@ -19,6 +19,14 @@ import {
 
 export const SMART_SEARCH_QUESTION_MAX = 200;
 
+/** Shown under the empty People search box, so staff know it takes sentences. */
+export const SMART_SEARCH_EXAMPLES = [
+  "Birthdays this month",
+  "Visitors who came since March",
+  "Phone starts with 502",
+  "Kids under 10",
+];
+
 /** Things the directory can be missing for a person. */
 export const MISSING_FIELDS = [
   { value: "phone", label: "No phone" },
