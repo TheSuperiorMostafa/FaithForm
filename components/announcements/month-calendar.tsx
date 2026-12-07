@@ -31,6 +31,22 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { SectionHeader } from "@/components/ui/page-header";
+import {
+  DayLayerList,
+  LayerChip,
+  LayerLegend,
+  LayerToggles,
+} from "@/components/announcements/calendar-layer-ui";
+import type { CalendarLayersPayload } from "@/lib/announcements/calendar-layer-data";
+import {
+  layerItemsForDay,
+  localDateKey,
+  monthGridRange,
+  serializeLayers,
+  shownLayers,
+  toggleLayer,
+  type CalendarLayerKey,
+} from "@/lib/announcements/calendar-layers";
 import { describeWhen } from "@/lib/announcements/composer";
 import type { AnnouncementRow } from "@/lib/queries/announcements";
 import type { CalendarEventPreview } from "@/lib/integrations/types";
@@ -67,9 +83,16 @@ type MonthCalendarProps = {
   attendancePolicy: AttendanceSetupPolicy;
   isAdmin: boolean;
   timeZone: string | null;
+  /** Group meetings, service times, birthdays and anniversaries for the first month. */
+  initialLayers?: CalendarLayersPayload;
+  /** Where this person's layer choice is remembered in this browser. */
+  layerStorageId?: string;
 };
 
 const MAX_CHIPS_PER_CELL = 2;
+/** Events and layer items together; events keep their two places first. */
+const MAX_ITEMS_PER_CELL = 3;
+const NO_LAYERS: CalendarLayersPayload = { available: ["events"], items: [], from: "", to: "" };
 
 /*
  * Tints of the church's accent. Theme colours are plain `var(--accent)` hex
@@ -125,6 +148,8 @@ export function MonthCalendar({
   attendancePolicy,
   isAdmin,
   timeZone,
+  initialLayers = NO_LAYERS,
+  layerStorageId,
 }: MonthCalendarProps) {
   const router = useRouter();
   const { openComposer, setSelectedDate } = useAnnouncementComposer();
@@ -145,6 +170,36 @@ export function MonthCalendar({
   );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [layers, setLayers] = useState(initialLayers);
+  const [layerError, setLayerError] = useState(false);
+  const availableKey = layers.available.join(",");
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- same layers, same list
+  const availableLayers = useMemo(() => layers.available, [availableKey]);
+  // Everything shows until this browser's remembered choice is read after mount.
+  const [shown, setShown] = useState<CalendarLayerKey[]>(() => [...initialLayers.available]);
+  const layerRequest = useRef(0);
+  useEffect(() => {
+    if (!layerStorageId) return;
+    let stored: string | null = null;
+    try {
+      stored = window.localStorage.getItem(layerStorageId);
+    } catch {
+      stored = null;
+    }
+    setShown(shownLayers(stored, availableLayers));
+  }, [layerStorageId, availableLayers]);
+  const handleToggleLayer = (key: CalendarLayerKey) => {
+    const next = toggleLayer(shown, key, availableLayers);
+    setShown(next);
+    if (key === "events" && !next.includes("events")) setSelectedEventId(null);
+    if (!layerStorageId) return;
+    try {
+      window.localStorage.setItem(layerStorageId, serializeLayers(next, availableLayers));
+    } catch {
+      // Private browsing: the choice lasts for this visit only.
+    }
+  };
+  const showEvents = shown.includes("events");
   const [createOpen, setCreateOpen] = useState(false);
   const [selectedDay, setSelectedDay] = useState<Date>(() => startOfDay(new Date()));
   useEffect(() => {
@@ -175,8 +230,10 @@ export function MonthCalendar({
       shownMonth.current.monthIndex === initialMonthIndex
     ) {
       setEvents(initialEvents);
+      setLayers(initialLayers);
     }
   }, [
+    initialLayers,
     initialEvents,
     initialPublishedByGoogleId,
     initialPublishedAnnouncements,
@@ -204,14 +261,50 @@ export function MonthCalendar({
     [events],
   );
 
+  const layerItemsFor = useCallback(
+    (day: Date) => layerItemsForDay(layers.items, localDateKey(day), shown),
+    [layers.items, shown],
+  );
+
   const dayEvents = eventsForDay(selectedDay);
+  const dayLayerItems = layerItemsFor(selectedDay);
   const selectedEvent = selectedEventId
     ? (dayEvents.find((e) => e.googleEventId === selectedEventId) ?? null)
     : null;
 
+  /** The extra layers load beside the events; a failure leaves the events alone. */
+  const fetchLayers = useCallback(async (y: number, m: number) => {
+    const request = ++layerRequest.current;
+    const { from, to } = monthGridRange(y, m);
+    try {
+      const res = await fetch(
+        `/api/announcements/calendar-layers?from=${from}&to=${to}`,
+        { cache: "no-store" },
+      );
+      if (!res.ok) throw new Error("layers");
+      const data = (await res.json()) as CalendarLayersPayload;
+      if (request !== layerRequest.current) return;
+      // No connected calendar: there are no church events to switch on.
+      setLayers(
+        calendarConnected
+          ? data
+          : { ...data, available: data.available.filter((key) => key !== "events") },
+      );
+      setLayerError(false);
+    } catch {
+      if (request !== layerRequest.current) return;
+      setLayers((previous) => ({ ...previous, items: [], from, to }));
+      setLayerError(true);
+    }
+  }, [calendarConnected]);
+
+  const hasExtraLayers = initialLayers.available.some((key) => key !== "events");
+
   const fetchMonth = useCallback(
     async (y: number, m: number, preferredGoogleId?: string) => {
       const { startISO, endISO } = getMonthWindow(y, m);
+      if (hasExtraLayers) void fetchLayers(y, m);
+      if (!calendarConnected) return;
       setLoading(true);
       setError(null);
       try {
@@ -245,7 +338,7 @@ export function MonthCalendar({
         setLoading(false);
       }
     },
-    [],
+    [fetchLayers, hasExtraLayers, calendarConnected],
   );
 
   const goToMonth = (y: number, m: number, day?: Date) => {
@@ -365,8 +458,8 @@ export function MonthCalendar({
 
   const dayHeading = formatDayAgendaHeading(selectedDay);
 
-  // "From your calendar" already offers to connect one.
-  if (!calendarConnected) return null;
+  // Nothing to show at all: "From your calendar" already offers to connect one.
+  if (!calendarConnected && !hasExtraLayers) return null;
 
   const announceSelected = (event: CalendarEventPreview) =>
     openComposer({
@@ -380,7 +473,11 @@ export function MonthCalendar({
       <SectionHeader
         id="church-calendar-heading"
         title="Church calendar"
-        description="Pick any day to see its events, announce one, or add a new event."
+        description={
+          calendarConnected
+            ? "Pick any day to see its events, announce one, or add a new event."
+            : "Group meetings, service times and birthdays by day. Connect Google or Apple Calendar in Settings to see and announce your events here too."
+        }
       />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-1">
@@ -428,12 +525,20 @@ export function MonthCalendar({
         </div>
       </div>
 
+      <LayerToggles available={availableLayers} shown={shown} onToggle={handleToggleLayer} />
+
       {error && (
         <p
           role="alert"
           className="rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-[15px] text-destructive"
         >
           {error}
+        </p>
+      )}
+
+      {layerError && (
+        <p role="status" className="text-sm text-muted-foreground">
+          We couldn&apos;t load group meetings, service times or birthdays for this month. Your events are still here.
         </p>
       )}
 
@@ -454,9 +559,17 @@ export function MonthCalendar({
 
             <div className="grid grid-cols-7">
               {cells.map((cell) => {
-                const cellEvents = eventsForDay(cell.date);
+                const cellEvents = showEvents ? eventsForDay(cell.date) : [];
                 const visible = cellEvents.slice(0, MAX_CHIPS_PER_CELL);
-                const overflow = cellEvents.length - visible.length;
+                const cellLayerItems = layerItemsFor(cell.date);
+                const visibleLayerItems = cellLayerItems.slice(
+                  0,
+                  Math.max(0, MAX_ITEMS_PER_CELL - visible.length),
+                );
+                const overflow =
+                  cellEvents.length - visible.length +
+                  cellLayerItems.length - visibleLayerItems.length;
+                const otherCount = cellLayerItems.length;
                 const isSelected =
                   startOfDay(cell.date).getTime() ===
                   startOfDay(selectedDay).getTime();
@@ -471,6 +584,10 @@ export function MonthCalendar({
                       cellEvents.length === 0
                         ? "no events"
                         : `${cellEvents.length} event${cellEvents.length === 1 ? "" : "s"}`
+                    }${
+                      otherCount === 0
+                        ? ""
+                        : `, ${otherCount} more on the calendar`
                     }`}
                     className={cn(
                       "min-h-[5.5rem] border-b border-r border-border p-1.5 text-left transition-all sm:min-h-[7rem] lg:min-h-[8rem]",
@@ -548,6 +665,9 @@ export function MonthCalendar({
                           </span>
                         );
                       })}
+                      {visibleLayerItems.map((item) => (
+                        <LayerChip key={item.id} item={item} />
+                      ))}
                       {overflow > 0 && (
                         <span className="rounded px-1 text-xs font-semibold text-accent">
                           +{overflow} more
@@ -561,16 +681,21 @@ export function MonthCalendar({
           </div>
 
           <p className="text-sm text-muted-foreground">
-            <span className="inline-flex items-center gap-1.5">
-              <span className={cn("inline-block size-3 rounded border", NOT_ANNOUNCED_TINT)} />
-              Not announced yet
-            </span>
-            <span className="mx-2">·</span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className={cn("inline-block size-3 rounded border", POSTED_TINT)} />
-              <Check className="size-3.5 text-accent" />
-              Posted
-            </span>
+            {showEvents && (
+              <>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className={cn("inline-block size-3 rounded border", NOT_ANNOUNCED_TINT)} />
+                  Not announced yet
+                </span>
+                <span className="mx-2">·</span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className={cn("inline-block size-3 rounded border", POSTED_TINT)} />
+                  <Check className="size-3.5 text-accent" />
+                  Posted
+                </span>
+              </>
+            )}
+            <LayerLegend shown={shown} leadingSeparator={showEvents} />
           </p>
         </div>
 
@@ -693,15 +818,23 @@ export function MonthCalendar({
                 <CardHeader>
                   <CardTitle>{dayHeading}</CardTitle>
                   <CardDescription className="text-[15px]">
-                    {dayEvents.length === 0
-                      ? "Nothing on the calendar this day."
+                    {!calendarConnected
+                      ? dayLayerItems.length > 0
+                        ? "What's on at your church this day."
+                        : "Nothing on this day."
+                      : !showEvents && dayEvents.length > 0
+                      ? `${dayEvents.length} event${dayEvents.length === 1 ? " is" : "s are"} hidden. Turn on Events above to see ${dayEvents.length === 1 ? "it" : "them"}.`
+                      : dayEvents.length === 0
+                      ? dayLayerItems.length > 0
+                        ? "No events this day."
+                        : "Nothing on the calendar this day."
                       : dayEvents.length === 1
                         ? "1 event this day. Choose it to announce it."
                         : `${dayEvents.length} events this day. Choose one to announce it.`}
                   </CardDescription>
                 </CardHeader>
-                <CardContent>
-                  {dayEvents.length > 0 ? (
+                <CardContent className="flex flex-col gap-6">
+                  {!showEvents ? null : dayEvents.length > 0 ? (
                     <div className="flex flex-col gap-3">
                       <ul className="flex flex-col gap-2">
                         {dayEvents.map((event) => {
@@ -797,6 +930,7 @@ export function MonthCalendar({
                       it will show up here within a few minutes.
                     </p>
                   )}
+                  <DayLayerList items={dayLayerItems} />
                 </CardContent>
               </>
             )}

@@ -43,7 +43,9 @@ import {
   QUEUE_HORIZON_DAYS,
   standaloneBelongsInWeeklyEmail,
 } from "@/lib/announcements/weekly-email";
-import { getChurchAuth } from "@/lib/auth/church";
+import { getChurchAuth, type ChurchAuth } from "@/lib/auth/church";
+import { loadCalendarLayers } from "@/lib/announcements/calendar-layer-data";
+import { layerStorageKey, monthGridRange } from "@/lib/announcements/calendar-layers";
 import { isAppleEventId, isReadOnlyAppleEventId } from "@/lib/integrations/apple-calendar";
 import { listChurchCalendarEvents } from "@/lib/integrations/calendar";
 import { getIntegrationStatus } from "@/lib/integrations/tokens";
@@ -62,7 +64,7 @@ import {
   getMondayWeekWindowInTimeZone,
   getMonthWindowForDate,
 } from "@/lib/utils/calendar";
-import { getFeatureAccess } from "@/lib/features/access";
+import { getFeatureAccess, type FeatureAccess } from "@/lib/features/access";
 import { pageFeatureBlocked } from "@/lib/features/page-gate";
 
 export const dynamic = "force-dynamic";
@@ -159,24 +161,27 @@ export default async function AnnouncementsPage() {
           action={<NewAnnouncementButton />}
         />
 
-        {/* The calendar leads: most announcements start from an event on it. */}
-        {calendarConnected && (
-          <Suspense fallback={<CalendarSectionSkeleton />}>
-            <CalendarSection
-              churchId={churchId}
-              year={year}
-              monthIndex={monthIndex}
-              startISO={startISO}
-              endISO={endISO}
-              connected={connected}
-              canCreateEvents={canCreateEvents}
-              isAdmin={auth.isAdmin}
-              timeZone={churchTimeZone}
-              publishedPromise={publishedPromise}
-              queuedPromise={queuedPromise}
-            />
-          </Suspense>
-        )}
+        {/* The calendar leads: most announcements start from an event on it.
+            Without a connected calendar it still shows group meetings,
+            service times and birthdays. */}
+        <Suspense fallback={<CalendarSectionSkeleton calendarConnected={calendarConnected} />}>
+          <CalendarSection
+            calendarConnected={calendarConnected}
+            churchId={churchId}
+            year={year}
+            monthIndex={monthIndex}
+            startISO={startISO}
+            endISO={endISO}
+            connected={connected}
+            canCreateEvents={canCreateEvents}
+            isAdmin={auth.isAdmin}
+            timeZone={churchTimeZone}
+            publishedPromise={publishedPromise}
+            queuedPromise={queuedPromise}
+            auth={auth}
+            access={access}
+          />
+        </Suspense>
 
         {/* Same columns as the calendar above: the lists line up with the
             calendar, and Monday's email with the day panel beside it. */}
@@ -462,7 +467,11 @@ async function CalendarSection({
   timeZone,
   publishedPromise,
   queuedPromise,
+  auth,
+  access,
+  calendarConnected,
 }: {
+  calendarConnected: boolean;
   churchId: string;
   year: number;
   monthIndex: number;
@@ -474,19 +483,35 @@ async function CalendarSection({
   timeZone: string | null;
   publishedPromise: PublishedPromise;
   queuedPromise: QueuedPromise;
+  auth: ChurchAuth;
+  access: FeatureAccess | null;
 }) {
   const supabase = createClient();
-  const [published, month, campuses, attendancePolicy, queuedItems] = await Promise.all([
+  const layerRange = monthGridRange(year, monthIndex);
+  const [published, month, campuses, attendancePolicy, queuedItems, layers] = await Promise.all([
     publishedPromise,
-    listChurchCalendarEvents(churchId, startISO, endISO, supabase, connected),
+    calendarConnected
+      ? listChurchCalendarEvents(churchId, startISO, endISO, supabase, connected)
+      : Promise.resolve({ events: [], errors: [], connected }),
     listCampuses(churchId),
     getChurchAttendancePolicy(churchId),
     queuedPromise,
+    // The extra layers never hold up the calendar: on failure it shows events alone.
+    loadCalendarLayers({ supabase, auth, access, ...layerRange }).catch((error) => {
+      console.error("calendar layers:", error instanceof Error ? error.message : error);
+      return { available: ["events" as const], items: [], ...layerRange };
+    }),
   ]);
-  const attendanceByEventId = await listEventAttendanceSettings(
-    churchId,
-    month.events.map((event) => event.googleEventId),
-  );
+  // No connected calendar: no church events to switch on or off.
+  const shownLayers = calendarConnected
+    ? layers
+    : { ...layers, available: layers.available.filter((key) => key !== "events") };
+  const attendanceByEventId = calendarConnected
+    ? await listEventAttendanceSettings(
+        churchId,
+        month.events.map((event) => event.googleEventId),
+      )
+    : {};
   const publishedAnnouncements = byGoogleId(published);
   const publishedByGoogleId = Object.fromEntries(
     Object.entries(publishedAnnouncements).map(([eventId, row]) => [eventId, row.id]),
@@ -512,9 +537,11 @@ async function CalendarSection({
         }))}
       attendancePolicy={attendancePolicy}
       isAdmin={isAdmin}
-      calendarConnected
+      calendarConnected={calendarConnected}
       canCreateEvents={canCreateEvents}
       timeZone={timeZone}
+      initialLayers={shownLayers}
+      layerStorageId={layerStorageKey(auth.userId, churchId)}
     />
   );
 }

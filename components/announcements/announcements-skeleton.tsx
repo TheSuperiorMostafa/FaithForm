@@ -155,8 +155,11 @@ export function WeeklyEmailCardSkeleton() {
   );
 }
 
+/** Events, Groups, Services, Birthdays, Anniversaries: roughly each label's width. */
+const CALENDAR_CHIP_WIDTHS = ["w-[5.5rem]", "w-[5.75rem]", "w-[6.5rem]", "w-[7.25rem]", "w-[9rem]"] as const;
+
 /** "Church calendar": toolbar, weekday labels and day numbers are real. */
-export function CalendarSectionSkeleton() {
+export function CalendarSectionSkeleton({ calendarConnected = true }: { calendarConnected?: boolean } = {}) {
   const now = new Date();
   const year = now.getFullYear();
   const monthIndex = now.getMonth();
@@ -166,7 +169,11 @@ export function CalendarSectionSkeleton() {
     <section className="flex flex-col gap-4">
       <SectionHeader
         title="Church calendar"
-        description="Pick any day to see its events, announce one, or add a new event."
+        description={
+          calendarConnected
+            ? "Pick any day to see its events, announce one, or add a new event."
+            : "Group meetings, service times and birthdays by day. Connect Google or Apple Calendar in Settings to see and announce your events here too."
+        }
       />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-1">
@@ -184,11 +191,22 @@ export function CalendarSectionSkeleton() {
           <Button type="button" variant="outline" disabled>
             Today
           </Button>
-          <Button type="button" variant="outline" disabled>
-            <CalendarPlus className="size-4" strokeWidth={1.75} />
-            New event
-          </Button>
+          {calendarConnected && (
+            <Button type="button" variant="outline" disabled>
+              <CalendarPlus className="size-4" strokeWidth={1.75} />
+              New event
+            </Button>
+          )}
         </div>
+      </div>
+
+      {/* The calendars this person can turn on depend on their access, so
+          the chips shimmer; the row keeps its 44px height either way. */}
+      <div className="flex flex-wrap items-center gap-2" aria-hidden>
+        <span className="text-[15px] font-semibold text-foreground">Show</span>
+        {CALENDAR_CHIP_WIDTHS.map((width, index) => (
+          <Skeleton key={index} className={cn("h-11 rounded-full", width)} />
+        ))}
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1.55fr)_minmax(340px,1fr)]">
@@ -235,7 +253,7 @@ export function CalendarSectionSkeleton() {
               ))}
             </div>
           </div>
-          <p className="text-sm text-muted-foreground">Not announced yet · Posted</p>
+          <p className="text-sm text-muted-foreground">{calendarConnected ? "Not announced yet · Posted" : "\u00a0"}</p>
         </div>
 
         <div className="relative w-full">

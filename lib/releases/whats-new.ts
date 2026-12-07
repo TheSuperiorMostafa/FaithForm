@@ -72,6 +72,14 @@ export const RELEASES: readonly WhatsNewRelease[] = [
         links: [{ href: "/dashboard/people", label: "Add an anniversary" }],
       },
       {
+        id: "update-17/events-calendar-layers",
+        title: "See your whole month on one calendar",
+        body:
+          "The Events calendar can now show group meetings, service times, birthdays and anniversaries beside your events, each in its own colour. Turn each one on or off; FaithForm remembers your choice.",
+        feature: "announcements",
+        links: [{ href: "/dashboard/announcements", label: "Open the calendar" }],
+      },
+      {
         id: "update-17/live-watch-page",
         title: "Pray, give and take notes during the service",
         body:
