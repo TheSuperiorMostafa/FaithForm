@@ -446,7 +446,7 @@ export function PeopleManager({
           {smartOpen ? null : (
           <label className="flex items-center gap-3 text-[15px] font-medium text-muted-foreground">
             <span className="shrink-0">Status</span>
-            <Select value={membershipStatus} onChange={event => setMembershipStatus(event.target.value as MembershipStatus | "all")} className="min-h-11 w-auto">
+            <Select value={membershipStatus} onChange={event => setMembershipStatus(event.target.value as MembershipStatus | "all")} className="min-h-11 w-48">
               <option value="all">All statuses</option>
               {MEMBERSHIP_STATUSES.map(status => <option key={status.value} value={status.value}>{status.label}</option>)}
             </Select>
@@ -468,7 +468,7 @@ export function PeopleManager({
             <Select
               value={sortBy}
               onChange={(event) => setSortBy(event.target.value as PeopleSort)}
-              className="min-h-11 w-auto"
+              className="min-h-11 w-48"
             >
               <option value="last-name">Last name</option>
               <option value="first-name">First name</option>

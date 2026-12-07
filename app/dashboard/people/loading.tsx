@@ -82,11 +82,11 @@ export default async function PeopleLoading() {
           </div>
           <div className="flex items-center gap-3 text-[15px] font-medium text-muted-foreground">
             <span className="shrink-0">Status</span>
-            <div className="flex min-h-11 w-44 items-center rounded-[10px] border-[1.5px] border-border bg-background px-4 py-3 text-[15px] text-foreground shadow-sm">All statuses</div>
+            <div className="flex min-h-11 w-48 items-center rounded-[10px] border-[1.5px] border-border bg-background px-4 py-3 text-[15px] text-foreground shadow-sm">All statuses</div>
           </div>
           <div className="flex items-center gap-3 text-[15px] font-medium text-muted-foreground">
             <span className="shrink-0">Sort by</span>
-            <div className="flex min-h-11 w-32 items-center rounded-[10px] border-[1.5px] border-border bg-background px-4 py-3 text-[15px] text-foreground shadow-sm">
+            <div className="flex min-h-11 w-48 items-center rounded-[10px] border-[1.5px] border-border bg-background px-4 py-3 text-[15px] text-foreground shadow-sm">
               Last name
             </div>
           </div>
