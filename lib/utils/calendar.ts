@@ -201,6 +201,72 @@ function formatZonedDate(
  * `weekStartKey` is the local Monday as YYYY-MM-DD and doubles as the
  * once-per-week idempotency key for the Gmail draft job.
  */
+export type WeeklyEmailWindow = WeekWindow & {
+  /**
+   * The first moment this week's email announces: the coming Sunday at local
+   * midnight. Churches read the email out that Sunday, so anything earlier is
+   * already old news by then.
+   */
+  announceFromISO: string;
+};
+
+/**
+ * The window Monday's announcement email covers.
+ *
+ * It is drafted early in the week but read out on Sunday, so it announces the
+ * week that starts that Sunday (Sun–Sat), not the week it is drafted in.
+ * `weekStartKey` stays the drafting Monday: it keys the email queue and the
+ * one-draft-a-week guard, which must not move.
+ */
+export function getWeeklyEmailWindowInTimeZone(
+  date: Date = new Date(),
+  timeZone?: string | null,
+): WeeklyEmailWindow {
+  const tz = safeTimeZone(timeZone);
+  const drafting = getMondayWeekWindowInTimeZone(date, tz);
+  const [year, month, day] = drafting.weekStartKey.split("-").map(Number);
+  const sundayDate = new Date(Date.UTC(year, month - 1, day + 6));
+  const saturdayDate = new Date(Date.UTC(year, month - 1, day + 12));
+
+  const announceFrom = zonedWallClockToUtc(
+    {
+      year: sundayDate.getUTCFullYear(),
+      month: sundayDate.getUTCMonth() + 1,
+      day: sundayDate.getUTCDate(),
+      hour: 0,
+      minute: 0,
+      second: 0,
+    },
+    tz,
+  );
+  const announceTo = new Date(
+    zonedWallClockToUtc(
+      {
+        year: saturdayDate.getUTCFullYear(),
+        month: saturdayDate.getUTCMonth() + 1,
+        day: saturdayDate.getUTCDate(),
+        hour: 23,
+        minute: 59,
+        second: 59,
+      },
+      tz,
+    ).getTime() + 999,
+  );
+
+  return {
+    ...drafting,
+    weekLabel: `${formatZonedDate(announceFrom, tz, {
+      month: "short",
+      day: "numeric",
+    })} – ${formatZonedDate(announceTo, tz, {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    })}`,
+    announceFromISO: announceFrom.toISOString(),
+  };
+}
+
 export function getMondayWeekWindowInTimeZone(
   date: Date = new Date(),
   timeZone?: string | null,

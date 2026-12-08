@@ -61,7 +61,7 @@ import { listEventAttendanceSettings } from "@/lib/attendance/v2/event-attendanc
 import { getChurchAttendancePolicy } from "@/lib/attendance/v2/setup";
 import { listCampuses } from "@/lib/faithform/campuses";
 import {
-  getMondayWeekWindowInTimeZone,
+  getWeeklyEmailWindowInTimeZone,
   getMonthWindowForDate,
 } from "@/lib/utils/calendar";
 import { getFeatureAccess, type FeatureAccess } from "@/lib/features/access";
@@ -99,7 +99,7 @@ export default async function AnnouncementsPage() {
 
   const now = new Date();
   const churchTimeZone = auth.churchTimezone ?? null;
-  const week = getMondayWeekWindowInTimeZone(now, churchTimeZone);
+  const week = getWeeklyEmailWindowInTimeZone(now, churchTimeZone);
   const { year, monthIndex, startISO, endISO } = getMonthWindowForDate(now);
 
   const [integrationStatus, weeklyEmail, access, churchProfile] = await Promise.all([
@@ -234,7 +234,7 @@ export default async function AnnouncementsPage() {
   );
 }
 
-type WeekWindow = ReturnType<typeof getMondayWeekWindowInTimeZone>;
+type WeekWindow = ReturnType<typeof getWeeklyEmailWindowInTimeZone>;
 type PublishedPromise = Promise<AnnouncementRow[]>;
 type QueuedPromise = ReturnType<typeof listEmailQueue>;
 
@@ -418,7 +418,9 @@ async function WeeklyEmailSection({
   }
 
   standalone
-    .filter((row) => standaloneBelongsInWeeklyEmail(row, now, week.weekStartISO))
+    .filter((row) =>
+      standaloneBelongsInWeeklyEmail(row, now, week.weekStartISO, week.announceFromISO),
+    )
     .forEach((row, index) => {
       entries.push({
         key: `standalone-${index}`,

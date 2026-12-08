@@ -31,7 +31,7 @@ import type { AnnouncementRow } from "@/lib/queries/announcements";
 import { readAllById } from "@/lib/queries/paged-read";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
-  getMondayWeekWindowInTimeZone,
+  getWeeklyEmailWindowInTimeZone,
   getZonedWeekday,
 } from "@/lib/utils/calendar";
 
@@ -60,10 +60,11 @@ function eventStartsInFuture(event: CalendarEventPreview, now: Date): boolean {
 /**
  * The events a church can put in this week's email.
  *
- * Deliberately not limited to the current week: an event a fortnight out is
- * exactly the sort of thing that needs announcing now, so anything from this
- * week's Monday onward is offered, and `queuedEventIds` says which have
- * actually been added.
+ * Deliberately not limited to one week: an event a fortnight out is exactly
+ * the sort of thing that needs announcing now. The email is read out on the
+ * coming Sunday, so anything from that Sunday onward is offered (nothing
+ * earlier in the drafting week), and `queuedEventIds` says which have actually
+ * been added.
  */
 export function buildWeeklyAnnouncementQueue(
   events: CalendarEventPreview[],
@@ -72,11 +73,11 @@ export function buildWeeklyAnnouncementQueue(
   timeZone?: string | null,
   queuedEventIds: Set<string> = new Set(),
 ): WeeklyQueueItem[] {
-  const { weekStartISO } = getMondayWeekWindowInTimeZone(now, timeZone);
-  const weekStartMs = new Date(weekStartISO).getTime();
+  const { announceFromISO } = getWeeklyEmailWindowInTimeZone(now, timeZone);
+  const announceFromMs = new Date(announceFromISO).getTime();
 
   return events
-    .filter((event) => new Date(event.startAt).getTime() >= weekStartMs)
+    .filter((event) => new Date(event.startAt).getTime() >= announceFromMs)
     .sort(
       (a, b) =>
         new Date(a.startAt).getTime() - new Date(b.startAt).getTime(),
@@ -149,7 +150,8 @@ const WEEK_MS = 7 * 86_400_000;
  * Whether an announcement with no calendar event belongs in this week's email.
  *
  * It must have been sent to the email. One about an event is in while the
- * event is still to come, the same rule the calendar's events follow. One
+ * event is still to come and falls on or after `announceFromISO` (the Sunday
+ * the email is read out), the same rule the calendar's events follow. One
  * that is not about an event is in when it was posted since the start of the
  * previous week, so something posted on Thursday still reaches Monday's email
  * and then drops out a week later.
@@ -158,6 +160,7 @@ export function standaloneBelongsInWeeklyEmail(
   row: StandaloneEmailRow,
   now: Date,
   weekStartISO: string,
+  announceFromISO?: string,
 ): boolean {
   if (!row.push_to_team) return false;
   if (row.undated) {
@@ -165,16 +168,23 @@ export function standaloneBelongsInWeeklyEmail(
     const since = new Date(weekStartISO).getTime() - WEEK_MS;
     return new Date(row.published_at).getTime() >= since;
   }
-  return new Date(row.start_at).getTime() >= now.getTime();
+  const from = Math.max(
+    now.getTime(),
+    announceFromISO ? new Date(announceFromISO).getTime() : 0,
+  );
+  return new Date(row.start_at).getTime() >= from;
 }
 
 export function standaloneToEmailEvents(
   rows: StandaloneEmailRow[],
   now: Date,
   weekStartISO: string,
+  announceFromISO?: string,
 ): WeeklyEmailEvent[] {
   return rows
-    .filter((row) => standaloneBelongsInWeeklyEmail(row, now, weekStartISO))
+    .filter((row) =>
+      standaloneBelongsInWeeklyEmail(row, now, weekStartISO, announceFromISO),
+    )
     .map((row) => ({
       title: row.title,
       location: row.event_location ?? "",
@@ -322,8 +332,9 @@ export async function createWeeklyAnnouncementGmailDraft(
   const timeZone = (church?.timezone as string | undefined) ?? null;
 
   // The week (and its idempotency key) is anchored to the church's timezone,
-  // not the server's — cron runs execute in UTC.
-  const week = getMondayWeekWindowInTimeZone(now, timeZone);
+  // not the server's — cron runs execute in UTC. Its label and cut-off are the
+  // coming Sunday's week, when the email is read out.
+  const week = getWeeklyEmailWindowInTimeZone(now, timeZone);
 
   // The draft is only made when an admin clicks "Create draft", so the old
   // "Write a draft every Monday" setting no longer gates it.
@@ -464,7 +475,7 @@ export async function createWeeklyAnnouncementGmailDraft(
   // with the rest.
   const emailEvents = [
     ...calendarEmailEvents,
-    ...standaloneToEmailEvents(standalone, now, week.weekStartISO),
+    ...standaloneToEmailEvents(standalone, now, week.weekStartISO, week.announceFromISO),
   ].sort((a, b) => Date.parse(a.startAt) - Date.parse(b.startAt));
 
   if (emailEvents.length === 0) {
