@@ -1,7 +1,8 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { Skeleton, SkeletonContainer, SkeletonText } from "@/components/ui/skeleton";
+import { BACK_TO_WEBSITE, PastMessagesSkeleton } from "@/components/watch/past-messages";
 import { websitePageDefForPath } from "@/lib/sites/layout-mode";
 
 /** Reserve the shape of the requested page rather than a full home-page hero. */
@@ -9,7 +10,10 @@ export default function ChurchSiteLoading() {
   const pathname = usePathname();
   const path = pathname.match(/^\/sites\/[^/]+(.*)$/)?.[1] || pathname;
   const definition = websitePageDefForPath(path);
+  const fromWebsite = useSearchParams().get("from") === "website";
   if (path === "/live") return <ChurchSiteLiveLoading />;
+  // Every message ("Show all" under the sermon section, or Past messages).
+  if (path === "/live/messages") return <PastMessagesSkeleton backLabel={fromWebsite ? BACK_TO_WEBSITE : undefined} />;
   const cards = path === "/staff" || path === "/programs" || path === "/sermons" || path === "/events";
   return (
     <div className="site-page" data-layout={definition ? "website" : "landing"}>

@@ -1,5 +1,13 @@
 import { getCanonicalSiteUrl, getRecordingWatchUrl } from "@/lib/site-url";
+import type { SiteMediaRow } from "@/lib/sites/queries";
 import type { SiteProfile } from "@/types/site";
+
+/**
+ * How many messages a website's sermon section shows before "Show all".
+ * Every church template draws the same section, so this one number covers
+ * them all.
+ */
+export const SITE_RECENT_MESSAGES_LIMIT = 5;
 
 type Row = Record<string, unknown>;
 
@@ -33,4 +41,17 @@ export function websiteSermonMedia(input: { churchId: string; slug: string; link
     seen.add(identity);
     return true;
   }).sort((a, b) => (Date.parse(b.date ?? "") || 0) - (Date.parse(a.date ?? "") || 0)).slice(0, 12);
+}
+
+/**
+ * The website's own video links for the full "Past messages" page: published
+ * ones only, minus any link that just points at a recording already listed
+ * there (the same duplicate rule as the sermon section above).
+ */
+export function siteMediaLinksBesideRecordings(input: { slug: string; links: SiteMediaRow[]; recordingIds: string[] }): SiteMediaRow[] {
+  const key = (href: string) => {
+    try { return new URL(href, getCanonicalSiteUrl()).href; } catch { return href; }
+  };
+  const recordingUrls = new Set(input.recordingIds.map(id => key(getRecordingWatchUrl(input.slug, id))));
+  return input.links.filter(link => link.isPublished && !(link.videoUrl && recordingUrls.has(key(link.videoUrl))));
 }

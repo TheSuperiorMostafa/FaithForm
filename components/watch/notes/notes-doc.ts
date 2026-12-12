@@ -10,6 +10,9 @@ import type { WatchSermonHeader } from "@/lib/watch/types";
 
 export const EMPTY_DOC: JSONContent = { type: "doc", content: [{ type: "paragraph" }] };
 
+/** The mark name for highlighted words (see highlight-mark.ts). */
+export const HIGHLIGHT_MARK = "highlight";
+
 function text(value: string): JSONContent {
   return { type: "text", text: value };
 }
@@ -72,6 +75,7 @@ function inlineMarkdown(node: JSONContent): string {
   if (marks.has("bold")) value = `**${value}**`;
   if (marks.has("italic")) value = `_${value}_`;
   if (marks.has("underline")) value = `<u>${value}</u>`;
+  if (marks.has(HIGHLIGHT_MARK)) value = `==${value}==`;
   return value;
 }
 
@@ -124,6 +128,45 @@ export function docToMarkdown(doc: JSONContent): string {
     .join("\n\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
+}
+
+/** Most highlights an emailed copy lists; a note is rarely near this. */
+const HIGHLIGHTS_MAX = 100;
+
+function isHighlighted(node: JSONContent): boolean {
+  return node.type === "text" && (node.marks ?? []).some((mark) => mark.type === HIGHLIGHT_MARK);
+}
+
+/**
+ * The highlighted passages in a note, in order: neighbouring highlighted
+ * words in one paragraph, heading or list line join into one passage. Used
+ * for the "Your highlights" list in the emailed copy.
+ */
+export function docHighlights(doc: JSONContent): string[] {
+  const found: string[] = [];
+  const visit = (node: JSONContent) => {
+    if (found.length >= HIGHLIGHTS_MAX) return;
+    const children = node.content ?? [];
+    if (!children.some((child) => child.type === "text")) {
+      children.forEach(visit);
+      return;
+    }
+    // A text block: collect runs of highlighted text.
+    let run = "";
+    const flush = () => {
+      const passage = run.replace(/\s+/g, " ").trim();
+      if (passage && found.length < HIGHLIGHTS_MAX) found.push(passage);
+      run = "";
+    };
+    for (const child of children) {
+      if (isHighlighted(child)) run += child.text ?? "";
+      else if (child.type === "hardBreak" && run) run += " ";
+      else flush();
+    }
+    flush();
+  };
+  visit(doc);
+  return found;
 }
 
 /** True when the member has written nothing (an untouched outline counts as empty). */

@@ -9,6 +9,7 @@ import { isPlatformSiteHost } from "@/lib/sites/tenant";
 import { churchSiteIcons } from "@/lib/sites/icons";
 
 import { PageRenderer } from "@/components/sites/PageRenderer";
+import { BACK_TO_WEBSITE } from "@/components/watch/past-messages";
 import { isChurchFeatureEnabled } from "@/lib/features/access";
 import {
   composeWebsiteSections,
@@ -26,11 +27,12 @@ import { SiteLiveBanner } from "@/components/sites/live-banner";
 import { siteLiveHref } from "@/lib/sites/live-banner";
 import { getSiteLiveStatus } from "@/lib/sites/live-status";
 import { getChurchBySlug } from "@/lib/queries/giving";
-import { getWebRecording, listWebRecordings } from "@/lib/stream/web-recordings";
+import { ALL_WEB_RECORDINGS_LIMIT, getWebRecording, listWebRecordings } from "@/lib/stream/web-recordings";
+import { siteMediaLinksBesideRecordings } from "@/lib/sites/sermon-media";
 
 type PageProps = {
   params: Promise<{ slug: string; path?: string[] }>;
-  searchParams: Promise<{ preview?: string; tab?: string; embed?: string }>;
+  searchParams: Promise<{ preview?: string; tab?: string; embed?: string; from?: string }>;
 };
 
 /**
@@ -95,6 +97,11 @@ async function canReadPage(loaded: NonNullable<Awaited<ReturnType<typeof loadPag
 
 /** The site's own watch page. Served in both layout modes, gated like the home page. */
 const LIVE_PATH = "/live";
+
+/** Where the sermon section's "Show all" goes: every message, on its own page. */
+const ALL_MESSAGES_PATH = `${LIVE_PATH}/messages`;
+/** Marks a visit from the website (not the watch page), so "Back" returns there. */
+const FROM_WEBSITE = "website";
 
 /** `/live`, its past messages, and one past message. */
 type LiveRoute = { kind: "watch" } | { kind: "messages" } | { kind: "recording"; id: string };
@@ -193,7 +200,10 @@ export default async function ChurchSitePage({ params, searchParams }: PageProps
 
   if (liveRoute) {
     // Live streaming switched off in the control center means no watch page.
-    if (!(await isChurchFeatureEnabled(bundle.churchId, "live_stream"))) notFound();
+    // The full list of messages still opens from the website's sermon section,
+    // with the site's own video links only.
+    const liveEnabled = await isChurchFeatureEnabled(bundle.churchId, "live_stream");
+    if (!liveEnabled && liveRoute.kind !== "messages") notFound();
     const liveHost = (await headers()).get("host") ?? new URL(DEFAULT_PRODUCTION_SITE_URL).host;
     const liveBasePath = isPlatformSiteHost(liveHost) ? `/sites/${encodeURIComponent(slug)}` : "";
     const watchBasePath = `${liveBasePath}${LIVE_PATH}`;
@@ -206,13 +216,33 @@ export default async function ChurchSitePage({ params, searchParams }: PageProps
     if (liveRoute.kind === "messages") {
       const church = await getChurchBySlug(slug);
       if (!church) notFound();
+      // Loaded here, like the watch page below: only the full list needs it.
+      const { getSiteMediaForChurch } = await import("@/lib/sites/queries");
+      const [recordings, siteLinks] = await Promise.all([
+        liveEnabled ? listWebRecordings(church.slug, ALL_WEB_RECORDINGS_LIMIT) : Promise.resolve([]),
+        // A failed read of the site's links still shows the recordings.
+        getSiteMediaForChurch(bundle.churchId).catch(() => []),
+      ]);
+      const links = siteMediaLinksBesideRecordings({
+        slug: church.slug,
+        links: siteLinks,
+        recordingIds: recordings.map((recording) => recording.id),
+      });
+      if (!liveEnabled && links.length === 0) notFound();
+      const websiteHref = `${liveBasePath || "/"}${isPreview ? "?preview=1" : ""}`;
+      const back =
+        query.from === FROM_WEBSITE || !liveEnabled
+          ? { href: websiteHref, label: BACK_TO_WEBSITE }
+          : undefined;
       return (
         <SiteLiveView
           view="messages"
           churchName={bundle.profile.name}
           timeZone={church.timeZone ?? "America/New_York"}
           watchBasePath={watchBasePath}
-          recordings={await listWebRecordings(church.slug, 60)}
+          recordings={recordings}
+          links={links}
+          back={back}
           themeKey={themeKey}
           tokens={tokens}
         />
@@ -282,6 +312,14 @@ export default async function ChurchSitePage({ params, searchParams }: PageProps
     content: {
       ...rewriteSiteNavigation(filterUnavailableSiteLinks(section.content, { slug, availablePaths, availableAnchors }), { slug, basePath, preview: isPreview }) as Record<string, unknown>,
       ...(section.type === "site_nav" ? { homeHref: `${basePath || "/"}${isPreview ? "?preview=1" : ""}` } : {}),
+      ...(section.type === "sermon_feed"
+        ? {
+            allHref: `${basePath}${ALL_MESSAGES_PATH}?${new URLSearchParams({
+              from: FROM_WEBSITE,
+              ...(isPreview ? { preview: "1" } : {}),
+            }).toString()}`,
+          }
+        : {}),
     },
   }));
 

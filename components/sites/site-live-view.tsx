@@ -1,5 +1,5 @@
 import { PublicWatchClient } from "@/components/live-streaming/public-watch-client";
-import { PastMessages } from "@/components/watch/past-messages";
+import { PastMessages, type PastMessageLink } from "@/components/watch/past-messages";
 import { WatchPage } from "@/components/watch/server/render-watch";
 import { readableColorText } from "@/lib/branding/color-contrast";
 import { isValidHexColor } from "@/lib/giving/branding";
@@ -73,6 +73,10 @@ export function SiteLiveView(
         /** The site's watch page address, e.g. "/live" or "/sites/<slug>/live". */
         watchBasePath: string;
         recordings: WebRecording[];
+        /** The site's own video links (Website › Sermons), listed beside recordings. */
+        links?: PastMessageLink[];
+        /** Where "Back" goes; the watch page unless the visit came from the website. */
+        back?: { href: string; label: string };
         themeKey: string;
         tokens: Record<string, string>;
       }
@@ -99,6 +103,8 @@ export function SiteLiveView(
           timeZone={props.timeZone}
           basePath={props.watchBasePath}
           recordings={props.recordings}
+          links={props.links}
+          back={props.back}
         />
       )}
     </div>

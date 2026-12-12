@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import type { SectionComponentProps } from "@/lib/sites/contract";
+import { SITE_RECENT_MESSAGES_LIMIT } from "@/lib/sites/sermon-media";
 import type { SermonFeedContent } from "@/types/site";
 import { formatLongDate } from "@/lib/sites/format";
 
@@ -35,7 +36,11 @@ export function SermonFeedView({ content, ctx }: SectionComponentProps<SermonFee
     );
   }
 
-  const featured = content.items[Math.min(selected, content.items.length - 1)];
+  // The newest few only, so a church that streams every week never overflows
+  // the page; "Show all" opens the full list on its own page.
+  const items = content.items.slice(0, SITE_RECENT_MESSAGES_LIMIT);
+  const hasMore = content.items.length > items.length;
+  const featured = items[Math.min(selected, items.length - 1)];
 
   return (
     <SectionShell surface={content.surface} anchor={ctx.anchor}>
@@ -82,7 +87,7 @@ export function SermonFeedView({ content, ctx }: SectionComponentProps<SermonFee
         </div>
 
         <div className="site-sermon-list">
-          {content.items.map((item, index) => (
+          {items.map((item, index) => (
             <button
               key={item.id}
               type="button"
@@ -109,6 +114,12 @@ export function SermonFeedView({ content, ctx }: SectionComponentProps<SermonFee
               </span>
             </button>
           ))}
+          {hasMore ? (
+            <a className="site-sermon-all" href={content.allHref || "#"}>
+              Show all<span className="sr-only"> messages</span>
+              <span aria-hidden="true">→</span>
+            </a>
+          ) : null}
         </div>
       </div>
     </SectionShell>

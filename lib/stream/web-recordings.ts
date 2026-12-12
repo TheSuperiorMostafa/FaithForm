@@ -49,6 +49,12 @@ function toWebRecording(row: Record<string, unknown>): WebRecording {
   };
 }
 
+/**
+ * The most a list can ask `web_recordings` for: the function caps every list
+ * at 100 (migration 0165). "Past messages" asks for all of them.
+ */
+export const ALL_WEB_RECORDINGS_LIMIT = 100;
+
 export async function listWebRecordings(slug: string, limit = 12): Promise<WebRecording[]> {
   const { data, error } = await createAdminClient().rpc("web_recordings", {
     p_church_slug: slug,

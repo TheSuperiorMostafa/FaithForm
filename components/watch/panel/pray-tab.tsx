@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { HandHeart } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
@@ -22,6 +22,10 @@ export const secondaryButtonClass =
 /**
  * A prayer request to the church. Never needs an account. The request text
  * only ever travels in the POST body: never a URL, never the console.
+ *
+ * The tab opens on a short welcome and one "Submit prayer request" button;
+ * the form opens below it on the same tab. After sending, the form closes and
+ * the thank-you stays, with a button to send another.
  */
 export function PrayTab({ data }: { data: WatchPageData }) {
   const { church, member, subject } = data;
@@ -38,11 +42,40 @@ export function PrayTab({ data }: { data: WatchPageData }) {
   const [sentTo, setSentTo] = useState<Visibility | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [field, setField] = useState<"body" | "contact" | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
   const turnstileRef = useRef<TurnstileHandle>(null);
+  const nameRef = useRef<HTMLInputElement>(null);
+  const openButtonRef = useRef<HTMLButtonElement>(null);
+  const thanksRef = useRef<HTMLDivElement>(null);
+  /** Where focus goes once the form opens or closes: never lost to <body>. */
+  const focusNext = useRef<"form" | "open" | "thanks" | null>(null);
   const id = useId();
   const needsCheck = Boolean(data.turnstileSiteKey) && !member;
 
   const remaining = PRAYER_BODY_MAX - body.length;
+
+  useEffect(() => {
+    const target = focusNext.current;
+    focusNext.current = null;
+    if (target === "form") nameRef.current?.focus();
+    else if (target === "thanks") thanksRef.current?.focus();
+    else if (target === "open") openButtonRef.current?.focus();
+  }, [formOpen]);
+
+  const openForm = () => {
+    setError(null);
+    setField(null);
+    setSentTo(null);
+    focusNext.current = "form";
+    setFormOpen(true);
+  };
+
+  const closeForm = () => {
+    setError(null);
+    setField(null);
+    focusNext.current = "open";
+    setFormOpen(false);
+  };
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -93,37 +126,74 @@ export function PrayTab({ data }: { data: WatchPageData }) {
         );
         return;
       }
-      // Stay on the prayer page: clear the request, keep name and email.
+      // Stay on the prayer page with the thank-you: clear the request, keep
+      // name and email for another one.
       setSentTo(visibility);
       setBody("");
       setWantsContact(false);
       setPhone("");
       setToken(null);
-      turnstileRef.current?.reset();
       setState("idle");
+      focusNext.current = "thanks";
+      setFormOpen(false);
     } catch {
       setState("idle");
       setError("We couldn't reach the church. Check your connection and try again.");
     }
   };
 
-  return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-5">
-      {sentTo ? (
-        <div role="status" className="flex items-start gap-3 rounded-xl border border-border bg-muted/50 px-4 py-3">
-          <HandHeart aria-hidden className="mt-0.5 size-5 shrink-0 text-[var(--watch-accent-ink)]" strokeWidth={1.75} />
-          <p className="text-sm leading-relaxed">
-            <span className="font-semibold">Thank you for sharing.</span>{" "}
-            {sentTo === "pastor_only"
-              ? `Your request was sent to the ${church.name} pastor.`
-              : `Your request was sent to the ${church.name} prayer team.`}
-          </p>
-        </div>
-      ) : null}
-
-      <p className="text-[15px] leading-relaxed text-muted-foreground">
-        Share what&apos;s on your heart. The {church.name} prayer team will pray for you this week.
+  const thanks = sentTo ? (
+    <div
+      ref={thanksRef}
+      tabIndex={-1}
+      role="status"
+      className="flex items-start gap-3 rounded-xl border border-border bg-muted/50 px-4 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <HandHeart aria-hidden className="mt-0.5 size-5 shrink-0 text-[var(--watch-accent-ink)]" strokeWidth={1.75} />
+      <p className="text-sm leading-relaxed">
+        <span className="font-semibold">Thank you for sharing.</span>{" "}
+        {sentTo === "pastor_only"
+          ? `Your request was sent to the ${church.name} pastor.`
+          : `Your request was sent to the ${church.name} prayer team.`}
       </p>
+    </div>
+  ) : null;
+
+  const intro = (
+    <p className="text-[15px] leading-relaxed text-muted-foreground">
+      Share what&apos;s on your heart. The {church.name} prayer team will pray for you this week.
+    </p>
+  );
+
+  if (!formOpen) {
+    return (
+      <div className="flex flex-col gap-5">
+        {thanks}
+        <div className="flex flex-col items-center gap-4 rounded-2xl border border-border bg-muted/30 px-5 py-8 text-center">
+          <span
+            aria-hidden
+            className="flex size-12 items-center justify-center rounded-full bg-[var(--watch-accent)] text-[var(--watch-accent-fg)]"
+          >
+            <HandHeart className="size-6" strokeWidth={1.75} />
+          </span>
+          <h2 className="font-heading text-lg font-bold leading-snug">How can we pray for you?</h2>
+          {intro}
+          <button
+            ref={openButtonRef}
+            type="button"
+            onClick={openForm}
+            className={cn(primaryButtonClass, "w-full sm:w-auto")}
+          >
+            {sentTo ? "Send another prayer request" : "Submit prayer request"}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={submit} noValidate className="flex flex-col gap-5" aria-label="Prayer request">
+      {intro}
 
       <div className="grid gap-4">
         <div className="space-y-2">
@@ -131,6 +201,7 @@ export function PrayTab({ data }: { data: WatchPageData }) {
             Name <span className="font-normal text-muted-foreground">(optional)</span>
           </Label>
           <Input
+            ref={nameRef}
             id={`${id}-name`}
             autoComplete="name"
             value={name}
@@ -264,9 +335,12 @@ export function PrayTab({ data }: { data: WatchPageData }) {
       ) : null}
 
       {/* Pinned to the bottom of the panel so it is never hidden below the fold. */}
-      <div className="sticky -bottom-5 z-10 -mx-4 border-t border-border bg-card px-4 py-3 sm:-mx-5 sm:px-5">
-        <button type="submit" disabled={state === "sending"} className={cn(primaryButtonClass, "w-full")}>
-          {state === "sending" ? "Sending…" : "Submit prayer request"}
+      <div className="sticky -bottom-5 z-10 -mx-4 flex gap-2 border-t border-border bg-card px-4 py-3 sm:-mx-5 sm:px-5">
+        <button type="button" onClick={closeForm} disabled={state === "sending"} className={secondaryButtonClass}>
+          Cancel
+        </button>
+        <button type="submit" disabled={state === "sending"} className={cn(primaryButtonClass, "flex-1")}>
+          {state === "sending" ? "Sending…" : "Send prayer request"}
         </button>
       </div>
     </form>

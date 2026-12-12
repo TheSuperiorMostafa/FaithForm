@@ -97,7 +97,7 @@ test("the public past-services page uses the church's date instead of the server
     // No saved switch means the catalog default, which has Live on.
     if (url.pathname.endsWith("/church_features")) return Response.json(null);
     assert.ok(url.pathname.endsWith("/rpc/web_recordings"));
-    assert.deepEqual(JSON.parse(String(init?.body)), { p_church_slug: "qa-date-church", p_recording_id: null, p_limit: 60 });
+    assert.deepEqual(JSON.parse(String(init?.body)), { p_church_slug: "qa-date-church", p_recording_id: null, p_limit: 100 });
     return Response.json([{ id: first, church_id: church, title: "QA evening service", recorded_at: recordedAt, duration_sec: 60, listed: true }]);
   });
   for (const [timeZone, instant, expected] of [

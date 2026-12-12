@@ -2,7 +2,7 @@
 
 import type { JSONContent } from "@tiptap/react";
 
-import { docToMarkdown, docToPlainText } from "@/components/watch/notes/notes-doc";
+import { HIGHLIGHT_MARK, docToMarkdown, docToPlainText } from "@/components/watch/notes/notes-doc";
 
 /**
  * Downloads a member's notes as text, Markdown or PDF. Everything happens in
@@ -57,12 +57,20 @@ export function downloadMarkdown(doc: JSONContent, meta: NotesExportMeta): void 
   );
 }
 
-type Run = { text: string; bold?: boolean; italic?: boolean; underline?: boolean };
+type Run = { text: string; bold?: boolean; italic?: boolean; underline?: boolean; highlight?: boolean };
 
 function runs(node: JSONContent): Run[] {
   if (node.type === "text") {
     const marks = new Set((node.marks ?? []).map((mark) => mark.type));
-    return [{ text: node.text ?? "", bold: marks.has("bold"), italic: marks.has("italic"), underline: marks.has("underline") }];
+    return [
+      {
+        text: node.text ?? "",
+        bold: marks.has("bold"),
+        italic: marks.has("italic"),
+        underline: marks.has("underline"),
+        highlight: marks.has(HIGHLIGHT_MARK),
+      },
+    ];
   }
   if (node.type === "hardBreak") return [{ text: "\n" }];
   return (node.content ?? []).flatMap(runs);
@@ -92,6 +100,7 @@ export async function downloadPdf(doc: JSONContent, meta: NotesExportMeta): Prom
         style={{
           fontFamily: run.bold && run.italic ? "Helvetica-BoldOblique" : run.bold ? "Helvetica-Bold" : run.italic ? "Helvetica-Oblique" : "Helvetica",
           textDecoration: run.underline ? "underline" : "none",
+          ...(run.highlight ? { backgroundColor: "#fde68a" } : {}),
         }}
       >
         {run.text}

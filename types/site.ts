@@ -209,6 +209,11 @@ export type SermonFeedContent = {
   emptyMessage: string;
   surface: SiteSurface;
   align: SiteAlign;
+  /**
+   * The page listing every message, filled in at render time by the site
+   * route (never saved). The feed shows the newest few and links here.
+   */
+  allHref?: string | null;
 };
 
 export type GiveCtaContent = {

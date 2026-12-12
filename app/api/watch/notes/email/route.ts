@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
+import { docHighlights, isDoc } from "@/components/watch/notes/notes-doc";
 import { DEFAULT_BRAND } from "@/lib/branding/brand-colors";
 import { getChurchBySlug } from "@/lib/queries/giving";
 import { assertRateLimit, rateLimitResponse } from "@/lib/security/rate-limit";
@@ -56,6 +57,8 @@ export async function POST(request: Request) {
     title: note.title || "Sermon notes",
     dateLabel: null,
     text: note.text,
+    // Highlights come from the saved note too, never from the request.
+    highlights: isDoc(note.content) ? docHighlights(note.content) : [],
     notesUrl: `${requestOrigin(request)}${basePath}/notes`,
   });
 

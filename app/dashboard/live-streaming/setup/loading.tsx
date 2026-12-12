@@ -1,10 +1,8 @@
 import { ChevronDown } from "lucide-react";
 
 import { STREAMING_TOOLS } from "@/components/live-streaming/encoder-docs-card";
-import { WatchPageSettingsCardSkeleton } from "@/components/live-streaming/watch-page-settings-card";
+import { LIVE_FEED_ADVANCED_DESCRIPTION } from "@/components/live-streaming/live-tabs";
 import { Skeleton, SkeletonContainer } from "@/components/ui/skeleton";
-import { getChurchAuth } from "@/lib/auth/church";
-import { isChurchFeatureEnabled } from "@/lib/features/access";
 
 const STEPS = [
   {
@@ -17,15 +15,10 @@ const STEPS = [
   },
 ];
 
-export default async function StreamSetupLoading() {
-  // The watch page card is admin-only, and shows a giving count only when
-  // Giving is on, so the skeleton asks the same two questions.
-  const auth = await getChurchAuth();
-  const showWatchCard = Boolean(auth?.isAdmin && auth.churchId);
-  const showGiving = showWatchCard && auth ? await isChurchFeatureEnabled(auth.churchId, "giving") : false;
-
+/** Live Feed Setup. The Setup tabs above it come from the layout, as real links. */
+export default function StreamSetupLoading() {
   return (
-    <SkeletonContainer className="flex w-full flex-col gap-8" label="streaming setup">
+    <SkeletonContainer className="flex w-full flex-col gap-8" label="Live feed setup">
       <div className="space-y-1">
         <h2 className="font-heading text-xl font-bold text-foreground">Set up streaming</h2>
         <p className="text-[15px] text-muted-foreground">Two steps. You only need to do this once.</p>
@@ -90,15 +83,10 @@ export default async function StreamSetupLoading() {
         ))}
       </ol>
 
-      {showWatchCard ? <WatchPageSettingsCardSkeleton showGiving={showGiving} /> : null}
-
       <div className="flex min-h-12 items-center rounded-2xl border border-border bg-card/50 px-5 py-3">
         <span className="space-y-0.5">
           <span className="block text-[15px] font-semibold">Advanced</span>
-          <span className="block text-sm text-muted-foreground">
-            Optional remote OBS control, encoder settings, embed code, and how your last service reached YouTube and
-            Facebook
-          </span>
+          <span className="block text-sm text-muted-foreground">{LIVE_FEED_ADVANCED_DESCRIPTION}</span>
         </span>
       </div>
     </SkeletonContainer>

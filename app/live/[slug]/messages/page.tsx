@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { PastMessages } from "@/components/watch/past-messages";
 import { isChurchFeatureEnabled } from "@/lib/features/access";
 import { getChurchBySlug } from "@/lib/queries/giving";
-import { listWebRecordings } from "@/lib/stream/web-recordings";
+import { ALL_WEB_RECORDINGS_LIMIT, listWebRecordings } from "@/lib/stream/web-recordings";
 
 export const dynamic = "force-dynamic";
 
@@ -24,7 +24,7 @@ export default async function PastMessagesPage({ params }: PageProps) {
   if (!church || !(await isChurchFeatureEnabled(church.churchId, "live_stream"))) notFound();
 
   // Only services the church published to its website, and only listed ones.
-  const recordings = await listWebRecordings(church.slug, 60);
+  const recordings = await listWebRecordings(church.slug, ALL_WEB_RECORDINGS_LIMIT);
 
   return (
     <PastMessages

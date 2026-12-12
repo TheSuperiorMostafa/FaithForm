@@ -2,10 +2,9 @@ import { redirect } from "next/navigation";
 
 import { EncoderDocsCard } from "@/components/live-streaming/encoder-docs-card";
 import { EncoderPairingCard } from "@/components/live-streaming/encoder-pairing-card";
+import { LIVE_FEED_ADVANCED_DESCRIPTION } from "@/components/live-streaming/live-tabs";
 import { PlatformsCard } from "@/components/live-streaming/platforms-card";
 import { StreamingSetupGuide } from "@/components/live-streaming/setup/streaming-setup-guide";
-import { WatchLinksCard } from "@/components/live-streaming/watch-links-card";
-import { WatchPageSettingsCard } from "@/components/live-streaming/watch-page-settings-card";
 import { AdvancedSection } from "@/components/ui/advanced-section";
 import { SectionHeader } from "@/components/ui/page-header";
 import { getChurchAuth } from "@/lib/auth/church";
@@ -16,11 +15,13 @@ import { listMediaSeries } from "@/lib/stream/media-library";
 import { getRecordingSettings } from "@/lib/stream/recording-publication";
 import { createClient } from "@/lib/supabase/server";
 import { pageFeatureBlocked } from "@/lib/features/page-gate";
-import { getWatchSetupContext } from "@/lib/watch/dashboard-stats";
-import { getWatchSettings } from "@/lib/watch/settings";
 
 export const dynamic = "force-dynamic";
 
+/**
+ * Live Feed Setup: getting the video to FaithForm. Everything people see on
+ * the watch page lives on the Watch Page Setup tab (./watch-page).
+ */
 export default async function StreamSetupPage() {
   if (await pageFeatureBlocked("live_stream")) return null;
 
@@ -28,16 +29,12 @@ export default async function StreamSetupPage() {
   const auth = await getChurchAuth();
   if (!auth) redirect("/login");
 
-  const [status, devices, settings, series, access, watchSettings, watchContext] = await Promise.all([
+  const [status, devices, settings, series, access] = await Promise.all([
     getLiveBroadcastStatus(auth.churchId, supabase),
     auth.isAdmin ? listEncoderDevices(auth.churchId, supabase) : Promise.resolve([]),
     getRecordingSettings(auth.churchId),
     listMediaSeries(auth.churchId),
     getFeatureAccess(),
-    // Watch page settings are for admins: they hold where prayer requests go
-    // and what was given, so other team members never load them.
-    auth.isAdmin ? getWatchSettings(auth.churchId) : Promise.resolve(null),
-    auth.isAdmin ? getWatchSetupContext(auth.churchId) : Promise.resolve(null),
   ]);
 
   const push = (platform: "youtube" | "facebook") => ({
@@ -70,27 +67,10 @@ export default async function StreamSetupPage() {
         facebook={push("facebook")}
       />
 
-      {watchSettings && watchContext ? (
-        <WatchPageSettingsCard
-          key={`watch-${auth.churchId}`}
-          initial={watchSettings}
-          watchUrl={status.shareLinks.watchUrl}
-          churchEmail={watchContext.churchEmail}
-          usesFaithFormGiving={watchContext.usesFaithFormGiving}
-          stats={watchContext.stats}
-        />
-      ) : null}
-
-      <AdvancedSection
-        title="Advanced"
-        description="Optional remote OBS control, encoder settings, embed code, and how your last service reached YouTube and Facebook"
-      >
+      <AdvancedSection title="Advanced" description={LIVE_FEED_ADVANCED_DESCRIPTION}>
         <EncoderPairingCard isAdmin={auth.isAdmin} devices={devices} />
         <div className="border-t border-border pt-5">
           <EncoderDocsCard />
-        </div>
-        <div className="border-t border-border pt-5">
-          <WatchLinksCard shareLinks={status.shareLinks} />
         </div>
         <div className="flex flex-col gap-4 border-t border-border pt-5">
           <div className="flex flex-col gap-1">

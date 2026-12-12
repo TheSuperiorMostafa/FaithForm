@@ -37,7 +37,7 @@ const inputSchema = z.object({
   youtubeLiveUrl: z.preprocess(blankToNull, z.string().max(500).nullable()),
 });
 
-/** Watch page settings, from Live → Setup. Church admins only. */
+/** Watch page settings, from Live → Setup → Watch Page Setup. Church admins only. */
 export async function saveWatchPageSettings(input: unknown): Promise<SaveWatchSettingsResult> {
   const auth = await getChurchAuth();
   if (!auth) return { ok: false, error: "Sign in to change your watch page." };
@@ -93,7 +93,7 @@ export async function saveWatchPageSettings(input: unknown): Promise<SaveWatchSe
       youtubeLiveUrl: data.youtubeLiveUrl,
     };
     await saveWatchSettings(auth.churchId, auth.userId, settings);
-    revalidatePath("/dashboard/live-streaming/setup");
+    revalidatePath("/dashboard/live-streaming/setup/watch-page");
     return { ok: true, settings };
   } catch (error) {
     return { ok: false, error: toUserError(error, "We couldn't save your watch page settings.") };

@@ -9,6 +9,7 @@ import {
   Check,
   CloudOff,
   Download,
+  Highlighter,
   Italic,
   List,
   ListOrdered,
@@ -19,7 +20,8 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
-import { EMPTY_DOC, seedFromSermon } from "@/components/watch/notes/notes-doc";
+import { NotesHighlight } from "@/components/watch/notes/highlight-mark";
+import { EMPTY_DOC, HIGHLIGHT_MARK, seedFromSermon } from "@/components/watch/notes/notes-doc";
 import { downloadMarkdown, downloadPdf, downloadText, notesAsText, type NotesExportMeta } from "@/components/watch/notes/notes-export";
 import { useNoteSync, type NoteSyncStatus } from "@/components/watch/notes/use-note-sync";
 import { Button } from "@/components/ui/button";
@@ -102,6 +104,7 @@ function NotesEditor({
         strike: false,
         link: false,
       }),
+      NotesHighlight,
     ],
     content: EMPTY_DOC,
     editable: false,
@@ -263,29 +266,34 @@ function ToolbarButton({
   onClick,
   children,
   disabled,
+  showLabel = false,
 }: {
   label: string;
   active?: boolean;
   onClick: () => void;
   children: React.ReactNode;
   disabled?: boolean;
+  /** Show the label beside the icon (it is always the accessible name). */
+  showLabel?: boolean;
 }) {
   return (
     <button
       type="button"
-      aria-label={label}
-      title={label}
+      aria-label={showLabel ? undefined : label}
+      title={showLabel ? undefined : label}
       aria-pressed={active}
       disabled={disabled}
       // Keep the editor's selection: a mousedown on the toolbar would blur it.
       onMouseDown={(event) => event.preventDefault()}
       onClick={onClick}
       className={cn(
-        "inline-flex size-11 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40",
+        "inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40",
+        showLabel ? "px-3 text-sm font-medium" : "w-11",
         active && "bg-secondary text-foreground",
       )}
     >
       {children}
+      {showLabel ? <span>{label}</span> : null}
     </button>
   );
 }
@@ -299,6 +307,7 @@ function NotesToolbar({ editor }: { editor: Editor | null }) {
             bold: instance.isActive("bold"),
             italic: instance.isActive("italic"),
             underline: instance.isActive("underline"),
+            highlight: instance.isActive(HIGHLIGHT_MARK),
             bullet: instance.isActive("bulletList"),
             ordered: instance.isActive("orderedList"),
             block: instance.isActive("heading", { level: 2 })
@@ -347,6 +356,16 @@ function NotesToolbar({ editor }: { editor: Editor | null }) {
       </ToolbarButton>
       <ToolbarButton label="Underline" active={state?.underline} disabled={disabled} onClick={() => chain()?.toggleUnderline().run()}>
         <Underline className="size-4" aria-hidden />
+      </ToolbarButton>
+      {/* Labelled, not icon-only: highlighting is the one people look for. */}
+      <ToolbarButton
+        label="Highlight"
+        showLabel
+        active={state?.highlight}
+        disabled={disabled}
+        onClick={() => chain()?.toggleMark(HIGHLIGHT_MARK).run()}
+      >
+        <Highlighter className="size-4" aria-hidden />
       </ToolbarButton>
       <span className="mx-1 h-6 w-px shrink-0 bg-border" aria-hidden />
       <ToolbarButton label="Bulleted list" active={state?.bullet} disabled={disabled} onClick={() => chain()?.toggleBulletList().run()}>

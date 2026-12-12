@@ -143,8 +143,11 @@ export async function sendNotesEmail(input: {
   title: string;
   dateLabel: string | null;
   text: string;
+  /** Passages the member highlighted, listed above the notes. */
+  highlights?: string[];
   notesUrl: string;
 }): Promise<boolean> {
+  const highlights = (input.highlights ?? []).filter((item) => item.trim());
   const paragraphs = input.text
     .split(/\n{2,}/)
     .map((p) => p.trim())
@@ -159,6 +162,13 @@ export async function sendNotesEmail(input: {
     brand: input.brand,
     blocks: [
       ...(input.dateLabel ? [{ kind: "muted", text: input.dateLabel } as EmailBlock] : []),
+      ...(highlights.length
+        ? ([
+            { kind: "subheading", text: "Your highlights" },
+            { kind: "list", items: highlights },
+            { kind: "subheading", text: "Your notes" },
+          ] as EmailBlock[])
+        : []),
       ...paragraphs,
       { kind: "button", label: "Open your notes", url: input.notesUrl },
     ],

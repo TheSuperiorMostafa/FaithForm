@@ -83,3 +83,24 @@ html:has([data-watch-shell]) body {
   outline-offset: 2px;
   border-radius: 6px;
 }
+
+/* Notes: highlighted words (the Highlight button in the notes toolbar). */
+.watch-notes-editor mark.watch-notes-highlight {
+  background-color: #fde68a;
+  color: inherit;
+  border-radius: 3px;
+  padding: 0 0.1em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.dark .watch-notes-editor mark.watch-notes-highlight {
+  background-color: rgb(250 204 21 / 0.35);
+}
+
+@media (forced-colors: active) {
+  .watch-notes-editor mark.watch-notes-highlight {
+    background-color: Mark;
+    color: MarkText;
+  }
+}
