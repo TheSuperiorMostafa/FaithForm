@@ -8,6 +8,8 @@
  * move a birthday to the day before.
  */
 
+import { isYearUnknown } from "@/lib/people/year-unknown";
+
 export const CALENDAR_LAYER_KEYS = ["events", "groups", "services", "birthdays", "anniversaries"] as const;
 export type CalendarLayerKey = (typeof CALENDAR_LAYER_KEYS)[number];
 /** Layers that come from FaithForm itself rather than the connected calendar. */
@@ -170,6 +172,8 @@ export type YearlyOccurrence = {
   date: string;
   /** Whole years since the original date on that day; 0 on the day itself. */
   years: number;
+  /** The church doesn't know the original year, so `years` means nothing. */
+  yearUnknown: boolean;
 };
 
 function isLeapYear(year: number): boolean {
@@ -194,7 +198,7 @@ export function expandYearlyDates(people: readonly YearlyPerson[], from: string,
       const day = monthDay === "02-29" && !isLeapYear(year) ? "02-28" : monthDay;
       const date = `${String(year).padStart(4, "0")}-${day}`;
       if (date < from || date > to || date < person.date) continue;
-      result.push({ personId: person.id, name: person.name, date, years: year - originalYear });
+      result.push({ personId: person.id, name: person.name, date, years: year - originalYear, yearUnknown: isYearUnknown(person.date) });
     }
   }
   return result.sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name));
@@ -221,7 +225,11 @@ export function anniversaryItems(people: readonly YearlyPerson[], from: string, 
     time: null,
     title: `${occurrence.name}'s anniversary`,
     detail:
-      occurrence.years === 0 ? "Wedding day" : `${occurrence.years} year${occurrence.years === 1 ? "" : "s"}`,
+      occurrence.yearUnknown
+        ? null
+        : occurrence.years === 0
+          ? "Wedding day"
+          : `${occurrence.years} year${occurrence.years === 1 ? "" : "s"}`,
   }));
 }
 

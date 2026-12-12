@@ -1,3 +1,4 @@
+import { UNKNOWN_YEAR } from "@/lib/people/year-unknown";
 import { toE164 } from "@/lib/sms/phone";
 import {
   isMemberGender,
@@ -299,7 +300,9 @@ function fullYear(year: number, today: Date): number {
 /**
  * Birthdays as churches type them: 1985-03-14, 3/14/1985, 3/14/85,
  * March 14, 1985, 14 Mar 1985, or an Excel day number. US month-first order
- * is assumed for slashes unless the first number cannot be a month.
+ * is assumed for slashes unless the first number cannot be a month. A day
+ * without a year (March 14, 14 March, 3/14) is kept with the year unknown
+ * (see lib/people/year-unknown.ts).
  */
 export function parseBirthdate(value: string, today = new Date()): string | null {
   const text = clean(value).replace(/(\d)(st|nd|rd|th)\b/gi, "$1");
@@ -319,6 +322,17 @@ export function parseBirthdate(value: string, today = new Date()): string | null
   } else if ((match = text.match(/^(\d{1,2})\s+([a-z]+)\.?,?\s+(\d{2}|\d{4})$/i))) {
     const month = MONTHS.indexOf(match[2].slice(0, 3).toLowerCase()) + 1;
     result = month ? isoDate(fullYear(Number(match[3]), today), month, Number(match[1])) : null;
+  } else if ((match = text.match(/^([a-z]+)\.?\s+(\d{1,2})$/i))) {
+    const month = MONTHS.indexOf(match[1].slice(0, 3).toLowerCase()) + 1;
+    result = month ? isoDate(UNKNOWN_YEAR, month, Number(match[2])) : null;
+  } else if ((match = text.match(/^(\d{1,2})\s+([a-z]+)\.?$/i))) {
+    const month = MONTHS.indexOf(match[2].slice(0, 3).toLowerCase()) + 1;
+    result = month ? isoDate(UNKNOWN_YEAR, month, Number(match[1])) : null;
+  } else if ((match = text.match(/^(\d{1,2})[/.](\d{1,2})$/))) {
+    let month = Number(match[1]);
+    let day = Number(match[2]);
+    if (month > 12 && day <= 12) [month, day] = [day, month];
+    result = isoDate(UNKNOWN_YEAR, month, day);
   } else if (/^\d{4,5}(\.\d+)?$/.test(text)) {
     const serial = Math.floor(Number(text));
     if (serial > 60 && serial < 2_958_465) {

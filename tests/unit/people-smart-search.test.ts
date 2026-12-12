@@ -199,6 +199,8 @@ test("the builder turns each part of the filter into its database condition", ()
     ["not", "birthdate", "is", null],
     ["lte", "birthdate", "2016-12-06"],
     ["gt", "birthdate", "2008-12-06"],
+    // Birthdays without a known year never count toward an age.
+    ["gt", "birthdate", "1904-12-31"],
     ["or", 'phone.is.null,phone.eq.""'],
     ["is", "birthdate", null],
   ]);

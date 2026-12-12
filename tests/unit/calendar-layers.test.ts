@@ -75,9 +75,9 @@ test("yearly dates recur on the month and day, counting the years", () => {
   ];
   const june = monthGridRange(2026, 5);
   assert.deepEqual(expandYearlyDates(people, june.from, june.to), [
-    { personId: "a", name: "Ruth Boaz", date: "2026-06-14", years: 41 },
+    { personId: "a", name: "Ruth Boaz", date: "2026-06-14", years: 41, yearUnknown: false },
     // The grid's first July days belong to the June view too.
-    { personId: "b", name: "Anna Lee", date: "2026-07-01", years: 36 },
+    { personId: "b", name: "Anna Lee", date: "2026-07-01", years: 36, yearUnknown: false },
   ]);
 });
 

@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { getDaysPresentByMember } from "@/lib/attendance/presence";
 import { UserFacingError } from "@/lib/errors/user-error";
+import { UNKNOWN_YEAR_LAST_DATE } from "@/lib/people/year-unknown";
 import { formatUsPhoneDisplay } from "@/lib/sms/phone";
 import { cleanTerm, type PeopleSmartFilter } from "@/lib/people/smart-search/filter";
 
@@ -117,6 +118,8 @@ export function applySmartFilter<Q extends FilterableQuery<Q>>(
     const range = birthdateRange(today, filter.ageMin, filter.ageMax);
     if (range.onOrBefore) q = q.lte("birthdate", range.onOrBefore);
     if (range.after) q = q.gt("birthdate", range.after);
+    // A birthday whose year isn't known says nothing about age.
+    if (filter.ageMin !== null || filter.ageMax !== null) q = q.gt("birthdate", UNKNOWN_YEAR_LAST_DATE);
   }
 
   if (filter.anniversaryMonths.length > 0) q = q.not("anniversary", "is", null);
