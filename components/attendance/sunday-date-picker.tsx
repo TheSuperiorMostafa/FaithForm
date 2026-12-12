@@ -1,12 +1,10 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CalendarSearch } from "lucide-react";
 
 import { isSundayDate } from "@/lib/attendance/v2/sunday-worship";
-import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { DatePicker } from "@/components/ui/date-picker";
 
@@ -19,52 +17,38 @@ function weekdayOf(date: string): string | null {
 }
 
 /**
- * "Pick another date": any Sunday, not only the ones listed. A weekday is
- * pointed at Services, where Bible study and other weekday services are
- * counted, rather than refused with no way forward.
+ * "Pick another date": any Sunday, not only the ones listed. Picking a
+ * Sunday opens its attendance straight away; there is no separate Open
+ * button. A weekday is pointed at Services, where Bible study and other
+ * weekday services are counted, rather than refused with no way forward.
  */
 export function SundayDatePicker({ today }: { today: string }) {
   const router = useRouter();
   const [date, setDate] = useState("");
   const [problem, setProblem] = useState<"weekday" | "future" | null>(null);
 
-  const open = (event: FormEvent) => {
-    event.preventDefault();
-    if (!date) return;
-    if (date > today) {
-      setProblem("future");
-      return;
-    }
-    if (!isSundayDate(date)) {
-      setProblem("weekday");
-      return;
-    }
+  const pick = (value: string) => {
+    setDate(value);
+    if (!value) return setProblem(null);
+    if (value > today) return setProblem("future");
+    if (!isSundayDate(value)) return setProblem("weekday");
     setProblem(null);
-    router.push(`/dashboard/attendance/${date}`);
+    router.push(`/dashboard/attendance/${value}`);
   };
 
   return (
-    <form onSubmit={open} className="flex flex-col gap-3" noValidate>
+    <div className="flex flex-col gap-3">
       <Label htmlFor="sunday-date" className="text-base font-semibold">
         Pick another date
       </Label>
-      <div className="flex flex-col gap-2 sm:flex-row lg:flex-col xl:flex-row">
-        <DatePicker
-          id="sunday-date"
-          value={date}
-          max={today}
-          onChange={(value) => {
-            setDate(value);
-            setProblem(null);
-          }}
-          aria-describedby={problem ? "sunday-date-problem" : undefined}
-          className="min-w-0 flex-1"
-        />
-        <Button type="submit" variant="outline" className="min-h-12 shrink-0" disabled={!date}>
-          <CalendarSearch aria-hidden />
-          Open
-        </Button>
-      </div>
+      <DatePicker
+        id="sunday-date"
+        value={date}
+        max={today}
+        onChange={pick}
+        aria-describedby={problem ? "sunday-date-problem" : undefined}
+        className="w-full min-w-0"
+      />
       {problem === "weekday" ? (
         <p id="sunday-date-problem" role="alert" className="text-[15px] text-foreground">
           That&apos;s a {weekdayOf(date) ?? "weekday"}. Sunday count is for Sundays.
@@ -79,6 +63,6 @@ export function SundayDatePicker({ today }: { today: string }) {
           That Sunday hasn&apos;t happened yet. Pick today or an earlier Sunday.
         </p>
       ) : null}
-    </form>
+    </div>
   );
 }

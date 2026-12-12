@@ -29,6 +29,19 @@ import { cn } from "@/lib/utils";
 
 const QUICK_MINUTES = [1, 2, 3, 5, 10, 15, 30];
 
+/**
+ * From xl up the order of service keeps 560px on the left of the page (see
+ * plan-editor.tsx) and this panel fills the rest of the window to its right:
+ * about 592px at 1280, 676px at 1440 and 916px at 1920, instead of a fixed
+ * 460px column with empty margins beside it. Wide enough, its fields sit in
+ * two columns so it grows wider rather than taller.
+ */
+const PANEL_WIDTH = "lg:w-[460px] xl:w-[clamp(460px,calc(50vw_-_44px),1100px)]";
+/** Two columns when the panel is roughly 640px or wider. */
+const BODY_GRID = "grid items-start gap-6 md:grid-cols-2 lg:grid-cols-1 min-[1360px]:grid-cols-2";
+/** Files beside notes once each column is wide enough for them (panel ~840px). */
+const PAIR_WHEN_WIDE = "col-span-full min-[1760px]:col-span-1";
+
 function NoteField({
   planId,
   itemId,
@@ -177,7 +190,10 @@ export function ItemPanel({
   return (
     <aside
       aria-labelledby="item-panel-title"
-      className="fixed inset-0 z-40 flex flex-col bg-card text-card-foreground lg:inset-y-0 lg:left-auto lg:right-0 lg:w-[460px] lg:border-l lg:border-border lg:shadow-card-hover"
+      className={cn(
+        "fixed inset-0 z-40 flex flex-col bg-card text-card-foreground lg:inset-y-0 lg:left-auto lg:right-0 lg:border-l lg:border-border lg:shadow-card-hover",
+        PANEL_WIDTH,
+      )}
       onKeyDown={(e) => {
         if (e.key === "Escape" && !e.defaultPrevented) onClose();
       }}
@@ -203,10 +219,10 @@ export function ItemPanel({
         </Button>
       </header>
 
-      <div className="min-h-0 flex-auto space-y-6 overflow-y-auto px-4 py-5 sm:px-6">
-        {startLabel && !isHeader && <p className="text-[15px] text-muted-foreground">Starts at {startLabel}</p>}
+      <div className={cn("min-h-0 flex-auto overflow-y-auto px-4 py-5 sm:px-6", BODY_GRID)}>
+        {startLabel && !isHeader && <p className="col-span-full text-[15px] text-muted-foreground">Starts at {startLabel}</p>}
 
-        <div className="grid gap-4 sm:grid-cols-[1fr_auto]">
+        <div className="col-span-full grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto]">
           <div className="space-y-2">
             <Label htmlFor="item-title">Title</Label>
             <Input
@@ -280,21 +296,6 @@ export function ItemPanel({
 
         {!isHeader && (
           <div className="space-y-2">
-            <Label htmlFor="item-description">What happens here</Label>
-            <Textarea
-              id="item-description"
-              value={description.value}
-              maxLength={4000}
-              rows={3}
-              placeholder={DESCRIPTION_HINTS[itemType.value]}
-              onChange={(e) => description.onChange(e.target.value)}
-              {...description.focusProps}
-            />
-          </div>
-        )}
-
-        {!isHeader && (
-          <div className="space-y-2">
             <span className="block text-[15px] font-semibold">Leaders</span>
             <button
               type="button"
@@ -309,6 +310,21 @@ export function ItemPanel({
                 {item.leaders.map((l) => (l.personId ? l.name : `Open: ${l.positionLabel ?? l.name}`)).join(", ")}
               </p>
             )}
+          </div>
+        )}
+
+        {!isHeader && (
+          <div className={cn("space-y-2", itemType.value !== "song" && itemType.value !== "media" && "col-span-full")}>
+            <Label htmlFor="item-description">What happens here</Label>
+            <Textarea
+              id="item-description"
+              value={description.value}
+              maxLength={4000}
+              rows={3}
+              placeholder={DESCRIPTION_HINTS[itemType.value]}
+              onChange={(e) => description.onChange(e.target.value)}
+              {...description.focusProps}
+            />
           </div>
         )}
 
@@ -384,16 +400,18 @@ export function ItemPanel({
         )}
 
         {!isHeader && (
-          <ItemFiles
-            itemId={item.id}
-            songId={itemType.value === "song" ? (item.song?.songId ?? null) : null}
-            files={files}
-            onChanged={onFilesChanged}
-          />
+          <div className={PAIR_WHEN_WIDE}>
+            <ItemFiles
+              itemId={item.id}
+              songId={itemType.value === "song" ? (item.song?.songId ?? null) : null}
+              files={files}
+              onChanged={onFilesChanged}
+            />
+          </div>
         )}
 
         {!isHeader && (
-          <div className="space-y-2">
+          <div className={cn("space-y-2", PAIR_WHEN_WIDE)}>
             <span className="block text-[15px] font-semibold">Notes</span>
             <Tabs defaultValue="general">
               <TabsList aria-label="Note categories" className="max-w-full justify-start overflow-x-auto">
@@ -424,9 +442,9 @@ export function ItemPanel({
           </div>
         )}
 
-        <div className="space-y-3 border-t border-border pt-5">
+        <div className="col-span-full flex flex-wrap items-end gap-3 border-t border-border pt-5">
           {headers.length > 0 && !isHeader && (
-            <div className="space-y-2">
+            <div className="w-full space-y-2 sm:max-w-sm">
               <Label htmlFor="item-move">Section</Label>
               <Select
                 id="item-move"

@@ -15,6 +15,7 @@ import {
   Music,
   NotebookPen,
   Paperclip,
+  Pencil,
   Plus,
   Printer,
   RefreshCw,
@@ -33,23 +34,12 @@ import {
   saveAsTemplateAction,
   setItemLeadersAction,
   updateItemAction,
-  updatePlanAction,
-  updatePlanTimesAction,
   upsertNoteAction,
 } from "@/app/dashboard/plans/actions";
 import { resendShareAction } from "@/app/dashboard/plans/share-actions";
 import { AdvancedSection } from "@/components/ui/advanced-section";
 import { Button } from "@/components/ui/button";
 import { confirmAction } from "@/components/ui/confirm-dialog";
-import { DatePicker } from "@/components/ui/date-picker";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SegmentedControl } from "@/components/ui/segmented-control";
@@ -61,7 +51,7 @@ import { ItemPanel } from "@/components/service-plans/editor/item-panel";
 import { SwipeToDelete } from "@/components/service-plans/editor/swipe-to-delete";
 import { LeaderChips, LeadersDialog, type PositionOption } from "@/components/service-plans/editor/leaders-dialog";
 import { PlanTeam } from "@/components/service-plans/editor/plan-team";
-import { PlanTimesDialog, type DraftPlanTime } from "@/components/service-plans/editor/plan-times-dialog";
+import { PlanDetailsDialog } from "@/components/service-plans/editor/plan-times-dialog";
 import { ShareDialog } from "@/components/service-plans/share/share-dialog";
 import { SongPickerDialog } from "@/components/service-plans/songs/song-picker-dialog";
 import type { SongPickerOption } from "@/lib/service-plans/songs/types";
@@ -166,7 +156,6 @@ export function PlanEditor({
   const openItem = plan.items.find((i) => i.id === openItemId) ?? null;
   const [leadersFor, setLeadersFor] = useState<string | null>(null);
   const [songTarget, setSongTarget] = useState<SongTarget | null>(null);
-  const [timesOpen, setTimesOpen] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [notesOpen, setNotesOpen] = useState(() => plan.notes.some((n) => n.itemId === null));
@@ -485,18 +474,6 @@ export function PlanEditor({
 
   // ---- plan commands ----------------------------------------------------
 
-  const saveTimes = (draft: DraftPlanTime[]) =>
-    startTransition(async () => {
-      const result = await updatePlanTimesAction(
-        plan.id,
-        draft.map(({ kind, label, date, time }) => ({ kind, label, date, time })),
-      );
-      if (!result.ok) return void toast.error(result.error);
-      setTimesOpen(false);
-      toast.success("Service times saved. Start times have been worked out again.");
-      await refresh();
-    });
-
   const resend = () =>
     startTransition(async () => {
       const result = await resendShareAction(plan.id);
@@ -561,11 +538,12 @@ export function PlanEditor({
   const leadersItem = plan.items.find((i) => i.id === leadersFor) ?? null;
   const heading = plan.isTemplate ? plan.title : plan.date ? formatPlanDate(plan.date) : "Plan";
 
-  // The item panel is 460px wide. Beside it the order needs at least ~500px,
-  // which the dashboard only leaves from xl up; below that the panel sits over
-  // the right of the page instead of squeezing every row.
+  // From xl up, an open item keeps the order of service at a readable 560px on
+  // the left of the page, and the item panel takes everything to its right
+  // (see ITEM_PANEL_WIDTH in item-panel.tsx), so the page's side margins are
+  // used instead of left empty. Below xl the panel sits over the page.
   return (
-    <div className={cn("flex w-full flex-col gap-6", openItem && "xl:pr-[460px]")}>
+    <div className={cn("flex w-full flex-col gap-6", openItem && "xl:pr-[calc(100%_-_560px)]")}>
       <p className="sr-only" aria-live="polite">
         {announcement}
       </p>
@@ -576,7 +554,7 @@ export function PlanEditor({
           {plan.serviceTypeName}
         </Button>
 
-        <header className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
+        <header className={cn("flex flex-col gap-4", !openItem && "xl:flex-row xl:items-end xl:justify-between")}>
           <div className="min-w-0 space-y-2">
             <div className="flex flex-wrap items-center gap-2">
               {plan.isTemplate && <StatusBadge tone="neutral">Template</StatusBadge>}
@@ -584,28 +562,34 @@ export function PlanEditor({
             </div>
             <h1 className="font-heading text-[28px] font-bold leading-tight sm:text-[32px]">{heading}</h1>
             {!plan.isTemplate && plan.title && <p className="text-lg font-semibold text-muted-foreground">{plan.title}</p>}
+            {/* Date, title and times are edited from the pencil on each time. */}
             <div className="flex flex-wrap items-center gap-2">
               {plan.times.map((t) => (
                 <button
                   key={t.id}
                   type="button"
-                  onClick={() => setTimesOpen(true)}
+                  onClick={() => setDetailsOpen(true)}
                   className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border bg-card px-4 text-[15px] font-semibold hover:border-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  aria-label={`Edit times: ${t.label} at ${formatClockTime(t.startsAt, timeZone)}`}
+                  aria-label={`${t.label} at ${formatClockTime(t.startsAt, timeZone)}. Edit ${plan.isTemplate ? "name" : "date, title"} and times`}
                 >
                   <Clock aria-hidden className="size-4 text-muted-foreground" />
                   {t.label} {formatClockTime(t.startsAt, timeZone)}
+                  <Pencil aria-hidden className="size-4 text-primary dark:text-accent" />
                 </button>
               ))}
-              {!plan.isTemplate && (
-                <Button variant="ghost" size="sm" onClick={() => setTimesOpen(true)}>
-                  <Plus aria-hidden />
-                  {plan.times.length ? "Add or change times" : "Add a service time"}
+              {plan.isTemplate ? (
+                <Button variant="ghost" size="sm" onClick={() => setDetailsOpen(true)}>
+                  <Pencil aria-hidden />
+                  Edit name
                 </Button>
+              ) : (
+                plan.times.length === 0 && (
+                  <Button variant="outline" size="sm" onClick={() => setDetailsOpen(true)}>
+                    <Plus aria-hidden />
+                    Add a service time
+                  </Button>
+                )
               )}
-              <Button variant="ghost" size="sm" onClick={() => setDetailsOpen(true)}>
-                Edit {plan.isTemplate ? "name" : "date and title"}
-              </Button>
             </div>
           </div>
           <div className="flex shrink-0 flex-wrap gap-3">
@@ -1086,20 +1070,11 @@ export function PlanEditor({
 
       <SongPickerDialog open={songTarget !== null} onOpenChange={(open) => !open && setSongTarget(null)} onPick={pickSong} />
 
-      <PlanTimesDialog
-        open={timesOpen}
-        onOpenChange={setTimesOpen}
-        times={plan.times}
-        planDate={plan.date}
-        timeZone={timeZone}
-        onSave={saveTimes}
-        pending={pending}
-      />
-
       <PlanDetailsDialog
         open={detailsOpen}
         onOpenChange={setDetailsOpen}
         plan={plan}
+        timeZone={timeZone}
         onSaved={async () => {
           setDetailsOpen(false);
           await refresh();
@@ -1118,85 +1093,5 @@ export function PlanEditor({
         />
       )}
     </div>
-  );
-}
-
-function PlanDetailsDialog({
-  open,
-  onOpenChange,
-  plan,
-  onSaved,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  plan: Plan;
-  onSaved: () => void;
-}) {
-  const [date, setDate] = useState(plan.date ?? "");
-  const [title, setTitle] = useState(plan.title ?? "");
-  const [series, setSeries] = useState(plan.series ?? "");
-  const [pending, start] = useTransition();
-  useEffect(() => {
-    if (open) {
-      setDate(plan.date ?? "");
-      setTitle(plan.title ?? "");
-      setSeries(plan.series ?? "");
-    }
-  }, [open, plan.date, plan.title, plan.series]);
-
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <form
-          className="flex min-h-0 flex-auto flex-col"
-          onSubmit={(e) => {
-            e.preventDefault();
-            start(async () => {
-              const result = await updatePlanAction(plan.id, {
-                title,
-                series,
-                ...(plan.isTemplate ? {} : { date }),
-              });
-              if (!result.ok) return void toast.error(result.error);
-              toast.success(plan.isTemplate ? "Template renamed." : "Plan details saved. Times moved with the date.");
-              onSaved();
-            });
-          }}
-        >
-          <DialogHeader>
-            <DialogTitle>{plan.isTemplate ? "Template name" : "Date and title"}</DialogTitle>
-            <DialogDescription>
-              {plan.isTemplate ? "What this template is called when making a new plan." : "Moving the date keeps every time at the same clock time."}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="min-h-0 flex-auto space-y-4 overflow-y-auto px-6 py-5">
-            {!plan.isTemplate && (
-              <div className="space-y-2">
-                <Label htmlFor="plan-date">Date</Label>
-                <DatePicker id="plan-date" value={date} onChange={setDate} required />
-              </div>
-            )}
-            <div className="space-y-2">
-              <Label htmlFor="plan-title">{plan.isTemplate ? "Name" : "Title (optional)"}</Label>
-              <Input id="plan-title" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} required={plan.isTemplate} />
-            </div>
-            {!plan.isTemplate && (
-              <div className="space-y-2">
-                <Label htmlFor="plan-series">Series (optional)</Label>
-                <Input id="plan-series" value={series} maxLength={120} onChange={(e) => setSeries(e.target.value)} />
-              </div>
-            )}
-          </div>
-          <DialogFooter>
-            <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
-              Cancel
-            </Button>
-            <Button type="submit" disabled={pending}>
-              {pending ? "Saving…" : "Save"}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
   );
 }

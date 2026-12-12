@@ -7,7 +7,6 @@ import { toast } from "sonner";
 import { saveServiceTimes } from "@/app/dashboard/attendance/setup/actions";
 import type { SetupCampus, SetupServiceTime } from "@/lib/attendance/v2/setup";
 import {
-  DAY_INITIALS,
   DAY_NAMES,
   SERVICE_TEMPLATES,
   addClockMinutes,
@@ -86,6 +85,8 @@ export function ServiceScheduleEditor({
   const dirty = signature(rows) !== saved;
   const multiCampus = campuses.length > 1;
   const mainCampus = campuses.find((campus) => campus.isPrimary) ?? campuses[0] ?? null;
+  // Name, day, starts, ends, remove: one line per service from lg up.
+  const columns = "lg:grid-cols-[minmax(0,1fr)_9.5rem_8.5rem_8.5rem_auto]";
 
   const update = (key: string, patch: Partial<Row>) =>
     setRows((current) =>
@@ -194,6 +195,20 @@ export function ServiceScheduleEditor({
         </div>
       ) : null}
 
+      {rows.length > 0 ? (
+        // One compact line per service from lg up; the column names sit once
+        // above the rows instead of over every field.
+        <div
+          aria-hidden
+          className={cn("hidden gap-x-3 px-[13px] text-sm font-semibold text-muted-foreground lg:grid", columns)}
+        >
+          <span>Name</span>
+          <span>Day</span>
+          <span>Starts</span>
+          <span>Ends</span>
+        </div>
+      ) : null}
+
       {rows.map((row) => {
         const open = checkinWindow({
           startTime: row.startTime,
@@ -201,16 +216,22 @@ export function ServiceScheduleEditor({
           opensMinutesBefore,
           closesMinutesAfter,
         });
+        const name = row.label || "this service";
+        // Sunday worship is the main list on Services; everything else is
+        // listed underneath it. Say where a service will show up.
+        const onMainList =
+          row.dayOfWeek === 0 &&
+          isWorshipLabel(row.label.trim() || suggestServiceName(row.dayOfWeek, row.startTime));
         return (
           <fieldset
             key={row.key}
             disabled={!isAdmin || pending}
-            className="flex flex-col gap-4 rounded-xl border border-border bg-background p-4 sm:p-5"
+            className="flex flex-col gap-2 rounded-xl border border-border bg-background p-3"
           >
             <legend className="sr-only">{row.label || "New service"}</legend>
-            <div className="flex items-start gap-2">
-              <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm font-semibold text-foreground">
-                Name
+            <div className={cn("grid grid-cols-2 items-end gap-x-3 gap-y-2 lg:items-center", columns)}>
+              <label className="col-span-2 flex min-w-0 flex-col gap-1 text-sm font-semibold text-foreground sm:col-span-1">
+                <span className="lg:sr-only">Name</span>
                 <Input
                   value={row.label}
                   maxLength={120}
@@ -220,12 +241,42 @@ export function ServiceScheduleEditor({
                   }
                 />
               </label>
+              <label className="col-span-2 flex min-w-0 flex-col gap-1 text-sm font-semibold text-foreground sm:col-span-1">
+                <span className="lg:sr-only">Day</span>
+                <Select
+                  aria-label={`Day of ${name}`}
+                  value={String(row.dayOfWeek)}
+                  onChange={(event) => update(row.key, { dayOfWeek: Number(event.target.value) })}
+                >
+                  {DAY_NAMES.map((day, index) => (
+                    <option key={day} value={index}>
+                      {day}
+                    </option>
+                  ))}
+                </Select>
+              </label>
+              <div className="flex min-w-0 flex-col gap-1 text-sm font-semibold text-foreground">
+                <span aria-hidden className="lg:sr-only">Starts</span>
+                <TimePicker
+                  aria-label={`${name} starts`}
+                  value={row.startTime}
+                  onChange={(value) => update(row.key, { startTime: value })}
+                />
+              </div>
+              <div className="flex min-w-0 flex-col gap-1 text-sm font-semibold text-foreground">
+                <span aria-hidden className="lg:sr-only">Ends</span>
+                <TimePicker
+                  aria-label={`${name} ends`}
+                  value={row.endTime}
+                  onChange={(value) => update(row.key, { endTime: value })}
+                />
+              </div>
               {isAdmin ? (
                 <Button
                   type="button"
                   variant="ghost"
-                  className="mt-6 text-muted-foreground hover:text-destructive"
-                  aria-label={`Remove ${row.label || "this service"}`}
+                  className="col-span-2 w-fit text-muted-foreground hover:text-destructive lg:col-span-1"
+                  aria-label={`Remove ${name}`}
                   onClick={() => setRows((current) => current.filter((item) => item.key !== row.key))}
                 >
                   <Trash2 className="size-4" aria-hidden />
@@ -234,91 +285,37 @@ export function ServiceScheduleEditor({
               ) : null}
             </div>
 
-            <div
-              role="radiogroup"
-              aria-label={`Day of ${row.label || "this service"}`}
-              className="flex flex-wrap gap-1.5"
-            >
-              {DAY_INITIALS.map((initial, day) => {
-                const selected = row.dayOfWeek === day;
-                return (
-                  <button
-                    key={DAY_NAMES[day]}
-                    type="button"
-                    role="radio"
-                    aria-checked={selected}
-                    aria-label={DAY_NAMES[day]}
-                    title={DAY_NAMES[day]}
-                    onClick={() => update(row.key, { dayOfWeek: day })}
-                    className={cn(
-                      "flex size-11 items-center justify-center rounded-full text-[15px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed",
-                      selected
-                        ? "bg-primary text-primary-foreground"
-                        : "border border-border bg-card text-muted-foreground hover:border-accent hover:text-foreground",
-                    )}
-                  >
-                    {initial}
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className={cn("grid gap-3", multiCampus ? "sm:grid-cols-3" : "grid-cols-2")}>
-              <div className="flex flex-col gap-1 text-sm font-semibold text-foreground">
-                <span aria-hidden>Starts</span>
-                <TimePicker
-                  aria-label="Starts"
-                  value={row.startTime}
-                  onChange={(value) => update(row.key, { startTime: value })}
-                />
-              </div>
-              <div className="flex flex-col gap-1 text-sm font-semibold text-foreground">
-                <span aria-hidden>Ends</span>
-                <TimePicker
-                  aria-label="Ends"
-                  value={row.endTime}
-                  onChange={(value) => update(row.key, { endTime: value })}
-                />
-              </div>
-              {multiCampus ? (
-                <label className="col-span-2 flex flex-col gap-1 text-sm font-semibold text-foreground sm:col-span-1">
-                  Campus
-                  <Select
-                    value={row.campusId}
-                    onChange={(event) => update(row.key, { campusId: event.target.value })}
-                  >
-                    <option value="">
-                      {mainCampus ? `Main (${mainCampus.name})` : "Main campus"}
+            {multiCampus ? (
+              <label className="flex flex-col gap-1 text-sm font-semibold text-foreground sm:flex-row sm:items-center sm:gap-3">
+                Campus
+                <Select
+                  className="sm:w-64"
+                  value={row.campusId}
+                  onChange={(event) => update(row.key, { campusId: event.target.value })}
+                >
+                  <option value="">
+                    {mainCampus ? `Main (${mainCampus.name})` : "Main campus"}
+                  </option>
+                  {campuses.map((campus) => (
+                    <option key={campus.id} value={campus.id}>
+                      {campus.name}
                     </option>
-                    {campuses.map((campus) => (
-                      <option key={campus.id} value={campus.id}>
-                        {campus.name}
-                      </option>
-                    ))}
-                  </Select>
-                </label>
-              ) : null}
-            </div>
+                  ))}
+                </Select>
+              </label>
+            ) : null}
 
-            <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
-              <Clock className="size-4 shrink-0" aria-hidden />
+            <p className="flex items-start gap-1.5 px-1 text-sm text-muted-foreground">
+              <Clock className="mt-0.5 size-4 shrink-0" aria-hidden />
               <span>
-                Every {DAY_NAMES[row.dayOfWeek]}, check-in is open{" "}
+                Check-in open{" "}
                 <span className="font-semibold text-foreground">
                   {formatClock(open.opens)} – {formatClock(open.closes)}
                 </span>
-                {row.endTime ? "" : " (a service without an end time is taken to last 90 minutes)"}
+                {row.endTime ? "" : " (no end time, so taken as 90 minutes)"}
+                {onMainList ? "" : <>. Shows on Services under &ldquo;Other services on your schedule&rdquo;</>}
               </span>
             </p>
-            {/* Sunday worship is the main list on Services; everything else is
-                listed underneath it. Say where a service will show up. */}
-            {row.dayOfWeek === 0 &&
-            isWorshipLabel(row.label.trim() || suggestServiceName(row.dayOfWeek, row.startTime)) ? null : (
-              <p className="text-sm text-muted-foreground">
-                Shows on Services under &ldquo;Other services on your schedule&rdquo;,
-                where you can mark who came.
-              </p>
-            )}
           </fieldset>
         );
       })}

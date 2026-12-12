@@ -237,6 +237,12 @@ test("the Sunday count page offers earlier Sundays, any date, and monthly report
   const page = read("app/dashboard/attendance/(record)/page.tsx");
   assert.match(page, /Show earlier Sundays/);
   assert.match(page, /<SundayDatePicker/);
+  // Picking a Sunday opens it; there is no separate Open button.
+  const picker = read("components/attendance/sunday-date-picker.tsx");
+  assert.doesNotMatch(picker, />\s*Open\s*</);
+  assert.doesNotMatch(picker, /type="submit"/);
+  assert.match(picker, /onChange=\{pick\}/);
+  assert.match(picker, /router\.push\(`\/dashboard\/attendance\/\$\{value\}`\)/);
   assert.match(page, /access\?\.allowed\.includes\("library"\)/);
   assert.match(page, /href="\/dashboard\/library"/);
   assert.doesNotMatch(page, /max-w-(3xl|4xl|5xl|6xl)/);
@@ -558,7 +564,11 @@ test("setup starts with service times, and the map only appears with phone check
 
 test("setup targets are at least 44px and labels are readable", () => {
   const schedule = read("components/attendance/service-schedule-editor.tsx");
-  assert.match(schedule, /"flex size-11 items-center justify-center rounded-full/);
+  // Each service is one compact line: the day is a full-height dropdown, not
+  // seven separate day buttons.
+  assert.match(schedule, /aria-label=\{`Day of \$\{name\}`\}/);
+  assert.match(schedule, /lg:grid-cols-\[minmax\(0,1fr\)_9\.5rem_8\.5rem_8\.5rem_auto\]/);
+  assert.doesNotMatch(schedule, /min-h-(?:[0-9]|10)\b|\bh-(?:[0-9]|10)\b/);
   assert.doesNotMatch(schedule, /text-xs/);
   const step = read("components/attendance/setup-step.tsx");
   assert.match(step, /flex min-h-11 flex-col items-center justify-center rounded-lg/);
