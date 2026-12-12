@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { LogOut, Menu, X } from "lucide-react";
+import { navBadgeLabel, type NavBadgeCounts } from "@/lib/dashboard/nav-badges";
 import type { FeatureKey } from "@/lib/features/catalog";
 import { cn } from "@/lib/utils";
 import {
@@ -15,6 +16,7 @@ import {
   navItems,
   type NavItem,
 } from "./nav-items";
+import { NavBadge } from "./nav-badge";
 
 /**
  * Phones get four sections plus More. More lists every section, Help,
@@ -44,7 +46,14 @@ function isModified(event: MouseEvent<HTMLAnchorElement>) {
   );
 }
 
-export function BottomNav({ allowedFeatures }: { allowedFeatures: FeatureKey[] }) {
+export function BottomNav({
+  allowedFeatures,
+  badges = {},
+}: {
+  allowedFeatures: FeatureKey[];
+  /** Things waiting on staff, by row href (see lib/dashboard/nav-badges.ts). */
+  badges?: NavBadgeCounts;
+}) {
   const pathname = usePathname();
   const [pendingHref, setPendingHref] = useState<string | null>(null);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -74,6 +83,10 @@ export function BottomNav({ allowedFeatures }: { allowedFeatures: FeatureKey[] }
   const moreActive =
     !tabs.some((item) => isNavItemActive(pathname, item)) &&
     [...all, ...footerUtilityNavItems].some((item) => isNavItemActive(pathname, item));
+  // Whatever waits behind More shows on More, so it is not hidden off the bar.
+  const moreBadge = all
+    .filter((item) => !tabs.includes(item))
+    .reduce((sum, item) => sum + (badges[item.href] ?? 0), 0);
 
   const tabClass = (selected: boolean) =>
     cn(
@@ -116,12 +129,12 @@ export function BottomNav({ allowedFeatures }: { allowedFeatures: FeatureKey[] }
                       {NAV_GROUP_LABELS[group]}
                     </p>
                   )}
-                  <SheetList items={items} pathname={pathname} />
+                  <SheetList items={items} pathname={pathname} badges={badges} />
                 </div>
               );
             })}
             <div className="mt-3 border-t border-border pt-3">
-              <SheetList items={footerUtilityNavItems} pathname={pathname} />
+              <SheetList items={footerUtilityNavItems} pathname={pathname} badges={badges} />
               <form action="/auth/signout" method="post">
                 <button
                   type="submit"
@@ -146,11 +159,13 @@ export function BottomNav({ allowedFeatures }: { allowedFeatures: FeatureKey[] }
             const active = isNavItemActive(pathname, item);
             const pending = pendingHref === item.href;
             const Icon = item.icon;
+            const badge = badges[item.href] ?? 0;
             return (
               <Link
                 key={item.href}
                 href={item.href}
                 data-coach={`nav-${navCoachSlug(item)}`}
+                aria-label={badge > 0 ? navBadgeLabel(item.label, badge) : undefined}
                 aria-current={active ? "page" : undefined}
                 aria-busy={pending || undefined}
                 onClick={(event) => {
@@ -165,7 +180,10 @@ export function BottomNav({ allowedFeatures }: { allowedFeatures: FeatureKey[] }
                     aria-hidden
                   />
                 )}
-                <Icon className="size-6 shrink-0" strokeWidth={1.75} aria-hidden />
+                <span className="relative flex">
+                  <Icon className="size-6 shrink-0" strokeWidth={1.75} aria-hidden />
+                  <NavBadge count={badge} corner />
+                </span>
                 <span className="truncate text-xs font-semibold leading-none">
                   {item.shortLabel ?? item.label}
                 </span>
@@ -176,6 +194,7 @@ export function BottomNav({ allowedFeatures }: { allowedFeatures: FeatureKey[] }
             type="button"
             aria-haspopup="dialog"
             aria-expanded={moreOpen}
+            aria-label={moreBadge > 0 ? navBadgeLabel("More", moreBadge) : undefined}
             onClick={() => setMoreOpen(true)}
             className={tabClass(moreActive)}
           >
@@ -185,7 +204,10 @@ export function BottomNav({ allowedFeatures }: { allowedFeatures: FeatureKey[] }
                 aria-hidden
               />
             )}
-            <Menu className="size-6 shrink-0" strokeWidth={1.75} aria-hidden />
+            <span className="relative flex">
+              <Menu className="size-6 shrink-0" strokeWidth={1.75} aria-hidden />
+              <NavBadge count={moreBadge} corner />
+            </span>
             <span className="truncate text-xs font-semibold leading-none">More</span>
           </button>
         </div>
@@ -194,17 +216,27 @@ export function BottomNav({ allowedFeatures }: { allowedFeatures: FeatureKey[] }
   );
 }
 
-function SheetList({ items, pathname }: { items: NavItem[]; pathname: string }) {
+function SheetList({
+  items,
+  pathname,
+  badges,
+}: {
+  items: NavItem[];
+  pathname: string;
+  badges: NavBadgeCounts;
+}) {
   return (
     <ul className="space-y-1">
       {items.map((item) => {
         const active = isNavItemActive(pathname, item);
         const Icon = item.icon;
+        const badge = badges[item.href] ?? 0;
         return (
           <li key={item.href}>
             <Link
               href={item.href}
               data-coach={`nav-${navCoachSlug(item)}`}
+              aria-label={badge > 0 ? navBadgeLabel(item.label, badge) : undefined}
               aria-current={active ? "page" : undefined}
               className={cn(
                 "flex min-h-12 items-center gap-3 rounded-xl px-3 text-base font-semibold",
@@ -212,7 +244,8 @@ function SheetList({ items, pathname }: { items: NavItem[]; pathname: string }) 
               )}
             >
               <Icon className="size-5 text-muted-foreground" strokeWidth={1.75} aria-hidden />
-              {item.label}
+              <span className="min-w-0 flex-1">{item.label}</span>
+              <NavBadge count={badge} />
             </Link>
           </li>
         );

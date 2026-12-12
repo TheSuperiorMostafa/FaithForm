@@ -1,6 +1,6 @@
 import { Plus, Search, Sparkles } from "lucide-react";
 
-import { PEOPLE_DESCRIPTION, PeopleTabs } from "@/components/people/people-tabs";
+import { PeopleTabs } from "@/components/people/people-tabs";
 import { Button } from "@/components/ui/button";
 import { List } from "@/components/ui/list-row";
 import { PageHeader } from "@/components/ui/page-header";
@@ -24,7 +24,6 @@ export default async function PeopleLoading() {
     >
       <PageHeader
         title="People"
-        description={PEOPLE_DESCRIPTION}
         action={
           <Button type="button" size="lg" className="hidden sm:inline-flex" disabled>
             <Plus aria-hidden />

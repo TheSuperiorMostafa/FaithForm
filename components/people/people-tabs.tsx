@@ -16,9 +16,10 @@ export const PEOPLE_TABS: SectionLinkTab[] = [
 /** Prayer requests are pastoral: only for `canReadPrayerRequests` (lib/watch/prayer.ts). */
 export const PRAYER_TAB: SectionLinkTab = { label: "Prayer", href: "/dashboard/people/prayer" };
 
-/** Page descriptions, shared with the loading skeletons so they match exactly. */
-export const PEOPLE_DESCRIPTION =
-  "Everyone in your church. Tap a name to see their details or get in touch.";
+/**
+ * Page descriptions, shared with the loading skeletons so they match exactly.
+ * People has none: the page explains itself.
+ */
 export const FAMILIES_DESCRIPTION =
   "Put people who live together in a family, so children can be checked in and picked up safely.";
 export const PRAYER_TITLE = "Prayer requests";

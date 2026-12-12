@@ -4,7 +4,6 @@ import { Users } from "lucide-react";
 
 import { NeedsAttentionCard } from "@/components/people/needs-attention-card";
 import { PeopleManager } from "@/components/people/people-manager";
-import { PEOPLE_DESCRIPTION } from "@/components/people/people-tabs";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import {
@@ -32,7 +31,7 @@ export default async function PeoplePage() {
   if (!auth.churchId) {
     return (
       <div className="flex w-full flex-col gap-8">
-        <PageHeader title="People" description={PEOPLE_DESCRIPTION} />
+        <PageHeader title="People" />
         <EmptyState
           icon={Users}
           title="Your account isn't connected to a church yet"

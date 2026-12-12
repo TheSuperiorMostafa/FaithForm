@@ -7,6 +7,7 @@ import { useEffect, useState, type MouseEvent } from "react";
 import { LogOut } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import type { FeatureKey } from "@/lib/features/catalog";
+import { navBadgeLabel, type NavBadgeCounts } from "@/lib/dashboard/nav-badges";
 import { resolveSidebarLayout } from "@/lib/dashboard/sidebar-layout";
 import { cn } from "@/lib/utils";
 import {
@@ -18,6 +19,7 @@ import {
   navCoachSlug,
   type NavItem,
 } from "./nav-items";
+import { NavBadge } from "./nav-badge";
 import { useSidebarHoverIntent } from "./use-sidebar-hover-intent";
 
 type SidebarProps = {
@@ -26,6 +28,8 @@ type SidebarProps = {
   churchName: string | null;
   role: string | null;
   allowedFeatures: FeatureKey[];
+  /** Things waiting on staff, by row href (see lib/dashboard/nav-badges.ts). */
+  badges?: NavBadgeCounts;
 };
 
 /** Plain words for the stored role. */
@@ -44,12 +48,14 @@ function SidebarLink({
   pathname,
   collapsed,
   pending,
+  badge = 0,
   onNavigate,
 }: {
   item: NavItem;
   pathname: string;
   collapsed: boolean;
   pending: boolean;
+  badge?: number;
   onNavigate: (href: string) => void;
 }) {
   const active = isNavItemActive(pathname, item);
@@ -60,7 +66,7 @@ function SidebarLink({
     <Link
       href={item.href}
       data-coach={`nav-${navCoachSlug(item)}`}
-      aria-label={collapsed ? item.label : undefined}
+      aria-label={collapsed || badge > 0 ? navBadgeLabel(item.label, badge) : undefined}
       aria-current={active ? "page" : undefined}
       aria-busy={pending || undefined}
       onClick={(event) => {
@@ -85,11 +91,15 @@ function SidebarLink({
       />
 
       <span className="flex size-11 shrink-0 items-center justify-center">
-        <Icon
-          className={cn("size-[22px] shrink-0", selected && "text-sidebar-accent")}
-          strokeWidth={1.75}
-          aria-hidden
-        />
+        {/* The count sits on the icon in both states, so it never moves as the rail opens. */}
+        <span className="relative flex">
+          <Icon
+            className={cn("size-[22px] shrink-0", selected && "text-sidebar-accent")}
+            strokeWidth={1.75}
+            aria-hidden
+          />
+          <NavBadge count={badge} corner />
+        </span>
       </span>
 
       <span
@@ -127,6 +137,7 @@ export function Sidebar({
   churchName,
   role,
   allowedFeatures,
+  badges = {},
 }: SidebarProps) {
   const pathname = usePathname();
   const [pendingHref, setPendingHref] = useState<string | null>(null);
@@ -174,6 +185,7 @@ export function Sidebar({
       pathname={pathname}
       collapsed={collapsed}
       pending={pendingHref === item.href}
+      badge={badges[item.href] ?? 0}
       onNavigate={setPendingHref}
     />
   );

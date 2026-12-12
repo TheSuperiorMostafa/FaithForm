@@ -8,6 +8,7 @@ import { BottomNav } from "@/components/dashboard/bottom-nav";
 import { DashboardUsageTracker } from "@/components/dashboard/usage-tracker";
 import { Sidebar } from "@/components/dashboard/sidebar";
 import { Topbar } from "@/components/dashboard/topbar";
+import { useNavBadges } from "@/components/dashboard/use-nav-badges";
 import { VoiceAgentAutoSync } from "@/components/dashboard/voice-agent-auto-sync";
 import type { FeatureKey } from "@/lib/features/catalog";
 
@@ -36,6 +37,8 @@ export function DashboardShell({
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const pathname = usePathname();
   const fullWidth = isFullWidthRoute(pathname);
+  // Counts of things waiting on staff (a group join request…) for the nav rows.
+  const navBadges = useNavBadges(pathname);
   useEffect(() => {
     const controller = new AbortController();
     let inFlight = false;
@@ -77,6 +80,7 @@ export function DashboardShell({
         churchName={churchName}
         role={role}
         allowedFeatures={allowedFeatures}
+        badges={navBadges}
       />
 
       {/*
@@ -113,7 +117,7 @@ export function DashboardShell({
         </main>
       </div>
 
-      <BottomNav allowedFeatures={allowedFeatures} />
+      <BottomNav allowedFeatures={allowedFeatures} badges={navBadges} />
     </div>
   );
 }

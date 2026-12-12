@@ -210,9 +210,11 @@ test("a new family opens straight away", () => {
 // Server side
 // ---------------------------------------------------------------------------
 
-test("family rename and delete keep the check-in guards and tenant scoping", () => {
+test("family rename and delete keep the family guards and tenant scoping", () => {
   const actions = read("app/dashboard/people/household-actions.ts");
-  assert.match(actions, /featureActionError\("checkin"\)/);
+  // People or Check-In, exactly like creating a family (lib/people/family-access.ts).
+  assert.match(actions, /await familyFeatureError\(\)/);
+  assert.doesNotMatch(actions, /featureActionError\("checkin"\)/);
   assert.match(actions, /if \(!auth\.isAdmin\) return fail\(/);
   // Every write is matched on the caller's church as well as the id.
   const writes = actions.match(/\.(update|delete)\([^)]*\)[\s\S]*?;/g) ?? [];

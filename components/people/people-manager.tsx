@@ -25,7 +25,7 @@ import {
   SmartSearchTyping,
   useSmartSearch,
 } from "@/components/people/people-smart-search";
-import { PEOPLE_DESCRIPTION, PeopleTabs } from "@/components/people/people-tabs";
+import { PeopleTabs } from "@/components/people/people-tabs";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { List, ListRow } from "@/components/ui/list-row";
@@ -311,7 +311,6 @@ export function PeopleManager({
     <div className={cn("flex w-full flex-col gap-8 pb-28", selecting && selectedIds.size > 0 ? "pb-48 sm:pb-32" : "sm:pb-0")}>
       <PageHeader
         title="People"
-        description={PEOPLE_DESCRIPTION}
         action={
           canEdit ? (
             <div className="flex flex-wrap items-center gap-2">

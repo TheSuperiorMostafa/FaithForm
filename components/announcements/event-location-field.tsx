@@ -174,11 +174,11 @@ export function EventLocationField({
         aria-expanded={focused && suggestions.length > 0}
         aria-controls={`${id}-suggestions`}
         aria-activedescendant={focused && activeIndex >= 0 ? `${id}-suggestion-${activeIndex}` : undefined}
-        aria-describedby={message ? `${id}-location-message` : `${id}-location-hint`}
+        aria-describedby={message ? `${id}-location-message` : hint ? `${id}-location-hint` : undefined}
         aria-busy={loading || resolving}
       />
       </div>
-      <p id={`${id}-location-hint`} className="text-sm text-muted-foreground">{hint}</p>
+      {hint ? <p id={`${id}-location-hint`} className="text-sm text-muted-foreground">{hint}</p> : null}
       {resolving ? <SkeletonContainer label="full address" className="rounded-xl border border-border p-3"><SkeletonText lines={2} /></SkeletonContainer> : null}
       {focused && loading ? <SkeletonContainer label="address suggestions" className="rounded-xl border border-border p-3"><SkeletonText lines={2} /></SkeletonContainer> : null}
       {focused && suggestions.length > 0 ? <ul id={`${id}-suggestions`} role="listbox" aria-label="Address suggestions" className="max-h-56 overflow-y-auto rounded-xl border border-border bg-popover p-1 shadow-sm">

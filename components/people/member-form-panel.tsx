@@ -72,8 +72,9 @@ type MemberFormPanelProps = {
 type PanelTab = "details" | "groups" | "care" | "documents" | "household";
 
 /**
- * Whether this person is on the app, and — for when the automatic match got
- * it wrong — moving the connection to the person it should have been.
+ * Whether this person is on the app, as one quiet line at the foot of Details,
+ * and — for when the automatic match got it wrong — moving the connection to
+ * the person it should have been.
  */
 function MemberAppSection({
   member,
@@ -94,18 +95,18 @@ function MemberAppSection({
 
   if (!connection) {
     return (
-      <section className="flex items-start gap-3 rounded-2xl border border-border bg-muted/30 p-4">
-        <Smartphone className="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-hidden />
-        <div className="flex flex-col gap-1 text-[15px]">
-          <p className="font-semibold text-foreground">Not on the app yet</p>
-          <p className="text-muted-foreground">
-            When {member.first_name} joins your church in the app, they&apos;re
-            connected here and their check-ins count automatically.{" "}
-            <Link href="/dashboard/app#find-and-join" className="font-semibold text-primary underline-offset-4 hover:underline dark:text-accent">
-              Share an invitation link
-            </Link>
-          </p>
-        </div>
+      <section
+        aria-label="Member app"
+        className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-border pt-4 text-[15px] text-muted-foreground"
+      >
+        <Smartphone className="size-4 shrink-0" aria-hidden />
+        <span>Not on the app yet.</span>
+        <Link
+          href="/dashboard/app#find-and-join"
+          className="inline-flex min-h-11 items-center font-semibold text-primary underline-offset-4 hover:underline dark:text-accent"
+        >
+          Share an invitation link
+        </Link>
       </section>
     );
   }
@@ -139,75 +140,65 @@ function MemberAppSection({
   const since = formatFriendlyDate(connection.linkedAt);
 
   return (
-    <section className="flex flex-col gap-3 rounded-2xl border border-primary/15 bg-primary/[0.04] p-4 dark:border-accent/30 dark:bg-accent/10">
-      <div className="flex items-start gap-3">
-        <Smartphone className="mt-0.5 size-5 shrink-0 text-primary dark:text-accent" aria-hidden />
-        <div className="flex flex-col gap-1 text-[15px]">
-          <p className="font-semibold text-foreground">
-            On the app{since ? ` since ${since}` : ""}
-          </p>
-          <p className="text-muted-foreground">
-            When {member.first_name} checks in with the app, it counts as
-            their attendance.
-            {member.source === "app"
-              ? " This record was added when they joined in the app."
-              : ""}
-          </p>
-        </div>
-      </div>
-
-      {isAdmin ? (
-        moving ? (
-          <div className="flex flex-col gap-3">
-            <SearchPicker
-              label="Which person is this app account?"
-              items={moveTargets.map((candidate) => ({
-                id: candidate.id,
-                label: fullName(candidate),
-                description: candidate.phone
-                  ? formatPhoneDisplay(candidate.phone) ?? undefined
-                  : candidate.email ?? undefined,
-              }))}
-              value={target}
-              onChange={setTarget}
-              placeholder="Start typing their name…"
-            />
-            <p className="text-sm text-muted-foreground">
-              {member.source === "app"
-                ? `Their check-ins move with it, and this record is deactivated. It only existed for this app account.`
-                : `Check-ins already recorded stay with ${member.first_name}. New ones go to the person you choose.`}
-            </p>
-            <div className="flex flex-wrap gap-2">
-              <Button type="button" disabled={pending || !chosenId} onClick={move}>
-                {pending
-                  ? "Moving…"
-                  : chosen
-                    ? `Move to ${fullName(chosen)}`
-                    : "Move app account"}
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={pending}
-                onClick={() => {
-                  setMoving(false);
-                  setTarget([]);
-                }}
-              >
-                Cancel
-              </Button>
-            </div>
-          </div>
-        ) : (
+    <section aria-label="Member app" className="flex flex-col gap-3 border-t border-border pt-4">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px]">
+        <Smartphone className="size-4 shrink-0 text-primary dark:text-accent" aria-hidden />
+        <span className="font-semibold text-foreground">On the app</span>
+        {since ? <span className="text-muted-foreground">since {since}</span> : null}
+        {isAdmin && !moving ? (
           <Button
             type="button"
             variant="ghost"
-            className="self-start"
+            size="sm"
+            className="ml-auto"
             onClick={() => setMoving(true)}
           >
-            Wrong person? Move this app account
+            Wrong person?
           </Button>
-        )
+        ) : null}
+      </div>
+
+      {isAdmin && moving ? (
+        <div className="flex flex-col gap-3">
+          <SearchPicker
+            label="Which person is this app account?"
+            items={moveTargets.map((candidate) => ({
+              id: candidate.id,
+              label: fullName(candidate),
+              description: candidate.phone
+                ? formatPhoneDisplay(candidate.phone) ?? undefined
+                : candidate.email ?? undefined,
+            }))}
+            value={target}
+            onChange={setTarget}
+            placeholder="Start typing their name…"
+          />
+          <p className="text-sm text-muted-foreground">
+            {member.source === "app"
+              ? `Their check-ins move with it, and this record is deactivated. It only existed for this app account.`
+              : `Check-ins already recorded stay with ${member.first_name}. New ones go to the person you choose.`}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" disabled={pending || !chosenId} onClick={move}>
+              {pending
+                ? "Moving…"
+                : chosen
+                  ? `Move to ${fullName(chosen)}`
+                  : "Move app account"}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={pending}
+              onClick={() => {
+                setMoving(false);
+                setTarget([]);
+              }}
+            >
+              Cancel
+            </Button>
+          </div>
+        </div>
       ) : null}
     </section>
   );
@@ -440,7 +431,7 @@ export function MemberFormPanel({
             maxLength={300}
             provider={personAddressProvider}
             placeholder="Start typing a street address"
-            hint="Choose the address from the list, or type it in full."
+            hint=""
             selectedLabel="Address added"
             showChurchAddress={false}
           />
@@ -483,9 +474,7 @@ export function MemberFormPanel({
             min="1900-01-01"
             onChange={event => setAnniversary(event.target.value)}
             disabled={readOnly}
-            aria-describedby="member-anniversary-hint"
           />
-          <p id="member-anniversary-hint" className="text-[15px] text-muted-foreground">Wedding anniversary, if they have one.</p>
         </div>
       </div>
 
@@ -582,10 +571,9 @@ export function MemberFormPanel({
               {title}
             </h2>
             {isEdit && member ? (
+              // Whether they are on the app is the last line of Details, not here.
               !member.is_active ? (
                 <StatusBadge tone="neutral">Inactive</StatusBadge>
-              ) : showAppStatus && appConnection ? (
-                <StatusBadge tone="ready">On the app</StatusBadge>
               ) : null
             ) : (
               <p className="text-base text-muted-foreground">
@@ -679,6 +667,8 @@ export function MemberFormPanel({
                   }.`
                 : "No attendance recorded yet."}
             </p>
+            {detailsForm}
+            {/* Last on Details: a one-line note, not a box above the fields. */}
             {showAppStatus ? (
               <MemberAppSection
                 member={member}
@@ -688,7 +678,6 @@ export function MemberFormPanel({
                 onMoved={onAppConnectionMoved}
               />
             ) : null}
-            {detailsForm}
           </TabsContent>
           <TabsContent value="groups" className="mt-6">
             <MemberGroups memberId={member.id} />
