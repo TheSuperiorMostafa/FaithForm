@@ -9,7 +9,7 @@ import { LESSON_ANCHOR } from "@/lib/sermons/v1/share-rules";
 import type { Sermon, SermonOutline } from "@/types/sermon";
 
 /**
- * The sermon's two jobs, one tab each: Slides (preview, Present, Download)
+ * The sermon's two jobs, one tab each: Slides (Download and preview)
  * and Lesson, a short card that opens the lesson in Lesson Builder (or makes
  * one). The tab stays so `?tab=lesson` and LESSON_ANCHOR links keep working.
  * Sermons made

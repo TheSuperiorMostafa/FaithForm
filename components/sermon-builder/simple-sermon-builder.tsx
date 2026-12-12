@@ -1011,7 +1011,7 @@ export function SimpleSermonBuilder({
                 : "Not saved yet."
               : isEditing
                 ? "Saved. No changes yet."
-                : "You can present, download or publish it after saving."}
+                : "You can download or publish it after saving."}
         </p>
       </div>
     </div>

@@ -38,7 +38,7 @@ const QUIET_ZONE = 4;
 
 const styles = StyleSheet.create({
   page: { fontFamily: "Helvetica", backgroundColor: "#FFFFFF", color: "#1F2937" },
-  band: { height: BAND_HEIGHT, paddingTop: 46, paddingHorizontal: 48, alignItems: "center" },
+  band: { height: BAND_HEIGHT, paddingTop: 40, paddingHorizontal: 48, alignItems: "center" },
   brandRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", marginBottom: 26 },
   logoBox: {
     width: 52,
@@ -53,7 +53,8 @@ const styles = StyleSheet.create({
   logo: { width: 42, height: 42, objectFit: "contain" },
   churchName: { fontSize: 15, fontFamily: "Helvetica-Bold", letterSpacing: 1.2 },
   rule: { width: 56, height: 4, borderRadius: 2, marginBottom: 18 },
-  headline: { fontSize: 42, fontFamily: "Helvetica-Bold", textAlign: "center", lineHeight: 1.1 },
+  // Two lines at most, broken evenly, with room for the subhead above the code.
+  headline: { fontSize: 36, fontFamily: "Helvetica-Bold", textAlign: "center", lineHeight: 1.1, maxWidth: 460 },
   subhead: { fontSize: 15, textAlign: "center", lineHeight: 1.45, marginTop: 14, maxWidth: 480 },
   qrCard: {
     position: "absolute",

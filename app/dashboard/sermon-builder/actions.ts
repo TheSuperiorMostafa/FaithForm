@@ -19,6 +19,7 @@ import {
   buildPresentSlides,
   type PresentSlides,
 } from "@/lib/sermon-builder/present-slides";
+import { linkSermonSlidesToService } from "@/lib/sermon-builder/service-auto-link";
 import {
   getActivePresentationVersion,
   publishPresentationToFaithForm,
@@ -120,7 +121,7 @@ export async function deleteSeriesAction(
 }
 
 /**
- * The slides for Present mode, built from the same page model as the app and
+ * The slides for the Slides tab preview, built from the same page model as the app and
  * the PowerPoint export. Read-only, but it looks scripture up on our key, so it
  * carries the same feature gate as the Bible lookups above.
  */
@@ -263,11 +264,20 @@ export async function unshareSermonInAppAction(
  *
  * Requires Sermon Builder and Member App. Re-publishing inserts a new version
  * and retires the previous one — drafts never mutate a published snapshot.
+ *
+ * With Live Stream on, the slides are then linked to their service when one
+ * service clearly matches the sermon's date or title and nobody has linked
+ * the sermon yet (`linkSermonSlidesToService`). `linkedService` names it.
  */
 export async function sharePresentationInAppAction(input: {
   sermonId: string;
   visibility: "public" | "followers" | "members";
-}): Promise<{ error?: string; presentationId?: string; version?: number }> {
+}): Promise<{
+  error?: string;
+  presentationId?: string;
+  version?: number;
+  linkedService?: { title: string; startsAt: string };
+}> {
   try {
     const auth = await requireChurchAuth();
     if (!auth.isAdmin) {
@@ -301,6 +311,21 @@ export async function sharePresentationInAppAction(input: {
       });
     }
 
+    let linkedService: { title: string; startsAt: string } | undefined;
+    if (
+      result.state.status === "published" &&
+      !(await featureActionError("live_stream"))
+    ) {
+      const link = await linkSermonSlidesToService({
+        churchId: auth.churchId,
+        sermonId: input.sermonId,
+        presentationId: result.state.presentationId,
+      });
+      if (link.status === "linked") {
+        linkedService = { title: link.title, startsAt: link.startsAt };
+      }
+    }
+
     revalidatePath("/dashboard/sermon-builder");
     revalidatePath(`/dashboard/sermon-builder/${input.sermonId}`);
     return {
@@ -310,6 +335,7 @@ export async function sharePresentationInAppAction(input: {
           : undefined,
       version:
         result.state.status === "published" ? result.state.version : undefined,
+      linkedService,
     };
   } catch (e) {
     console.error("[sermon-builder] presentation share failed", e);

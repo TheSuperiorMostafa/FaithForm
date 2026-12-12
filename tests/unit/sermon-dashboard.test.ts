@@ -179,7 +179,7 @@ test("deleting a published sermon is an admin's call, and only once it is out of
   assert.doesNotMatch(del, /e\.message/);
 });
 
-test("Present renders the same page model as the export and the app", () => {
+test("the slide preview renders the same page model as the export and the app", () => {
   const present = read("lib/sermon-builder/present-slides.ts");
   assert.match(present, /derivePresentationManifest\(/);
   assert.match(present, /snapshotTheme\(/);
@@ -187,6 +187,18 @@ test("Present renders the same page model as the export and the app", () => {
   const slides = actions.slice(actions.indexOf("export async function getSermonSlidesAction"));
   assert.match(slides, /featureActionError\("sermon_builder"\)/);
   assert.match(slides, /verifySermonAccess\(supabase, sermonId, auth\.churchId\)/);
+});
+
+test("the Slides tab offers the two downloads and a preview, with no Present mode", () => {
+  const slides = read("components/sermon-builder/sermon-slides.tsx");
+  assert.match(slides, /\/export\/pptx`/);
+  assert.match(slides, /\/export\/pptx\?layout=verse`/);
+  assert.match(slides, /Download full slides/);
+  assert.match(slides, /Download one verse per slide/);
+  assert.match(slides, /<SlideView/);
+  assert.doesNotMatch(slides, /\bPresent\b|requestFullscreen/);
+  const loading = read("app/dashboard/sermon-builder/[id]/loading.tsx");
+  assert.doesNotMatch(loading, /\bPresent\b/);
 });
 
 test("slide text is sized the same on the wall and in PowerPoint", () => {

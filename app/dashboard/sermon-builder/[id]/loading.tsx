@@ -1,4 +1,4 @@
-import { Download, MonitorPlay } from "lucide-react";
+import { Download } from "lucide-react";
 import { SermonBackLinkStatic } from "@/components/sermon-builder/sermon-back-link";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton, SkeletonContainer } from "@/components/ui/skeleton";
@@ -39,17 +39,18 @@ export default function SermonDetailLoading() {
         <div className="mt-6 flex flex-col gap-5">
           <div className="flex flex-wrap items-center gap-3">
             <span aria-hidden className={buttonVariants({ size: "lg", className: "opacity-50" })}>
-              <MonitorPlay className="size-5" />
-              Present
+              <Download className="size-5" />
+              Download full slides
             </span>
             <span aria-hidden className={buttonVariants({ variant: "outline", size: "lg", className: "opacity-50" })}>
               <Download className="size-5" />
-              Download PowerPoint
+              Download one verse per slide
             </span>
           </div>
           <p className="text-[15px] text-muted-foreground">
-            Present shows the slides full screen. Use the arrow keys or click to
-            move between slides, and press Esc to finish.
+            Both downloads are PowerPoint files. &ldquo;Full slides&rdquo; puts as
+            many verses on each slide as fit. &ldquo;One verse per slide&rdquo;
+            gives every verse its own slide, with the reference at the bottom.
           </p>
           <Skeleton className="aspect-video w-full rounded-2xl" />
           <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6">

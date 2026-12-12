@@ -99,6 +99,7 @@ export function PublishToAppButton({
       const errors: string[] = [];
       let notesOk = false;
       let slidesOk = false;
+      let linkedService: { title: string; startsAt: string } | undefined;
 
       if (canPublishNotes) {
         const result = await shareSermonInAppAction({
@@ -117,7 +118,10 @@ export function PublishToAppButton({
           visibility: AUDIENCE,
         });
         if (result.error) errors.push(result.error);
-        else slidesOk = true;
+        else {
+          slidesOk = true;
+          linkedService = result.linkedService;
+        }
       }
 
       if (!notesOk && !slidesOk) {
@@ -132,10 +136,15 @@ export function PublishToAppButton({
         );
         return;
       }
+      const published = inApp
+        ? `"${sermon.title}" is updated in the app.`
+        : `"${sermon.title}" is published to the app.`;
       toast.success(
-        inApp
-          ? `"${sermon.title}" is updated in the app.`
-          : `"${sermon.title}" is published to the app.`,
+        linkedService
+          ? `${published} Its slides are now linked to "${linkedService.title}" on ${new Date(
+              linkedService.startsAt,
+            ).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}.`
+          : published,
       );
     });
   };

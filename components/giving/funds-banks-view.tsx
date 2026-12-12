@@ -367,7 +367,6 @@ function BankChoiceFields({
               id={`${id}-label`}
               value={draft.label}
               maxLength={80}
-              placeholder="Missions bank"
               onChange={(e) => onChange({ ...draft, label: e.target.value })}
             />
             <p className="text-sm text-muted-foreground">Only your team sees this name.</p>
@@ -380,7 +379,6 @@ function BankChoiceFields({
               value={draft.treasurerEmail}
               maxLength={254}
               autoComplete="off"
-              placeholder="treasurer@yourchurch.org"
               onChange={(e) => onChange({ ...draft, treasurerEmail: e.target.value })}
             />
             <p className="text-sm text-muted-foreground">

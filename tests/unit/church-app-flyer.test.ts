@@ -45,7 +45,7 @@ test("keeps a pale color scheme readable and the code scannable", () => {
 
 test("only promises app search when search can find the church", () => {
   const listed = flyerCopy({ churchName: " Grace Fellowship ", findableInSearch: true });
-  assert.equal(listed.headline, "Our church has an app");
+  assert.equal(listed.headline, "Download our new church app Here");
   assert.equal(listed.steps.length, 3);
   assert.match(listed.steps[2], /search for Grace Fellowship,/);
 

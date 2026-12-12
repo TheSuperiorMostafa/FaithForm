@@ -119,7 +119,7 @@ export function flyerCopy({
 }): FlyerCopy {
   const name = churchName.trim() || "our church";
   return {
-    headline: "Our church has an app",
+    headline: "Download our new church app Here",
     subhead: "Watch services, join groups, give and stay up to date.",
     steps: [
       "Open your phone's camera and point it at the code.",

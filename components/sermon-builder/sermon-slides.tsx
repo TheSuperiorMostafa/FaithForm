@@ -1,21 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
-import {
-  ChevronLeft,
-  ChevronRight,
-  Download,
-  Loader2,
-  MonitorPlay,
-  Pencil,
-  X,
-} from "lucide-react";
+import { Download, Pencil } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
 import { getSermonSlidesAction } from "@/app/dashboard/sermon-builder/actions";
 import { SlideView } from "@/components/sermon-builder/slide-view";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { PresentSlides } from "@/lib/sermon-builder/present-slides";
@@ -32,7 +23,7 @@ type LoadState =
  */
 const slidesCache = new Map<string, PresentSlides>();
 
-/** Loads the deck once per version; Present and the preview share it. */
+/** Loads the deck once per version for the preview. */
 function useSermonSlides(sermonId: string, version: string) {
   const cacheKey = `${sermonId}:${version}`;
   const [state, setState] = useState<LoadState>(() => {
@@ -78,9 +69,8 @@ function useSermonSlides(sermonId: string, version: string) {
 }
 
 /**
- * The Slides tab: a preview of every slide, Present (full screen, in the
- * browser) as the main action, and Download PowerPoint for anyone who
- * presents from PowerPoint or ProPresenter.
+ * The Slides tab: two PowerPoint downloads (the full slides, or one verse per
+ * slide) and a preview of every slide underneath.
  */
 export function SermonSlides({
   sermonId,
@@ -94,40 +84,21 @@ export function SermonSlides({
   canEdit: boolean;
 }) {
   const { state, reload } = useSermonSlides(sermonId, version);
-  const [presentingFrom, setPresentingFrom] = useState<number | null>(null);
   const [previewIndex, setPreviewIndex] = useState(0);
 
   const pages = state.status === "ready" ? state.slides.pages : [];
   const theme = state.status === "ready" ? state.slides.theme : null;
 
-  const startPresenting = (from: number) => {
-    // Full screen has to be asked for inside the click itself.
-    try {
-      void document.documentElement.requestFullscreen?.().catch(() => {});
-    } catch {
-      // Not allowed here (an iframe, an older browser): present in the window.
-    }
-    setPresentingFrom(from);
-  };
-
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center gap-3">
-        <Button
-          size="lg"
-          onClick={() => startPresenting(0)}
-          disabled={state.status === "error"}
-        >
-          <MonitorPlay aria-hidden className="size-5" />
-          Present
-        </Button>
         <a
           href={`/api/sermon/${sermonId}/export/pptx`}
           download
-          className={cn(buttonVariants({ variant: "outline", size: "lg" }))}
+          className={cn(buttonVariants({ size: "lg" }))}
         >
           <Download aria-hidden className="size-5" />
-          PowerPoint: fill screen
+          Download full slides
         </a>
         <a
           href={`/api/sermon/${sermonId}/export/pptx?layout=verse`}
@@ -135,7 +106,7 @@ export function SermonSlides({
           className={cn(buttonVariants({ variant: "outline", size: "lg" }))}
         >
           <Download aria-hidden className="size-5" />
-          PowerPoint: one verse per slide
+          Download one verse per slide
         </a>
         {canEdit && (
           <Link
@@ -148,13 +119,9 @@ export function SermonSlides({
         )}
       </div>
       <p className="text-[15px] text-muted-foreground">
-        Present shows the slides full screen. Use the arrow keys or click to
-        move between slides, and press Esc to finish.
-      </p>
-      <p className="text-[15px] text-muted-foreground">
-        For PowerPoint, &ldquo;fill screen&rdquo; puts as many verses on each
-        slide as fit. &ldquo;One verse per slide&rdquo; gives every verse its
-        own slide, with the reference at the bottom.
+        Both downloads are PowerPoint files. &ldquo;Full slides&rdquo; puts as
+        many verses on each slide as fit. &ldquo;One verse per slide&rdquo; gives every
+        verse its own slide, with the reference at the bottom.
       </p>
 
       {state.status === "loading" && (
@@ -179,14 +146,9 @@ export function SermonSlides({
 
       {state.status === "ready" && pages.length > 0 && (
         <div className="flex flex-col gap-4">
-          <button
-            type="button"
-            onClick={() => startPresenting(previewIndex)}
-            className="overflow-hidden rounded-2xl border border-border shadow-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            aria-label={`Present from slide ${previewIndex + 1}`}
-          >
+          <div className="overflow-hidden rounded-2xl border border-border shadow-card">
             <SlideView page={pages[previewIndex] ?? pages[0]!} theme={theme} />
-          </button>
+          </div>
           <p className="text-[15px] text-muted-foreground">
             {pages.length} slide{pages.length === 1 ? "" : "s"}. Choose one to
             see it larger.
@@ -211,185 +173,6 @@ export function SermonSlides({
           </ol>
         </div>
       )}
-
-      {presentingFrom !== null && (
-        <Presenter
-          state={state}
-          startAt={presentingFrom}
-          onExit={(at) => {
-            setPresentingFrom(null);
-            setPreviewIndex(at);
-          }}
-          onRetry={() => void reload()}
-        />
-      )}
     </div>
-  );
-}
-
-function Presenter({
-  state,
-  startAt,
-  onExit,
-  onRetry,
-}: {
-  state: LoadState;
-  startAt: number;
-  onExit: (at: number) => void;
-  onRetry: () => void;
-}) {
-  const [index, setIndex] = useState(startAt);
-  const pages = state.status === "ready" ? state.slides.pages : [];
-  const theme = state.status === "ready" ? state.slides.theme : null;
-  const count = pages.length;
-  const indexRef = useRef(index);
-  indexRef.current = index;
-  const exitRef = useRef(onExit);
-  exitRef.current = onExit;
-
-  const exit = useCallback(() => {
-    if (typeof document !== "undefined" && document.fullscreenElement) {
-      void document.exitFullscreen?.().catch(() => {});
-    }
-    exitRef.current(indexRef.current);
-  }, []);
-
-  const next = useCallback(() => setIndex((i) => Math.min(i + 1, Math.max(count - 1, 0))), [count]);
-  const prev = useCallback(() => setIndex((i) => Math.max(i - 1, 0)), []);
-
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      switch (event.key) {
-        case "ArrowRight":
-        case "ArrowDown":
-        case "PageDown":
-        case " ":
-        case "Enter":
-          event.preventDefault();
-          next();
-          break;
-        case "ArrowLeft":
-        case "ArrowUp":
-        case "PageUp":
-        case "Backspace":
-          event.preventDefault();
-          prev();
-          break;
-        case "Home":
-          event.preventDefault();
-          setIndex(0);
-          break;
-        case "End":
-          event.preventDefault();
-          setIndex(Math.max(count - 1, 0));
-          break;
-        case "Escape":
-          event.preventDefault();
-          exit();
-          break;
-      }
-    };
-    // Esc in full screen is taken by the browser, which leaves full screen
-    // without a key event; leaving full screen ends the presentation too.
-    const onFullscreenChange = () => {
-      if (!document.fullscreenElement) exitRef.current(indexRef.current);
-    };
-    window.addEventListener("keydown", onKey);
-    document.addEventListener("fullscreenchange", onFullscreenChange);
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      document.removeEventListener("fullscreenchange", onFullscreenChange);
-      document.body.style.overflow = previousOverflow;
-    };
-  }, [next, prev, exit, count]);
-
-  // Warm the next slide's background so it never flashes in.
-  useEffect(() => {
-    if (theme?.backgroundType === "image" && theme.imageUrl) {
-      const img = new Image();
-      img.src = theme.imageUrl;
-    }
-  }, [theme]);
-
-  const page = pages[Math.min(index, Math.max(count - 1, 0))];
-
-  return createPortal(
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Presenting slides"
-      className="fixed inset-0 z-[100] flex flex-col bg-black text-white"
-    >
-      <div
-        className="relative flex flex-1 items-center justify-center"
-        onClick={() => page && next()}
-      >
-        {state.status === "loading" && (
-          <p className="flex items-center gap-3 text-lg text-white/80">
-            <Loader2 aria-hidden className="size-6 animate-spin motion-reduce:animate-none" />
-            Getting your slides ready…
-          </p>
-        )}
-        {state.status === "error" && (
-          <div className="flex max-w-md flex-col items-center gap-4 px-6 text-center" onClick={(e) => e.stopPropagation()}>
-            <p className="text-lg">{state.message}</p>
-            <div className="flex gap-3">
-              <Button onClick={onRetry}>Try again</Button>
-              <Button variant="outline" onClick={exit}>
-                Close
-              </Button>
-            </div>
-          </div>
-        )}
-        {state.status === "ready" && page && (
-          <div className="w-[min(100vw,calc((100vh_-_4rem)*16/9))]">
-            <SlideView page={page} theme={theme} />
-          </div>
-        )}
-        {state.status === "ready" && !page && (
-          <p className="text-lg text-white/80">This sermon has no slides yet.</p>
-        )}
-      </div>
-
-      <div
-        className="flex h-16 shrink-0 items-center justify-between gap-3 px-4 text-white/70 transition-opacity hover:text-white"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <button
-          type="button"
-          onClick={exit}
-          className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-[15px] font-medium hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-        >
-          <X aria-hidden className="size-5" />
-          Exit (Esc)
-        </button>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={prev}
-            disabled={index === 0}
-            className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-[15px] font-medium hover:bg-white/10 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-          >
-            <ChevronLeft aria-hidden className="size-5" />
-            Previous
-          </button>
-          <span className="min-w-[4.5rem] text-center text-[15px] tabular-nums" aria-live="polite">
-            {count > 0 ? `${Math.min(index, count - 1) + 1} / ${count}` : ""}
-          </span>
-          <button
-            type="button"
-            onClick={next}
-            disabled={count === 0 || index >= count - 1}
-            className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-[15px] font-medium hover:bg-white/10 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-          >
-            Next
-            <ChevronRight aria-hidden className="size-5" />
-          </button>
-        </div>
-      </div>
-    </div>,
-    document.body,
   );
 }

@@ -147,7 +147,7 @@ export default async function SermonDetailPage({
           {canShare && featuresEnabled && (
             <AdvancedSection
               title="Sermon slides & livestream"
-              description="Let people open these slides while they watch a service. The slides need to be in the app first."
+              description="Let people open these slides while they watch a service. The slides need to be in the app first. When you publish, they are linked for you if one service has the same date or title as this sermon."
             >
               <ServicePresentationLinker sermonId={sermon.id} bare />
             </AdvancedSection>

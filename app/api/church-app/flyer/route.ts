@@ -8,7 +8,7 @@ import { requireFeatureApi } from "@/lib/features/guard";
 export const runtime = "nodejs";
 
 /**
- * A letter-size "Our church has an app" flyer as a PDF, in the church's app
+ * A letter-size "Download our new church app Here" flyer as a PDF, in the church's app
  * colors with its name, logo and QR code. Staff only, for the church in the
  * caller's own session.
  */

@@ -46,7 +46,7 @@ export function SermonList({
         <EmptyState
           icon={BookOpen}
           title="No sermons yet"
-          description="Build Sunday's scripture slides in a few minutes, then present them right from here."
+          description="Build Sunday's scripture slides in a few minutes, then download them for PowerPoint."
           action={
             <Button size="lg" nativeButton={false} render={<Link href="/dashboard/sermon-builder/new" />}>
               <Plus aria-hidden className="size-5" />

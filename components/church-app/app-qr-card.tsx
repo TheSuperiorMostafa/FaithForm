@@ -146,10 +146,10 @@ function FlyerPreview({
             <span className="truncate text-[7px] font-bold tracking-wide uppercase">{name || "Your church"}</span>
           </div>
           <span className="mt-0.5 h-0.5 w-5 rounded-full" style={{ backgroundColor: colors.accentOnPrimary }} />
-          <span className="font-heading text-[13px] leading-tight font-bold">Our church has an app</span>
+          <span className="font-heading text-[12px] leading-tight font-bold">Download our new church app Here</span>
         </div>
         <div
-          className="absolute top-[30%] left-1/2 -translate-x-1/2 rounded-md border-2 bg-white p-1.5"
+          className="absolute top-[33%] left-1/2 -translate-x-1/2 rounded-md border-2 bg-white p-1.5"
           style={{ borderColor: colors.accentOnWhite }}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}

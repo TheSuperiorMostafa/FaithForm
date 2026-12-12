@@ -12,7 +12,7 @@ import {
 import type { Sermon } from "@/types/sermon";
 
 /**
- * The slides the in-browser Present mode shows.
+ * The slides the Slides tab preview shows.
  *
  * Built from the same page model the app publishes and the PowerPoint export
  * draws (`derivePresentationManifest`): a title slide, then each passage split

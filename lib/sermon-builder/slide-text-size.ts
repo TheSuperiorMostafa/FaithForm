@@ -1,6 +1,6 @@
 /**
  * Slide text sizing shared by the PowerPoint export and the in-browser
- * Present mode, so a verse is the same size on the wall either way. Pure and
+ * slide preview, so a verse is the same size in both. Pure and
  * browser-safe (no pptxgenjs here).
  */
 
