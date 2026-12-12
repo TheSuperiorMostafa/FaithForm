@@ -98,6 +98,7 @@ export function HouseholdDetail({
   members,
   memberFamilies = {},
   isAdmin,
+  showPickupCode = true,
 }: {
   household: HouseholdDetailType;
   /** Everyone in the church, for the "add a person" pickers. */
@@ -105,6 +106,11 @@ export function HouseholdDetail({
   /** member id → the name of the family they're already in, if any. */
   memberFamilies?: Record<string, string>;
   isAdmin: boolean;
+  /**
+   * The weekly pickup code belongs to Kids Check-In. A church managing
+   * families from People without Check-In has no code to show.
+   */
+  showPickupCode?: boolean;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -654,57 +660,59 @@ export function HouseholdDetail({
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader className="pb-4">
-          <CardTitle className="flex items-center gap-2 text-xl">
-            <KeyRound className="size-5" aria-hidden />
-            This week&rsquo;s pickup code
-          </CardTitle>
-          <p className="text-[15px] text-muted-foreground">
-            Read this out to a parent who can&apos;t open their phone. It
-            changes by itself every week.
-          </p>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          {credentials ? (
-            <div className="space-y-1">
-              <p className="font-mono text-4xl font-bold tracking-[0.25em] tabular-nums">
-                {credentials.code}
-              </p>
-              <p className="text-[15px] text-muted-foreground">
-                {formatWeekOf(credentials.weekStart) ?? "For this week"}
-              </p>
-            </div>
-          ) : null}
+      {showPickupCode ? (
+        <Card>
+          <CardHeader className="pb-4">
+            <CardTitle className="flex items-center gap-2 text-xl">
+              <KeyRound className="size-5" aria-hidden />
+              This week&rsquo;s pickup code
+            </CardTitle>
+            <p className="text-[15px] text-muted-foreground">
+              Read this out to a parent who can&apos;t open their phone. It
+              changes by itself every week.
+            </p>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4">
+            {credentials ? (
+              <div className="space-y-1">
+                <p className="font-mono text-4xl font-bold tracking-[0.25em] tabular-nums">
+                  {credentials.code}
+                </p>
+                <p className="text-[15px] text-muted-foreground">
+                  {formatWeekOf(credentials.weekStart) ?? "For this week"}
+                </p>
+              </div>
+            ) : null}
 
-          <div className="flex flex-wrap gap-2">
-            {!credentials ? (
-              <Button
-                size="sm"
-                type="button"
-                variant="outline"
-                disabled={pending}
-                onClick={showCredentials}
-              >
-                <KeyRound aria-hidden />
-                Show the code
-              </Button>
-            ) : null}
-            {isAdmin ? (
-              <Button
-                size="sm"
-                type="button"
-                variant="ghost"
-                disabled={pending}
-                onClick={replaceCode}
-              >
-                <RefreshCw aria-hidden />
-                Replace pickup code
-              </Button>
-            ) : null}
-          </div>
-        </CardContent>
-      </Card>
+            <div className="flex flex-wrap gap-2">
+              {!credentials ? (
+                <Button
+                  size="sm"
+                  type="button"
+                  variant="outline"
+                  disabled={pending}
+                  onClick={showCredentials}
+                >
+                  <KeyRound aria-hidden />
+                  Show the code
+                </Button>
+              ) : null}
+              {isAdmin ? (
+                <Button
+                  size="sm"
+                  type="button"
+                  variant="ghost"
+                  disabled={pending}
+                  onClick={replaceCode}
+                >
+                  <RefreshCw aria-hidden />
+                  Replace pickup code
+                </Button>
+              ) : null}
+            </div>
+          </CardContent>
+        </Card>
+      ) : null}
 
       {isAdmin ? (
         <AdvancedSection

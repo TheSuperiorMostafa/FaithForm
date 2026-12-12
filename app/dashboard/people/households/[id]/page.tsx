@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 
 import { HouseholdDetail } from "@/components/people/household-detail";
 import { getChurchAuth } from "@/lib/auth/church";
+import { canAccessFeature, getFeatureAccess } from "@/lib/features/access";
 import { getHousehold } from "@/lib/queries/checkin";
 import { getMembersForChurch } from "@/lib/queries/members";
 import { createClient } from "@/lib/supabase/server";
@@ -21,7 +22,7 @@ export default async function HouseholdDetailPage({
   if (!auth) redirect("/login");
 
   const supabase = createClient();
-  const [household, members, { data: memberships }] = await Promise.all([
+  const [household, members, { data: memberships }, access] = await Promise.all([
     getHousehold(auth.churchId, id, supabase),
     getMembersForChurch(supabase, auth.churchId),
     // Who is already in another family, so the picker can say so up front
@@ -30,6 +31,7 @@ export default async function HouseholdDetailPage({
       .from("household_members")
       .select("member_id, household_id, households(name)")
       .eq("church_id", auth.churchId),
+    getFeatureAccess(),
   ]);
 
   if (!household) notFound();
@@ -47,6 +49,7 @@ export default async function HouseholdDetailPage({
       members={members}
       memberFamilies={memberFamilies}
       isAdmin={auth.isAdmin}
+      showPickupCode={canAccessFeature(access, "checkin")}
     />
   );
 }

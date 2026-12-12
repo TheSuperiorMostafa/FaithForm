@@ -23,6 +23,7 @@ import {
 } from "@/lib/checkin/desk";
 import { toUserError } from "@/lib/errors/user-error";
 import { featureActionError } from "@/lib/features/guard";
+import { familyFeatureError } from "@/lib/people/family-access";
 import { validateMemberInput } from "@/lib/people/validate-member";
 import {
   findHouseholdsByPersonName,
@@ -77,6 +78,24 @@ async function requireAdmin(): Promise<Context | { ok: false; error: string }> {
     return fail("Only church admins can change this.");
   }
   return context;
+}
+
+/**
+ * Families themselves: making one, naming it, who is in it and who may pick up.
+ * Families are managed from People as well as from Check-In, so either feature
+ * opens these (see lib/people/family-access.ts). Room setup, codes and the desk
+ * stay Check-In only.
+ */
+async function requireFamilyAdmin(): Promise<Context | { ok: false; error: string }> {
+  const auth = await getChurchAuth();
+  if (!auth) return fail("You must be signed in.");
+
+  const featureError = await familyFeatureError();
+  if (featureError) return fail(featureError);
+
+  if (!auth.isAdmin) return fail("Only church admins can change this.");
+
+  return { auth, admin: createAdminClient() };
 }
 
 function isContext(value: Context | { ok: false }): value is Context {
@@ -315,7 +334,7 @@ export async function deleteLocation(formData: FormData): Promise<ActionResult> 
 export async function createHousehold(
   formData: FormData,
 ): Promise<ActionResult<{ householdId: string }>> {
-  const context = await requireAdmin();
+  const context = await requireFamilyAdmin();
   if (!isContext(context)) return context;
 
   const name = text(formData, "name");
@@ -339,7 +358,7 @@ export async function createHousehold(
 }
 
 export async function updateHousehold(formData: FormData): Promise<ActionResult> {
-  const context = await requireAdmin();
+  const context = await requireFamilyAdmin();
   if (!isContext(context)) return context;
 
   const id = text(formData, "householdId");
@@ -363,7 +382,7 @@ const RELATIONSHIPS: HouseholdRelationship[] = ["guardian", "dependent", "other"
 export async function addHouseholdMember(
   formData: FormData,
 ): Promise<ActionResult> {
-  const context = await requireAdmin();
+  const context = await requireFamilyAdmin();
   if (!isContext(context)) return context;
 
   const householdId = text(formData, "householdId");
@@ -419,7 +438,7 @@ export async function addHouseholdMember(
 export async function updateHouseholdMember(
   formData: FormData,
 ): Promise<ActionResult> {
-  const context = await requireAdmin();
+  const context = await requireFamilyAdmin();
   if (!isContext(context)) return context;
 
   const id = text(formData, "membershipId");
@@ -471,7 +490,7 @@ export async function updateHouseholdMember(
 export async function removeHouseholdMember(
   formData: FormData,
 ): Promise<ActionResult> {
-  const context = await requireAdmin();
+  const context = await requireFamilyAdmin();
   if (!isContext(context)) return context;
 
   const id = text(formData, "membershipId");
@@ -493,7 +512,7 @@ export async function removeHouseholdMember(
 export async function addPickupAuthorization(
   formData: FormData,
 ): Promise<ActionResult> {
-  const context = await requireAdmin();
+  const context = await requireFamilyAdmin();
   if (!isContext(context)) return context;
 
   const householdId = text(formData, "householdId");
@@ -543,7 +562,7 @@ export async function addPickupAuthorization(
 export async function revokePickupAuthorization(
   formData: FormData,
 ): Promise<ActionResult> {
-  const context = await requireAdmin();
+  const context = await requireFamilyAdmin();
   if (!isContext(context)) return context;
 
   const id = text(formData, "authorizationId");

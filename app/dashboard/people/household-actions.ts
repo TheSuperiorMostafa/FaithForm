@@ -4,16 +4,16 @@ import { revalidatePath } from "next/cache";
 
 import { getChurchAuth, type ChurchAuth } from "@/lib/auth/church";
 import { toUserError } from "@/lib/errors/user-error";
-import { featureActionError } from "@/lib/features/guard";
+import { familyFeatureError } from "@/lib/people/family-access";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
  * Renaming and deleting a family.
  *
- * Guarded exactly like the household actions in `checkin/actions.ts`: signed
- * in, the Check-In feature on, a church admin, and every row matched on the
- * caller's own church as well as its id. Ids arrive from a browser, so a
- * guessed id from another church matches nothing.
+ * Guarded exactly like the family actions in `checkin/actions.ts`: signed in,
+ * People or Check-In on (lib/people/family-access.ts), a church admin, and
+ * every row matched on the caller's own church as well as its id. Ids arrive
+ * from a browser, so a guessed id from another church matches nothing.
  */
 
 export type HouseholdActionResult<T = undefined> =
@@ -30,7 +30,7 @@ async function requireHouseholdAdmin(): Promise<Context | { ok: false; error: st
   const auth = await getChurchAuth();
   if (!auth) return fail("You must be signed in.");
 
-  const featureError = await featureActionError("checkin");
+  const featureError = await familyFeatureError();
   if (featureError) return fail(featureError);
 
   if (!auth.isAdmin) return fail("Only church admins can change this.");
